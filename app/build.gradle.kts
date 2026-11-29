@@ -33,9 +33,12 @@ appVersioning {
     // The version code above still follows the upstream anchor tag so it only ever grows.
     // The lambda must not capture anything from this script (Gradle cannot serialize that), so the
     // property is read through the `providers` argument.
+    // The manual Release workflow passes -Pshelldon.releaseBuild=true, so the APK that goes to a
+    // store reads exactly "0.1.0" and never "0.1.0+253" (see docs/RELEASING.md).
     overrideVersionName { gitTag, providers, _ ->
         val shelldonVersion = providers.gradleProperty("shelldon.version").getOrElse("0.1.0")
-        if (gitTag.commitsSinceLatestTag != 0) {
+        val releaseBuild = providers.gradleProperty("shelldon.releaseBuild").getOrElse("false") == "true"
+        if (gitTag.commitsSinceLatestTag != 0 && !releaseBuild) {
             "$shelldonVersion+${gitTag.commitsSinceLatestTag}"
         } else {
             shelldonVersion
