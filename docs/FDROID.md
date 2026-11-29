@@ -35,8 +35,10 @@ tied to a specific proprietary service, F-Droid would add an anti-feature label.
 - `versionName` is `shelldon.version` from `gradle.properties` (`0.1.0`), plus `+<commits since the anchor tag>`
   on builds that are not at a tag. That string is what Settings shows.
 - `versionCode` still comes from the upstream anchor tag `v1.12.0-alpha` plus the commit count
-  (`AndroidVersions`). It only has to grow, and it does. Before the first public release the owner
-  pushes a `v0.1.0` tag and we switch the anchor to our own tags, because F-Droid checks out a tag.
+  (`AndroidVersions`). It only has to grow, and it does. Releases and their `vX.Y.Z` tags are made by the
+  manual Release workflow (`docs/RELEASING.md`), which builds with `-Pshelldon.releaseBuild=true` so the
+  name is exactly `X.Y.Z`. Switching the version-code anchor to our own tags, which official F-Droid
+  will want, is still open and is not needed for IzzyOnDroid.
 
 ## Signing
 
@@ -51,8 +53,9 @@ tied to a specific proprietary service, F-Droid would add an anti-feature label.
 1. Repo goes public (readiness docs are in: README, CONTRIBUTING, SECURITY, THIRD_PARTY), licence and NOTICE
    re-read, name and trademark check done, and the Mosh GPL question in `THIRD_PARTY.md` settled.
 2. Icon licence position settled and stated in the repo (who holds the rights, which licence).
-3. Production signing key created and backed up.
-4. `v0.1.0` tag pushed, anchor switched, changelog file for that version code added.
+3. Production signing key created and backed up, and the `release` environment set up (`docs/RELEASING.md`).
+4. `v0.1.0` released with the Release workflow (try `0.1.0-rc.1` first). For official F-Droid later: anchor
+   switched and a changelog file for that version code added.
 5. Screenshots added under `fastlane/metadata/android/en-US/images/phoneScreenshots/`.
 6. IzzyOnDroid: request inclusion with the repository link.
 7. Official F-Droid: Request for Packaging issue plus a merge request with the build metadata to
