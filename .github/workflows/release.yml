@@ -1,0 +1,361 @@
+name: Release
+
+# Manual release pipeline for Shelldon SSH. Read docs/RELEASING.md first.
+#
+#   Actions -> Release -> Run workflow (branch: main), type the version. "Dry run" is ticked by
+#   default: it checks and builds, and stops before anything is signed or created.
+#
+#   job "build"  read-only token, no secrets: checks the request and builds an UNSIGNED optimised APK
+#   job "sign"   behind the `release` environment (GitHub asks you to approve each run): signs the
+#                APK with apksigner, then creates the tag and a DRAFT GitHub Release. Nothing is
+#                public until you press Publish in the browser.
+#
+# Rules for this workflow:
+#   - Gradle never sees the production key. Only the "sign" job has it, and only apksigner reads it.
+#   - the only write token (contents: write) is in the "sign" job
+#   - every action is pinned to a full commit SHA (the same pins as build.yml, from upstream's
+#     actions.lock); the key is never passed to an action, only to one shell step
+#   - the version typed into the dialog is never pasted into a script: it arrives as an environment
+#     variable and is validated first
+#   - runs only when started by hand, on main (the `release` environment is limited to main as well)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 0.1.0 or 0.1.0-rc.1 (must equal shelldon.version in gradle.properties)'
+        type: string
+        required: true
+      dry_run:
+        description: 'Dry run: check and build only, no signing, no tag, no release'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned APK
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GRADLE_USER_HOME: /mnt/gradle-home
+      VERSION: ${{ inputs.version }}
+
+    steps:
+      - name: Validate the version
+        run: |
+          set -eu
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
+            echo "::error::The version must look like 0.1.0 or 0.1.0-rc.1."
+            exit 1
+          fi
+
+      - name: Checkout (full history and tags, needed for the version code)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Check the request against the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+
+          # 1. The version in the repository is the one that is asked for.
+          current="$(sed -n 's/^shelldon\.version=//p' gradle.properties)"
+          if [ "$current" != "$VERSION" ]; then
+            echo "::error::gradle.properties has shelldon.version=$current, not the requested version. Merge the release pull request first."
+            exit 1
+          fi
+
+          # 2. The tag is free. A version number that was released is never used again.
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::The tag v$VERSION already exists. Take the next version number."
+            exit 1
+          fi
+
+          # 3. The changelog has a section for this version; it becomes the release notes.
+          mkdir -p dist
+          awk -v want="## Shelldon SSH $VERSION" '
+            /^## / {
+              if (found) exit
+              rest = substr($0, length(want) + 1)
+              if (index($0, want) == 1 && (rest == "" || rest ~ /^ /)) { found = 1; next }
+            }
+            found { print }
+          ' CHANGELOG.md > dist/release-notes.md
+          if [ ! -s dist/release-notes.md ]; then
+            echo "::error::CHANGELOG.md has no section headed '## Shelldon SSH $VERSION' (or it is empty)."
+            exit 1
+          fi
+
+          # 4. CI finished and succeeded on exactly this commit (the push to main).
+          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --commit "$SHA" --event push --limit 50 \
+            --json workflowName,status,conclusion)"
+          total="$(printf '%s' "$runs" | jq 'length')"
+          bad="$(printf '%s' "$runs" | jq -r '.[]
+            | select(.status != "completed" or (.conclusion != "success" and .conclusion != "skipped"))
+            | "  \(.workflowName): \(.status) \(.conclusion)"')"
+          if [ "$total" -eq 0 ]; then
+            echo "::error::No CI run found for commit $SHA. Wait for the push to main to start its checks."
+            exit 1
+          fi
+          if [ -n "$bad" ]; then
+            echo "::error::CI is not green on commit $SHA:"
+            printf '%s\n' "$bad"
+            exit 1
+          fi
+          echo "CI is green on $SHA ($total runs)."
+
+      - name: Fetch the upstream tag the version code is derived from
+        # Read-only fetch of one public tag, the same as in build.yml.
+        run: git fetch --no-tags https://github.com/connectbot/connectbot.git 'refs/tags/v1.12.0-alpha:refs/tags/v1.12.0-alpha'
+
+      - name: Free disk space on the runner
+        continue-on-error: true
+        run: |
+          df -h / /mnt
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup \
+            /usr/local/share/boost /usr/local/share/powershell /opt/hostedtoolcache/CodeQL
+          sudo docker system prune -af >/dev/null 2>&1 || true
+          sudo apt-get clean || true
+          df -h / /mnt
+
+      - name: Prepare scratch disk (Gradle home and swap)
+        run: |
+          sudo mkdir -p /mnt/gradle-home
+          sudo chown "$USER" /mnt/gradle-home
+          sudo fallocate -l 4G /mnt/gradle-swap || true
+          sudo chmod 600 /mnt/gradle-swap || true
+          sudo mkswap /mnt/gradle-swap || true
+          sudo swapon /mnt/gradle-swap || true
+          free -h
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # A release build only reads the cache; it never writes one that later builds would trust.
+          cache-read-only: true
+
+      - name: Delete old Android SDK cmdline-tools
+        run: rm -rf "$ANDROID_HOME/cmdline-tools/latest"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'cmdline-tools;latest platform-tools'
+
+      - name: Build the unsigned optimised release APK
+        # No keystore is passed, so Gradle produces an unsigned APK. -Pshelldon.releaseBuild makes the
+        # version name exactly the version, without "+<commits>".
+        run: |
+          set -eu
+          ./gradlew --stacktrace --console=plain --max-workers=2 \
+            "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            -Pshelldon.releaseBuild=true :app:assembleOssRelease
+
+      - name: Check what was built
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          found="$(find app/build/outputs/apk/oss/release -maxdepth 1 -name '*.apk')"
+          if [ "$(printf '%s\n' "$found" | grep -c .)" -ne 1 ]; then
+            echo "::error::Expected exactly one release APK, found:"
+            printf '%s\n' "$found"
+            exit 1
+          fi
+          apk="$found"
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          badging="$("$build_tools/aapt2" dump badging "$apk")"
+          app_id="$(printf '%s\n' "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          version_name="$(printf '%s\n' "$badging" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")"
+          version_code="$(printf '%s\n' "$badging" | sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p")"
+          if [ "$app_id" != "io.github.thowt.shelldon" ]; then
+            echo "::error::Unexpected application id: $app_id"
+            exit 1
+          fi
+          if [ "$version_name" != "$VERSION" ]; then
+            echo "::error::The APK says versionName $version_name, expected $VERSION."
+            exit 1
+          fi
+          "$build_tools/zipalign" -c 4 "$apk"
+          cp "$apk" dist/shelldon-unsigned.apk
+          {
+            echo "### Unsigned release APK"
+            echo "- Version: \`$version_name\` (version code \`$version_code\`)"
+            echo "- Commit: \`$SHA\`"
+            echo "- Application id: \`$app_id\`"
+            echo "- Dry run: \`${{ inputs.dry_run }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the unsigned APK for the signing job
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-unsigned
+          path: |
+            dist/shelldon-unsigned.apk
+            dist/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Dry run stops here
+        if: ${{ inputs.dry_run }}
+        run: |
+          echo "Dry run: the checks and the build passed. Nothing was signed, tagged or published." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  sign:
+    name: Sign and draft the release
+    needs: build
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # GitHub stops here until a required reviewer approves (set up in docs/RELEASING.md). The
+    # production key is a secret of this environment only, so no other job can read it.
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+
+    steps:
+      - name: Validate the version
+        run: |
+          set -eu
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
+            echo "::error::The version must look like 0.1.0 or 0.1.0-rc.1."
+            exit 1
+          fi
+
+      - name: Download the unsigned APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-unsigned
+          path: unsigned
+
+      - name: Refuse a version that already has a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"v$VERSION\") | .id")"
+          if [ -n "$existing" ]; then
+            echo "::error::A release (maybe a draft) for v$VERSION already exists. Delete the draft or take the next version."
+            exit 1
+          fi
+
+      - name: Sign with the production key
+        # The key reaches this step as environment variables and nothing else: no action sees it.
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SHELLDON_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SHELLDON_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SHELLDON_RELEASE_KEY_ALIAS }}
+          CERT_PIN: ${{ vars.SHELLDON_RELEASE_CERT_SHA256 }}
+        run: |
+          set -eu
+          umask 077
+          : "${KEYSTORE_BASE64:?SHELLDON_RELEASE_KEYSTORE_BASE64 is not set in the release environment}"
+          : "${KEYSTORE_PASSWORD:?SHELLDON_RELEASE_KEYSTORE_PASSWORD is not set in the release environment}"
+          : "${KEY_ALIAS:?SHELLDON_RELEASE_KEY_ALIAS is not set in the release environment}"
+
+          keystore="$RUNNER_TEMP/shelldon-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          mkdir -p dist
+          apk="dist/shelldon-$VERSION.apk"
+
+          "$build_tools/apksigner" sign \
+            --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+            --out "$apk" unsigned/shelldon-unsigned.apk
+          rm -f "$keystore"
+
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk" > verify.txt
+          cat verify.txt
+          cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' verify.txt | head -n 1)"
+          if [ -z "$cert" ]; then
+            echo "::error::Could not read the signing certificate from the signed APK."
+            exit 1
+          fi
+
+          # Optional pin: once the first release exists, the certificate's SHA-256 goes into the
+          # repository variable SHELLDON_RELEASE_CERT_SHA256 and every later run must match it.
+          pin="$(printf '%s' "$CERT_PIN" | tr -d ': \n' | tr 'A-F' 'a-f')"
+          if [ -n "$pin" ]; then
+            if [ "$pin" != "$cert" ]; then
+              echo "::error::The signing certificate ($cert) does not match SHELLDON_RELEASE_CERT_SHA256."
+              exit 1
+            fi
+          else
+            echo "::warning::SHELLDON_RELEASE_CERT_SHA256 is not set, so the certificate is not checked against a known value. Set it after the first release."
+          fi
+
+          apk_sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          (cd dist && sha256sum "shelldon-$VERSION.apk" > SHA256SUMS)
+          {
+            cat unsigned/release-notes.md
+            echo
+            echo "### Verify this download"
+            echo
+            echo "- APK SHA-256: \`$apk_sha\`"
+            echo "- Signing certificate SHA-256: \`$cert\`"
+            echo
+            echo 'Check the certificate with `apksigner verify --print-certs` or the AppVerifier app, and compare it with docs/SIGNING.md.'
+          } > dist/notes.md
+          {
+            echo "### Signed release APK"
+            echo "- APK SHA-256: \`$apk_sha\`"
+            echo "- Signing certificate SHA-256: \`$cert\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the signing key from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/shelldon-release.jks"
+
+      - name: Create the tag and the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          flags=()
+          case "$VERSION" in
+            *-*) flags+=(--prerelease) ;;
+          esac
+          gh release create "v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "Shelldon SSH $VERSION" \
+            --notes-file dist/notes.md \
+            "${flags[@]}" \
+            "dist/shelldon-$VERSION.apk" \
+            dist/SHA256SUMS
+          {
+            echo
+            echo "Draft release \`v$VERSION\` created. Open the repository's Releases page, install the APK on your phone, then press Publish."
+          } >> "$GITHUB_STEP_SUMMARY"

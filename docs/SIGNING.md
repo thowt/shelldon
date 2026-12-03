@@ -5,7 +5,13 @@ debug APKs get a new throw-away key every run, so they cannot update each other.
 **release APK** built by CI can use one fixed key instead, kept as GitHub secrets. Then every build
 installs over the previous one.
 
-This key is for the owner's own builds ("internal"). It is not the future public release key.
+This key is for the owner's own builds ("internal"). It is not the public release key: releases are
+signed with a separate production key by the manual Release workflow, see `docs/RELEASING.md`.
+
+## Production key (public releases)
+
+Created and stored as described in `docs/RELEASING.md`. Certificate SHA-256: not created yet. Put it here
+after the first release, next to the repository variable `SHELLDON_RELEASE_CERT_SHA256`.
 
 ## One-time setup (on the owner's VM)
 
@@ -37,9 +43,9 @@ This key is for the owner's own builds ("internal"). It is not the future public
 
 ## How to check it works
 
-Release APKs are built on every push to `main`, and on demand: Actions -> Build -> Run workflow,
-pick any branch and leave "Which APK to build" on `release`. Pull request runs build only the debug
-APK. Each release run prints the signing certificate fingerprint (SHA-256) in the job summary of
+Release APKs are built on every push to `main` (artifact `shelldon-internal-<commit>`), and on demand:
+Actions -> Build -> Run workflow, pick any branch and leave "Which APK to build" on `release`. Pull
+request runs build only the debug APK. Each release run prints the signing certificate fingerprint (SHA-256) in the job summary of
 the "Inspect the release APK" step. It must be the same on every run, and the summary must say
 `Stable signing key in use: true`.
 
