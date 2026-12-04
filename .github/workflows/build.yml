@@ -11,10 +11,12 @@ name: Build
 #     requests always build, because the branch rules on main require this check (see paths-ignore below)
 #   - one job, two variants (a full run of both took ~37 minutes):
 #       pull request          -> debug APK + unit tests only, no secrets are touched
-#       push to main          -> optimised release APK only (signed with the internal key); the unit
-#                                tests already ran on the pull request
-#       manual dispatch       -> release by default, or debug; pick the branch in the Run dialog,
-#                                so any branch can produce a release APK on demand
+#       push to main          -> optimised INTERNAL APK only (own app id .internal, signed with the internal
+#                                key); the unit tests already ran on the pull request
+#       manual dispatch       -> internal by default, or debug; pick the branch in the Run dialog,
+#                                so any branch can produce an internal APK on demand
+#   A store release is never built here: only the manual Release workflow builds the `release` type
+#   (docs/RELEASING.md).
 #
 # Memory note: private repositories get a 2-vCPU / 7 GB runner, while upstream's pipeline runs
 # on the 16 GB runners public repositories get. The defaults in gradle.properties (5 GB Gradle
@@ -25,7 +27,7 @@ name: Build
 on:
   push:
     branches: [ main ]
-    # Docs and Markdown do not go into the release APK, so merging them does not need a ~25 minute build.
+    # Docs and Markdown do not go into the APK, so merging them does not need a ~25 minute build.
     paths-ignore: [ 'docs/**', '**/*.md' ]
   # No path filter on pull requests: the ruleset on main requires this check, and a required check
   # that never runs leaves a docs-only PR waiting forever. Public repositories have free minutes.
@@ -35,8 +37,8 @@ on:
       build:
         description: Which APK to build
         type: choice
-        options: [ release, debug ]
-        default: release
+        options: [ internal, debug ]
+        default: internal
 
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
@@ -56,7 +58,7 @@ jobs:
 
     steps:
       - name: Decide what to build
-        # debug = debug APK + unit tests (pull requests); release = optimised signed APK (main).
+        # debug = debug APK + unit tests (pull requests); internal = optimised signed APK (main).
         id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -65,8 +67,8 @@ jobs:
           set -eu
           case "$EVENT" in
             pull_request) variant=debug ;;
-            workflow_dispatch) variant="${CHOICE:-release}" ;;
-            *) variant=release ;;
+            workflow_dispatch) variant="${CHOICE:-internal}" ;;
+            *) variant=internal ;;
           esac
           echo "variant=$variant" >> "$GITHUB_OUTPUT"
           echo "Building the $variant variant (event: $EVENT)"
@@ -253,9 +255,9 @@ jobs:
           exit $status
 
       - name: Prepare the internal signing key (optional)
-        if: steps.plan.outputs.variant == 'release'
-        # With the key, every release APK carries the same signature, so a new build installs over
-        # the previous one. Without it (secret not set) the release APK is signed with a throw-away
+        if: steps.plan.outputs.variant == 'internal'
+        # With the key, every internal APK carries the same signature, so a new build installs over
+        # the previous one. Without it (secret not set) the internal APK is signed with a throw-away
         # debug key, like the debug APK. Pull request runs never get here, so they never read it.
         id: key
         env:
@@ -268,14 +270,14 @@ jobs:
             echo "stable=true" >> "$GITHUB_OUTPUT"
           else
             echo "stable=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No signing key secret set: the release APK uses a throw-away debug key and cannot be installed over the previous one."
+            echo "::notice::No signing key secret set: the internal APK uses a throw-away debug key and cannot be installed over the previous one."
           fi
 
-      - name: Build optimised release APK
-        if: steps.plan.outputs.variant == 'release'
+      - name: Build optimised internal APK
+        if: steps.plan.outputs.variant == 'internal'
         # R8-optimised, no coverage instrumentation, async memory tagging: this is the build to judge
-        # smoothness with. Application id io.github.thowt.shelldon (no .debug), so it installs next
-        # to the debug app and keeps its own data. Secrets reach only this step, as environment.
+        # smoothness with. Application id io.github.thowt.shelldon.internal, so it installs next to the
+        # debug app and to the real release app, and keeps its own data. Secrets reach only this step, as environment.
         env:
           STABLE: ${{ steps.key.outputs.stable }}
           KEYSTORE_PASSWORD: ${{ secrets.SHELLDON_KEYSTORE_PASSWORD }}
@@ -294,10 +296,10 @@ jobs:
           ./gradlew --stacktrace --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
-            $extra :app:assembleOssRelease
+            $extra :app:assembleOssInternal
 
-      - name: Inspect the release APK
-        if: steps.plan.outputs.variant == 'release'
+      - name: Inspect the internal APK
+        if: steps.plan.outputs.variant == 'internal'
         # Diagnostics only. The certificate fingerprint is public; it must stay the same from build
         # to build when the stable key is in use.
         continue-on-error: true
@@ -306,29 +308,30 @@ jobs:
           STABLE: ${{ steps.key.outputs.stable }}
         run: |
           set -eu
-          apk="$(ls app/build/outputs/apk/oss/release/*.apk | head -n 1)"
+          apk="$(ls app/build/outputs/apk/oss/internal/*.apk | head -n 1)"
           build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
-          echo "== release badging =="
+          echo "== internal badging =="
           "$build_tools/aapt2" dump badging "$apk" | grep -E "^(package|application-label:)" || true
           echo "== signing certificate =="
           cert="$("$build_tools/apksigner" verify --print-certs "$apk" | grep -E "certificate (DN|SHA-256)" || true)"
           echo "$cert"
           {
-            echo "### Release APK for commit \`$SHORT\`"
+            echo "### Internal APK for commit \`$SHORT\`"
             echo "Stable signing key in use: \`$STABLE\`"
             echo '```'
             echo "$cert"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload release APK
-        if: steps.plan.outputs.variant == 'release'
+      - name: Upload internal APK
+        if: steps.plan.outputs.variant == 'internal'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          # "internal" on purpose: this APK is for the owner's phone, never for a store. Stores only get
-          # the APK that the manual Release workflow attaches to a GitHub Release (docs/RELEASING.md).
+          # "internal" on purpose: this APK is for the owner's phone (app id .internal, orange icon), never
+          # for a store. Stores only get the APK that the manual Release workflow attaches to a GitHub
+          # Release (docs/RELEASING.md).
           name: shelldon-internal-${{ steps.commit.outputs.short }}
-          path: app/build/outputs/apk/oss/release/*.apk
+          path: app/build/outputs/apk/oss/internal/*.apk
           if-no-files-found: error
           retention-days: 14
 
