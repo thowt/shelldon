@@ -4,6 +4,9 @@
 - `build_icon.py`: turns it into the launcher layers in `app/src/main/res/`: removes the baked-in
   floor shadow, scales the turtle into the adaptive-icon safe zone, builds the monochrome layer for
   themed icons and the legacy (pre-Android 8) icons.
+- `make_internal_icon.py`: makes the internal build's icon (`app/src/internal/res/`) from the release
+  icon: the greens move to orange-red, the belly, the `#` and the eyes stay. Run it from the repository
+  root after `build_icon.py` whenever the release icon changes.
 - `shelldon-icon-512.png`: 512 px store artwork. `icon-preview.png`: how the layers look under a
   circle and a squircle mask, plus the themed (monochrome) variant.
 

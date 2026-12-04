@@ -144,8 +144,10 @@ android {
     }
 
     signingConfigs {
+        // The internal key (docs/SIGNING.md). It signs the internal build type only; the release build
+        // type is never signed here, the Release workflow signs it with the production key (docs/RELEASING.md).
         if (project.hasProperty("keystorePassword")) {
-            create("release") {
+            create("internal") {
                 storeFile = file(property("keystoreFile") as String)
                 storePassword = property("keystorePassword") as String
                 keyAlias = property("keystoreAlias") as String
@@ -162,12 +164,24 @@ android {
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg")
             testProguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg", "proguard-tests.cfg")
+            // No signing config on purpose: Gradle builds this type unsigned, and only the manual Release
+            // workflow signs it, with the production key. No other key can sign a store build.
+        }
+
+        // The internal build: optimised and signed like the app we ship, but a separate app on the phone
+        // (own application id, own name, orange-red icon in src/internal), so it installs next to the
+        // release app and can never replace it. Every push to main builds it; stores never get it.
+        create("internal") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".internal"
+            // The libraries and the Mosh feature module only have debug and release.
+            matchingFallbacks += listOf("release")
 
             if (project.hasProperty("keystorePassword")) {
-                signingConfig = signingConfigs.getByName("release")
+                signingConfig = signingConfigs.getByName("internal")
             } else if (project.hasProperty("shelldonSignWithDebugKey")) {
-                // CI fallback while no internal signing key is configured: a release-style build
-                // that can be installed, signed with the throw-away debug key.
+                // CI fallback while no internal signing key is configured: an installable build
+                // signed with the throw-away debug key.
                 signingConfig = signingConfigs.getByName("debug")
             }
         }
