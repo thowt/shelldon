@@ -58,12 +58,14 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
   in separate packages or modules where possible. Ask before merging upstream into `main`.
 - Do not run or "fix" things in `.github/upstream/`. It is parked reference material from ConnectBot.
 - CI builds one variant per run. Pull requests: debug APK plus unit tests only. Push to `main`:
-  optimised release APK only, an internal build (`shelldon-internal-<commit>`), never for a store. Manual
-  run (any branch): release by default, or debug. Public releases come only from the manual Release
-  workflow, as a draft GitHub Release that the owner publishes (`docs/RELEASING.md`).
+  optimised internal APK only (`shelldon-internal-<commit>`), never for a store. Manual run (any
+  branch): internal by default, or debug. Public releases come only from the manual Release workflow,
+  as a draft GitHub Release that the owner publishes (`docs/RELEASING.md`).
   CI debug APKs are signed with a throw-away key, so they cannot be installed over each other.
-  The CI release APK (`io.github.thowt.shelldon`, optimised) is signed with the internal key once
-  the secrets exist, and then updates in place. Debug builds on this VM use a stable
+  The CI internal APK (`io.github.thowt.shelldon.internal`, "Shelldon SSH (internal)", orange icon,
+  optimised) is signed with the internal key once the secrets exist, and then updates in place. It is a
+  separate app from the release app (`io.github.thowt.shelldon`), so both live on the phone. The
+  `release` build type is never signed by Gradle. Debug builds on this VM use a stable
   `~/.android/debug.keystore`.
 
 ## Build and test
