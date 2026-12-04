@@ -10,11 +10,26 @@ run yet, so the first run is a dry run (see "First run").
 | Made by | every push to `main` (`Build` workflow) | the manual `Release` workflow only |
 | Where it lives | workflow artifact `shelldon-internal-<commit>`, deleted after 14 days | a GitHub Release, kept |
 | Signed with | the internal key (`docs/SIGNING.md`) | the production key (this file) |
+| App on the phone | "Shelldon SSH (internal)", id `io.github.thowt.shelldon.internal`, orange-red turtle | "Shelldon SSH", id `io.github.thowt.shelldon`, green turtle |
 | For | your own phone | the stores and everyone else |
 
 Stores and update checkers only ever read GitHub Releases. An internal build is never a release, however
 good it looks. A draft or a pre-release is not the "latest release" on GitHub, so tools that follow the
 latest release skip both.
+
+## On your phone
+
+The two builds are two different apps. Android allows one app per application id and refuses an update
+signed with another key, so they get different ids and sit side by side, each with its own data. Each
+one updates in place within its own line: internal builds over internal builds, releases over releases.
+The internal app can never replace the release app.
+
+- Real hosts and keys go into the release app. The internal app is for trying what is on `main`.
+- To get the same hosts into the internal app, use the encrypted backup (export in one, import in the
+  other). Nothing is shared between them, not even the vault.
+- **One-time reinstall at the first release.** Before this change, the internal build used the release
+  id. If that app is still on the phone, the first production-signed release cannot install over it. Export
+  an encrypted backup, uninstall it, install the release, import the backup.
 
 ## Version numbers
 

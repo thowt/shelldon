@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Shelldon SSH
+  ~ Copyright 2026 the Shelldon SSH contributors
+  ~ SPDX-License-Identifier: Apache-2.0
+  -->
+<!-- The internal build's icon: the same turtle with the greens shifted to orange-red, so the two apps
+     on the phone are told apart at a glance. This is the release background (#0C1916) shifted the same way. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <path
+      android:pathData="M0,0H108V108H0Z"
+      android:fillColor="#190B09"/>
+</vector>

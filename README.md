@@ -84,7 +84,8 @@ git fetch upstream 'refs/tags/v1.12.0-alpha:refs/tags/v1.12.0-alpha'
 ```
 
 (This goes away when the project has its own release tags.) The application id is
-`io.github.thowt.shelldon`; debug builds add `.debug`. Only the `oss` flavour is built and shipped.
+`io.github.thowt.shelldon`; debug builds add `.debug` and the internal builds from `main` add `.internal`
+(orange icon), so all three install side by side. Only the `oss` flavour is built and shipped.
 
 ## Contributing
 
