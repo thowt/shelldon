@@ -55,7 +55,7 @@
     <string name="shelldon_empty_title">No hosts yet</string>
     <string name="shelldon_empty_body">Add your first server, import from ~/.ssh or a hosts file, or type user@host above to connect once.</string>
     <string name="shelldon_empty_add">Add host</string>
-    <string name="shelldon_empty_import">Import hosts</string>
+    <string name="shelldon_menu_import_file">Import from export file (JSON)</string>
 
     <!-- Host editor -->
     <string name="shelldon_mosh_requirements">Mosh needs mosh-server on the remote host and UDP ports 60000 to 61000 open.</string>

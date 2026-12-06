@@ -299,11 +299,12 @@ fun ShelldonHostListContent(
                                         modifier = Modifier.testTag("host_menu_import_ssh"),
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.list_menu_import_hosts)) },
+                                        text = { Text(stringResource(R.string.shelldon_menu_import_file)) },
                                         onClick = {
                                             showMenu = false
                                             onImportHosts()
                                         },
+                                        modifier = Modifier.testTag("host_menu_import_file"),
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.title_help)) },
@@ -476,7 +477,6 @@ fun ShelldonHostListContent(
                     item(key = "empty") {
                         EmptyHosts(
                             onAdd = { onNavigateToEditHost(null) },
-                            onImport = onImportHosts,
                             onImportSsh = onImportSsh,
                         )
                     }
@@ -770,7 +770,6 @@ private fun QuickConnectRow(
 @Composable
 private fun EmptyHosts(
     onAdd: () -> Unit,
-    onImport: () -> Unit,
     onImportSsh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -831,14 +830,6 @@ private fun EmptyHosts(
                     .testTag("empty_import_ssh"),
             ) {
                 Text(stringResource(R.string.shelldon_sshimport_title))
-            }
-            FilledTonalButton(
-                onClick = onImport,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp),
-            ) {
-                Text(stringResource(R.string.shelldon_empty_import))
             }
         }
     }

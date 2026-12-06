@@ -6,11 +6,13 @@
 
 package org.connectbot.shelldon.ui.hostlist
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -435,6 +437,29 @@ class ShelldonHostListContentTest {
     }
 
     @Test
+    fun emptyState_hasExactlyOneImportButton() {
+        setContent(uiState = HostListUiState(hosts = emptyList()))
+
+        val label = composeTestRule.activity.getString(R.string.shelldon_sshimport_title)
+        composeTestRule.onAllNodesWithText(label).assertCountEquals(1)
+    }
+
+    @Test
+    fun overflowMenu_exportFileImportHasItsOwnName() {
+        var opened = 0
+        val web = testHost(id = UUID(0, 24), nickname = "web-01")
+        setContent(uiState = HostListUiState(hosts = listOf(web)), onImportHosts = { opened++ })
+
+        composeTestRule.onNodeWithContentDescription(composeTestRule.activity.getString(R.string.button_more_options)).performClick()
+
+        // The chooser keeps "Import hosts"; the JSON file import must not carry the same name.
+        val chooser = composeTestRule.activity.getString(R.string.shelldon_sshimport_title)
+        composeTestRule.onAllNodesWithText(chooser).assertCountEquals(1)
+        composeTestRule.onNodeWithTag("host_menu_import_file").assertIsDisplayed().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun overflowMenu_offersTheSshImport() {
         var opened = 0
         val web = testHost(id = UUID(0, 21), nickname = "web-01")
@@ -484,6 +509,7 @@ class ShelldonHostListContentTest {
         uiState: HostListUiState = HostListUiState(),
         makingShortcut: Boolean = false,
         onImportSsh: () -> Unit = {},
+        onImportHosts: () -> Unit = {},
         onNavigateToFiles: (Host) -> Unit = {},
         onNavigateToConsole: (Host) -> Unit = {},
         onSelectShortcut: (Host) -> Unit = {},
@@ -515,6 +541,7 @@ class ShelldonHostListContentTest {
                     onDisconnectAll = {},
                     onQuickConnect = onQuickConnect,
                     onImportSsh = onImportSsh,
+                    onImportHosts = onImportHosts,
                     onNavigateToFiles = onNavigateToFiles,
                     unsavedSessions = unsavedSessions,
                     lastSessions = lastSessions,
