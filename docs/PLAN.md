@@ -839,6 +839,12 @@ Notes:
 - Gradle dependency bumps are **not** automated. They are done by hand in one monthly batch: change
   the version, run the `Dependency metadata` workflow on the branch, read the diff of
   `gradle/verification-metadata.xml`, commit it. That is why Dependabot is limited to GitHub Actions.
+  The workflow starts from an empty file, because Gradle's write mode only adds entries: on top of the old
+  file, versions that nothing uses would stay for ever and a changed checksum would be accepted next to the
+  old one. From scratch, a removed version is a removed line and a changed checksum is a changed line.
+  First clean-up, 2026-12-06: 7 of 832 components were dead (Guava 33.3.1 and 33.7.2-android, media3 1.11.1,
+  core 1.9.0), no checksum had changed. 303 of the 825 that remain are metadata only (POM or module file, no
+  jar: a version that lost to a newer one). Gradle needs them in the file, but nothing loads them.
 - First real audit, 2026-11-17 (OSV-Scanner over everything the build resolves: 821 components,
   15 advisories in 12 libraries, 2 critical and 7 high). Split by what ships in the APK, which is the
   release runtime classpath (239 libraries):
