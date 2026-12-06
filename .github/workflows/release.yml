@@ -170,9 +170,11 @@ jobs:
       - name: Build the unsigned optimised release APK
         # No keystore is passed, so Gradle produces an unsigned APK. -Pshelldon.releaseBuild makes the
         # version name exactly the version, without "+<commits>".
+        # --no-build-cache: nothing in a release APK may come from a cache. It also keeps a stale
+        # "+<commits>" version name from an earlier build of the same commit out of the result.
         run: |
           set -eu
-          ./gradlew --stacktrace --console=plain --max-workers=2 \
+          ./gradlew --stacktrace --console=plain --max-workers=2 --no-build-cache \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             -Pshelldon.releaseBuild=true :app:assembleOssRelease
