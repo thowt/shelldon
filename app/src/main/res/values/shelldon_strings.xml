@@ -412,7 +412,7 @@
     <string name="shelldon_hostimport_done_close">Done</string>
     <string name="shelldon_security_section_danger">Danger zone</string>
     <string name="shelldon_backup_export">Export encrypted backup</string>
-    <string name="shelldon_backup_export_summary">Hosts, folders, tags and identities in one file, locked with its own password</string>
+    <string name="shelldon_backup_export_summary">Hosts, folders, tags, identities, trusted host keys and settings in one file, locked with its own password</string>
     <string name="shelldon_backup_export_title">Encrypt the backup</string>
     <string name="shelldon_backup_password">Backup password</string>
     <string name="shelldon_backup_password_confirm">Repeat backup password</string>
@@ -421,7 +421,7 @@
     <string name="shelldon_backup_include_passwords">Include saved host passwords</string>
     <string name="shelldon_backup_continue">Choose where to save</string>
     <string name="shelldon_backup_import">Restore from encrypted backup</string>
-    <string name="shelldon_backup_import_summary">Adds what is missing. Nothing you already have is changed.</string>
+    <string name="shelldon_backup_import_summary">Adds what is missing. Hosts, keys and folders you already have are not changed. Settings in the backup replace the current ones.</string>
     <string name="shelldon_backup_import_title">Open the backup</string>
     <string name="shelldon_backup_import_confirm">Restore</string>
     <string name="shelldon_backup_exported">Backup saved.</string>
@@ -430,7 +430,7 @@
     <string name="shelldon_backup_failed_new">This backup was made by a newer version of Shelldon.</string>
     <string name="shelldon_backup_failed_other">The backup could not be completed. Nothing was changed.</string>
     <string name="shelldon_backup_result_title">Restore finished</string>
-    <string name="shelldon_backup_result_body">Hosts added: %1$d (already there: %2$d)\nKeys added: %3$d (already there: %4$d)\nFolders added: %5$d\nTags added: %6$d\nIdentities added: %7$d\nPasswords restored: %8$d</string>
+    <string name="shelldon_backup_result_body">Hosts added: %1$d (already there: %2$d)\nKeys added: %3$d (already there: %4$d)\nFolders added: %5$d\nTags added: %6$d\nIdentities added: %7$d\nPasswords restored: %8$d\nHost keys restored: %9$d\nSettings restored: %10$d</string>
     <string name="shelldon_security_ok">OK</string>
 
     <!-- Bottom navigation, round 3 -->

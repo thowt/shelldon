@@ -7,6 +7,7 @@
 package org.connectbot.shelldon.backup
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -15,7 +16,9 @@ import org.connectbot.data.ConnectBotDatabase
 import org.connectbot.data.EntityIds
 import org.connectbot.data.HostConfigJson
 import org.connectbot.data.PubkeyRepository
+import org.connectbot.data.entity.KnownHost
 import org.connectbot.data.entity.Pubkey
+import org.connectbot.data.keyboard.KeyboardSettings
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.shelldon.data.groups.HostGroup
 import org.connectbot.shelldon.data.groups.HostTag
@@ -48,16 +51,23 @@ data class BackupImportResult(
     val tagsImported: Int,
     val identitiesImported: Int,
     val passwordsRestored: Int,
+    /** Host keys that were trusted on the old phone, for hosts the restore added. */
+    val knownHostsRestored: Int = 0,
+    /** App settings that now have the value from the backup. */
+    val settingsRestored: Int = 0,
 )
 
 /**
  * Encrypted backup and restore of everything Shelldon holds: hosts with their settings, port
- * forwards, folders, tags, identities and, if asked for, private keys and saved passwords.
+ * forwards, keyboard layouts, folders, tags, identities, the host keys that were trusted, the app
+ * settings ([BackupSettings]) and, if asked for, private keys and saved passwords.
  *
  * Restoring merges. Nothing that already exists is changed or replaced: a host, key, folder, tag or
  * identity with the same name is kept as it is, and only what is missing is added, under new ids.
- * Folders, tags, identities, keys and passwords are attached only to hosts that the restore itself
- * created, so a restore can never alter a host you already had.
+ * Folders, tags, identities, keys, passwords and host keys are attached only to hosts that the
+ * restore itself created, so a restore can never alter a host you already had, or make an existing
+ * host trust a key it did not trust before. App settings are the exception: they are choices, not
+ * things that can be merged, so the ones in the backup replace the current values.
  *
  * Needs the vault unlocked, because keys and passwords are read from it and written back into it.
  */
@@ -67,6 +77,7 @@ class ShelldonBackup @Inject constructor(
     private val database: ConnectBotDatabase,
     private val passwords: SecurePasswordStorage,
     private val pubkeys: PubkeyRepository,
+    private val preferences: SharedPreferences,
     private val dispatchers: CoroutineDispatchers,
 ) {
     /** Key-derivation cost for new backups. Only tests lower it. */
@@ -100,7 +111,20 @@ class ShelldonBackup @Inject constructor(
         }
         if (root.optString("app") != APP) throw BackupException(BackupProblem.NOT_A_BACKUP)
         if (root.optInt("format", 0) !in 1..FORMAT) throw BackupException(BackupProblem.UNSUPPORTED_VERSION)
-        return withContext(dispatchers.io) { database.withTransaction { restore(root) } }
+        val restored = withContext(dispatchers.io) { database.withTransaction { restore(root) } }
+        // Settings are written only once the database part has been committed.
+        val applied = BackupSettings.apply(preferences, restored.preferences) + restored.defaultProfileChange(preferences)
+        return restored.result.copy(settingsRestored = restored.result.settingsRestored + applied)
+    }
+
+    /** What [restore] did, and the preference changes that wait for the transaction to commit. */
+    private class Restored(val result: BackupImportResult, val preferences: JSONObject?, val defaultProfile: String?) {
+        fun defaultProfileChange(target: SharedPreferences): Int {
+            val id = defaultProfile ?: return 0
+            if (target.getString(BackupSettings.DEFAULT_PROFILE, null) == id) return 0
+            target.edit().putString(BackupSettings.DEFAULT_PROFILE, id).commit()
+            return 1
+        }
     }
 
     private suspend fun buildDocument(options: BackupOptions): String {
@@ -140,6 +164,27 @@ class ShelldonBackup @Inject constructor(
         )
         root.put("tags", JSONArray(groupDao.getTags().map { JSONObject().put("id", it.id.toString()).put("name", it.name).put("color", it.color) }))
         root.put("hostTags", JSONArray(groupDao.getAllHostTags().map { JSONObject().put("hostId", it.hostId.toString()).put("tagId", it.tagId.toString()) }))
+        val hostIds = hosts.map { it.id }.toSet()
+        root.put(
+            "knownHosts",
+            JSONArray(
+                database.knownHostDao().getAll().filter { it.hostId in hostIds }.map {
+                    JSONObject()
+                        .put("hostId", it.hostId.toString())
+                        .put("hostname", it.hostname)
+                        .put("port", it.port)
+                        .put("algo", it.hostKeyAlgo)
+                        .put("hostKey", Base64.encode(it.hostKey))
+                },
+            ),
+        )
+        root.put(
+            "settings",
+            JSONObject()
+                .put("preferences", BackupSettings.export(preferences))
+                .put("defaultKeyboardLayoutId", database.keyboardDao().settings()?.defaultLayoutId?.toString())
+                .put("defaultProfileId", preferences.getString(BackupSettings.DEFAULT_PROFILE, null)),
+        )
         root.put(
             "identities",
             JSONArray(
@@ -181,7 +226,7 @@ class ShelldonBackup @Inject constructor(
         return root.toString()
     }
 
-    private suspend fun restore(root: JSONObject): BackupImportResult {
+    private suspend fun restore(root: JSONObject): Restored {
         val groupDao = database.shelldonGroupDao()
 
         // Keys first: identities and hosts refer to them.
@@ -323,7 +368,37 @@ class ShelldonBackup @Inject constructor(
             passwordsRestored++
         }
 
-        return BackupImportResult(
+        // Host keys that were trusted: only for hosts this restore added.
+        val knownHostDao = database.knownHostDao()
+        var knownHostsRestored = 0
+        for (item in root.objects("knownHosts")) {
+            val host = createdHost(item.getString("hostId"))?.let(UUID::fromString) ?: continue
+            val algo = item.getString("algo")
+            val hostKey = Base64.decode(item.getString("hostKey"))
+            if (knownHostDao.getByHostIdAlgoAndKey(host, algo, hostKey) != null) continue
+            knownHostDao.insertRow(KnownHost(hostId = host, hostname = item.getString("hostname"), port = item.getInt("port"), hostKeyAlgo = algo, hostKey = hostKey))
+            knownHostsRestored++
+        }
+
+        // The default keyboard layout and profile are ids, so they follow the rows they point at.
+        var settingsRestored = 0
+        val saved = root.optJSONObject("settings")
+        val layout = saved?.optString("defaultKeyboardLayoutId")?.takeIf { it.isNotEmpty() }
+            ?.let { details.idMappings["keyboard_layouts"]?.get(it) }?.let(UUID::fromString)
+        val keyboardDao = database.keyboardDao()
+        if (layout != null && keyboardDao.settings()?.defaultLayoutId != layout) {
+            keyboardDao.saveSettings(KeyboardSettings(defaultLayoutId = layout))
+            settingsRestored++
+        }
+        val savedProfile = saved?.optString("defaultProfileId")?.takeIf { it.isNotEmpty() }
+        val profile = savedProfile?.let { old ->
+            when (old) {
+                EntityIds.NONE.toString(), EntityIds.DEFAULT_PROFILE_TEXT -> old
+                else -> details.idMappings["profiles"]?.get(old)
+            }
+        }
+
+        val result = BackupImportResult(
             hostsImported = counts.hostsImported,
             hostsSkipped = counts.hostsSkipped,
             keysImported = keysImported,
@@ -332,7 +407,10 @@ class ShelldonBackup @Inject constructor(
             tagsImported = tagsImported,
             identitiesImported = identitiesImported,
             passwordsRestored = passwordsRestored,
+            knownHostsRestored = knownHostsRestored,
+            settingsRestored = settingsRestored,
         )
+        return Restored(result, saved?.optJSONObject("preferences"), profile)
     }
 
     private fun JSONObject.objects(name: String): List<JSONObject> {
@@ -342,6 +420,8 @@ class ShelldonBackup @Inject constructor(
 
     private companion object {
         const val APP = "shelldon"
-        const val FORMAT = 1
+
+        // 2: known hosts and settings. A file with a newer format is refused rather than half restored.
+        const val FORMAT = 2
     }
 }

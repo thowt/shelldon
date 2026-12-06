@@ -492,6 +492,8 @@ private fun messageText(message: SecurityMessage): Pair<String, String> {
                 r.tagsImported,
                 r.identitiesImported,
                 r.passwordsRestored,
+                r.knownHostsRestored,
+                r.settingsRestored,
             )
         }
 
