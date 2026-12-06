@@ -2,4 +2,12 @@
 <lint>
     <issue id="MissingTranslation" severity="ignore" />
     <issue id="StringFormatCount" severity="error" />
+
+    <!-- These three report that a newer version exists. The answer changes with the calendar, not
+         with our code, so a finding appears on a day nobody touched anything and the baseline
+         could never hold it (the message names the version). Dependency freshness is handled by the
+         monthly update batch; known vulnerabilities by the OSV scan. -->
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
 </lint>

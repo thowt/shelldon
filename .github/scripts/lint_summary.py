@@ -8,8 +8,11 @@ Usage: lint_summary.py <reports directory>
 
 Prints every error and fatal finding with its location, then a count of warnings per issue id, split
 into Shelldon code and upstream (ConnectBot) code, with the locations in our own files.
-Also appends a short table to $GITHUB_STEP_SUMMARY when that variable is set. Always exits 0: the
-lint task itself decides whether the job fails.
+Also appends a short table to $GITHUB_STEP_SUMMARY when that variable is set.
+
+The lint task decides whether the job fails. This script exits 1 for one reason only: the baseline
+(app/lint-baseline.xml, next to the reports directory's parent) holds a finding in our own code. The
+baseline is for what the ConnectBot fork already had; a finding of ours must be fixed, not hidden.
 """
 
 import collections
@@ -47,12 +50,31 @@ def one_line(text) -> str:
     return " ".join((text or "").split())[:200]
 
 
+def check_baseline(root: str):
+    """Print what the baseline holds back. Returns (count or None, findings of ours in it)."""
+    path = os.path.normpath(os.path.join(root, "..", "..", "lint-baseline.xml"))
+    if not os.path.isfile(path):
+        print(f"No baseline at {path}: every finding counts.")
+        return None, []
+    held = ET.parse(path).getroot().findall("issue")
+    ours = [i for i in held if is_ours(first_file(i))]
+    print(f"== baseline: {len(held)} findings held back, {len(ours)} of them in Shelldon code (must be 0)")
+    for issue in ours:
+        print(
+            f"::error::The lint baseline must not hold findings in our own code: [{issue.get('id')}] "
+            f"{first_file(issue)}:{first_line(issue)} {one_line(issue.get('message'))}"
+        )
+    return len(held), ours
+
+
 def main() -> int:
     root = sys.argv[1] if len(sys.argv) > 1 else "."
+    held_count, ours_in_baseline = check_baseline(root)
+    exit_code = 1 if ours_in_baseline else 0
     reports = sorted(glob.glob(os.path.join(root, "lint-results-*.xml")))
     if not reports:
         print("No lint-results-*.xml found under", root)
-        return 0
+        return exit_code
 
     summary_lines = []
     detail_lines = []
@@ -91,11 +113,14 @@ def main() -> int:
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
         with open(target, "a", encoding="utf-8") as out:
-            out.write("### Android lint\n\n| Report | Errors | Other findings |\n| --- | --- | --- |\n")
+            out.write("### Android lint\n\nEvery finding that is not in the baseline fails the check.\n\n")
+            if held_count is not None:
+                out.write(f"Held back by the baseline (upstream code): {held_count}\n\n")
+            out.write("| Report | Errors | New findings |\n| --- | --- | --- |\n")
             out.write("\n".join(summary_lines) + "\n")
             out.write("\n| Issue | Findings | In Shelldon code |\n| --- | --- | --- |\n")
             out.write("\n".join(detail_lines) + "\n")
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":
