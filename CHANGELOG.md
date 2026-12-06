@@ -4,8 +4,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Shelldon SSH (unreleased)
 
-Everything below the "ConnectBot" history that follows is upstream's. Shelldon SSH has no release yet;
-this section collects what has been added on top of ConnectBot since the fork.
+## Shelldon SSH 0.1.0-rc.1 (2026-12-06)
+
+A test build to try the release process and the app before the first release, 0.1.0. Everything below
+the "ConnectBot" history that follows is upstream's; this section collects what has been added on top of
+ConnectBot since the fork.
 
 ### Added
 - Hosts, nested groups, tags, quick connect and search; reusable identities; a keychain with
