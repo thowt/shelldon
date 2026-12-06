@@ -79,7 +79,9 @@ def main() -> int:
     summary_lines = []
     detail_lines = []
     for report in reports:
-        issues = ET.parse(report).getroot().findall("issue")
+        # "N errors were filtered out because they are listed in the baseline" comes back as a finding of
+        # its own (id LintBaseline); check_baseline() reports the same thing, so it is left out here.
+        issues = [i for i in ET.parse(report).getroot().findall("issue") if i.get("id") != "LintBaseline"]
         errors = [i for i in issues if i.get("severity") in ("Error", "Fatal")]
         others = [i for i in issues if i.get("severity") not in ("Error", "Fatal")]
         print(f"== {os.path.basename(report)}: {len(errors)} errors, {len(others)} other findings")
