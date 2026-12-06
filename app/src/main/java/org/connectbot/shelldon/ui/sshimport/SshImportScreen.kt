@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -81,7 +82,7 @@ fun SshImportScreen(
         uiState = viewModel.uiState,
         onNavigateBack = onNavigateBack,
         onFilesPick = viewModel::filesPicked,
-        onExportFilePicked = viewModel::exportFilePicked,
+        onExportFilePick = viewModel::exportFilePicked,
         onUnlock = viewModel::unlock,
         onOptionsChange = viewModel::optionsChanged,
         onImport = viewModel::import,
@@ -103,13 +104,13 @@ internal fun SshImportContent(
     onStartOver: () -> Unit,
     modifier: Modifier = Modifier,
     onImportFromOtherApp: (() -> Unit)? = null,
-    onExportFilePicked: (Uri) -> Unit = {},
+    onExportFilePick: (Uri) -> Unit = {},
 ) {
     val ui by uiState.collectAsState()
     val currentOnFilesPick by rememberUpdatedState(onFilesPick)
-    val currentOnExportFilePicked by rememberUpdatedState(onExportFilePicked)
+    val currentOnExportFilePick by rememberUpdatedState(onExportFilePick)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> currentOnFilesPick(uris) }
-    val exportFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(currentOnExportFilePicked) }
+    val exportFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(currentOnExportFilePick) }
 
     Scaffold(
         modifier = modifier,

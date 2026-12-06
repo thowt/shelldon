@@ -339,7 +339,7 @@ class ShelldonBackupTest {
             .put("keymode", "x".repeat(10_000))
 
         assertThat(BackupSettings.apply(target.preferences, saved)).isEqualTo(0)
-        assertThat(target.preferences.all).isEmpty()
+        assertThat(target.preferences.all.keys).isEmpty()
     }
 
     @Test
