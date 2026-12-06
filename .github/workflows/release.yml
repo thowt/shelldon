@@ -299,8 +299,17 @@ jobs:
 
           "$build_tools/apksigner" verify --verbose --print-certs "$apk" > verify.txt
           cat verify.txt
-          cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' verify.txt | head -n 1)"
-          if [ -z "$cert" ]; then
+          # apksigner prints "Signer #1 certificate SHA-256 digest: ..." for v1/v2 signatures and
+          # "V3.0 Signer: certificate SHA-256 digest: ..." for v3 (build-tools 37 prints only the
+          # latter). Take every certificate digest; there must be exactly one distinct value.
+          certs="$(sed -n 's/^.*certificate SHA-256 digest: //p' verify.txt | tr 'A-F' 'a-f' | sort -u)"
+          if [ "$(printf '%s\n' "$certs" | grep -c .)" -ne 1 ]; then
+            echo "::error::Expected exactly one signing certificate in the signed APK, found:"
+            printf '%s\n' "$certs"
+            exit 1
+          fi
+          cert="$certs"
+          if ! printf '%s' "$cert" | grep -Eq '^[0-9a-f]{64}$'; then
             echo "::error::Could not read the signing certificate from the signed APK."
             exit 1
           fi
