@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -320,11 +321,22 @@ fun SettingsScreenContent(
         }
 
         LazyColumn(state = listState, modifier = Modifier.padding(padding)) {
-            if (uiState.canAuthenticate) {
-                item {
-                    PreferenceCategory(title = stringResource(R.string.pref_security_category))
-                }
+            item {
+                PreferenceCategory(title = stringResource(R.string.pref_security_category))
+            }
 
+            // Shelldon SSH: the link to the Security screen (master password, auto-lock, backup, import)
+            // lives in the one Security section, not in a second section of the same name.
+            item {
+                ListItem(
+                    supportingContent = { Text(stringResource(R.string.shelldon_settings_security_summary)) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onNavigateToSecurity).testTag("settings_security_link"),
+                ) { Text(stringResource(R.string.shelldon_settings_security_title)) }
+                HorizontalDivider()
+            }
+
+            if (uiState.canAuthenticate) {
                 item {
                     SwitchPreference(
                         title = stringResource(R.string.pref_auth_on_launch_title),
@@ -620,16 +632,6 @@ fun SettingsScreenContent(
                     trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                     modifier = Modifier.clickable(onClick = onNavigateToKeyboard),
                 ) { Text(stringResource(R.string.keyboard_settings_title)) }
-                HorizontalDivider()
-            }
-
-            item {
-                PreferenceCategory(title = stringResource(R.string.shelldon_security_title))
-                ListItem(
-                    supportingContent = { Text(stringResource(R.string.shelldon_settings_security_summary)) },
-                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-                    modifier = Modifier.clickable(onClick = onNavigateToSecurity),
-                ) { Text(stringResource(R.string.shelldon_settings_security_title)) }
                 HorizontalDivider()
             }
 

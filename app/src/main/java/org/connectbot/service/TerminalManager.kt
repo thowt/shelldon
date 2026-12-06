@@ -275,6 +275,9 @@ class TerminalManager :
         updateSavingKeys()
         scope.launch(dispatchers.io) {
             try {
+                // The private keys are sealed while the vault is locked, so a key read now would have
+                // none. Wait for the unlock, then read them.
+                pubkeyRepository.awaitKeysOpenable()
                 val pubkeys = pubkeyRepository.getStartupKeys()
                 val encryptedPending = mutableListOf<Pubkey>()
                 for (pubkey in pubkeys) {
@@ -602,22 +605,26 @@ class TerminalManager :
      * Attempt to unlock an encrypted startup key with the supplied passphrase. On success the
      * key is added to the in-memory cache and removed from [pendingStartupKeyPrompts].
      *
-     * @return true if the key was decrypted and loaded, false if the passphrase was wrong or
-     *   the key otherwise failed to decode (the key stays in the pending queue).
+     * The key is read from storage again, so a copy queued before the vault was unlocked works too.
+     * A wrong passphrase leaves the key in the queue. When the stored key cannot be opened (the
+     * vault is locked again) that is reported as an error and is not a wrong passphrase.
      */
-    fun unlockPendingStartupKey(pubkey: Pubkey, password: String): Boolean {
-        val pair = try {
-            PubkeyUtils.convertToKeyPair(pubkey, password)
-        } catch (_: PubkeyUtils.BadPasswordException) {
-            return false
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to unlock startup key '%s'", pubkey.nickname)
-            return false
-        } ?: return false
+    suspend fun unlockPendingStartupKey(pubkey: Pubkey, password: String): StartupKeyUnlockOutcome {
+        val outcome = unlockStartupKey(pubkeyRepository.getById(pubkey.id), password, PubkeyUtils::convertToKeyPair)
+        when (outcome) {
+            is StartupKeyUnlockOutcome.Unlocked -> {
+                addKey(outcome.pubkey, outcome.pair, true)
+                removeFromPendingStartupKeys(pubkey)
+            }
 
-        addKey(pubkey, pair, true)
-        removeFromPendingStartupKeys(pubkey)
-        return true
+            StartupKeyUnlockOutcome.KeyUnavailable -> {
+                Timber.w("Startup key '%s' cannot be opened; is the vault locked?", pubkey.nickname)
+                _serviceErrors.emit(ServiceError.KeyLoadFailed(keyName = pubkey.nickname, reason = KEY_LOCKED_REASON))
+            }
+
+            StartupKeyUnlockOutcome.WrongPassphrase -> Unit
+        }
+        return outcome
     }
 
     /**

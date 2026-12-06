@@ -42,6 +42,7 @@ import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.service.DisconnectReason
 import org.connectbot.service.ServiceError
 import org.connectbot.service.SessionAttentionState
+import org.connectbot.service.StartupKeyUnlockOutcome
 import org.connectbot.service.TerminalManager
 import org.connectbot.util.PreferenceConstants
 import java.util.UUID
@@ -356,10 +357,12 @@ class HostListViewModel @Inject constructor(
         val manager = terminalManager ?: return
         val pubkey = _uiState.value.startupKeyPrompt ?: return
         viewModelScope.launch {
-            val unlocked = withContext(dispatchers.default) {
+            val outcome = withContext(dispatchers.default) {
                 manager.unlockPendingStartupKey(pubkey, password)
             }
-            if (!unlocked) {
+            // A key that could not be opened at all is reported as an error by the manager; only a
+            // passphrase that really failed is shown as wrong.
+            if (outcome == StartupKeyUnlockOutcome.WrongPassphrase) {
                 _uiState.update { it.copy(startupKeyWrongPassword = true) }
             }
         }

@@ -41,6 +41,11 @@ fun classifyStartupKey(
     pubkey: Pubkey,
     convert: (Pubkey, String?) -> KeyPair?,
 ): StartupKeyLoadOutcome {
+    // A key read while the vault is locked comes back without its private key. Asking for a
+    // passphrase then can never work, so report what is really wrong.
+    if (pubkey.privateKey == null) {
+        return StartupKeyLoadOutcome.Failed(pubkey, KEY_LOCKED_REASON)
+    }
     if (pubkey.encrypted) {
         return StartupKeyLoadOutcome.NeedsPassphrase(pubkey)
     }
@@ -53,5 +58,43 @@ fun classifyStartupKey(
         }
     } catch (e: Exception) {
         StartupKeyLoadOutcome.Failed(pubkey, e.message ?: "Unknown error loading key")
+    }
+}
+
+internal const val KEY_LOCKED_REASON = "the key is locked; unlock the vault first"
+
+/** Result of trying a passphrase on a startup key that is waiting for one. */
+sealed class StartupKeyUnlockOutcome {
+    data class Unlocked(val pubkey: Pubkey, val pair: KeyPair) : StartupKeyUnlockOutcome()
+
+    /** The key was opened from storage but the passphrase did not decrypt it. */
+    data object WrongPassphrase : StartupKeyUnlockOutcome()
+
+    /** The stored key could not be opened at all (vault locked, or the key is gone). */
+    data object KeyUnavailable : StartupKeyUnlockOutcome()
+}
+
+/**
+ * Try [passphrase] on [stored], the key as it is stored and opened right now. The copy that was
+ * queued at startup is not used: it may predate the vault unlock and then has no private key, which
+ * would otherwise be reported as a wrong passphrase.
+ */
+fun unlockStartupKey(
+    stored: Pubkey?,
+    passphrase: String,
+    convert: (Pubkey, String?) -> KeyPair?,
+): StartupKeyUnlockOutcome {
+    if (stored == null || stored.privateKey == null) {
+        return StartupKeyUnlockOutcome.KeyUnavailable
+    }
+    val pair = try {
+        convert(stored, passphrase)
+    } catch (_: Exception) {
+        null
+    }
+    return if (pair == null) {
+        StartupKeyUnlockOutcome.WrongPassphrase
+    } else {
+        StartupKeyUnlockOutcome.Unlocked(stored, pair)
     }
 }

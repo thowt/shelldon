@@ -36,10 +36,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +71,7 @@ fun SecurityScreen(
     onNavigateBack: () -> Unit,
     onNavigateToSshImport: () -> Unit,
     modifier: Modifier = Modifier,
+    restoreOnOpen: Boolean = false,
     viewModel: SecurityViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.uiState.collectAsState()
@@ -78,14 +81,26 @@ fun SecurityScreen(
     var showExport by remember { mutableStateOf(false) }
     var showReset by remember { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<PendingExport?>(null) }
-    var pendingImport by remember { mutableStateOf<Uri?>(null) }
+    var pendingImport by rememberSaveable { mutableStateOf<Uri?>(null) }
+    // Opened from the empty host list: ask for the backup file at once, and leave when that flow ends.
+    var restorePickerShown by rememberSaveable { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val pending = pendingExport
         pendingExport = null
         if (uri != null && pending != null) viewModel.exportBackup(uri, pending.password, pending.options)
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pendingImport = uri }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pendingImport = uri
+        if (uri == null && restoreOnOpen) onNavigateBack()
+    }
+    LaunchedEffect(restoreOnOpen) {
+        if (restoreOnOpen && !restorePickerShown) {
+            restorePickerShown = true
+            // Backup files have no reliable MIME type across document providers.
+            importLauncher.launch(arrayOf("*/*"))
+        }
+    }
 
     val promptTitle = stringResource(R.string.shelldon_vault_bio_prompt_title)
     val promptSubtitle = stringResource(R.string.shelldon_vault_bio_prompt_enable_subtitle)
@@ -224,7 +239,10 @@ fun SecurityScreen(
                 pendingImport = null
                 viewModel.importBackup(uri, password)
             },
-            onDismiss = { pendingImport = null },
+            onDismiss = {
+                pendingImport = null
+                if (restoreOnOpen) onNavigateBack()
+            },
         )
     }
     if (showReset) {
@@ -244,11 +262,16 @@ fun SecurityScreen(
     }
     ui.message?.let { message ->
         val (title, body) = messageText(message)
+        val close = {
+            viewModel.messageShown()
+            // The restore started from the empty host list ends back there, with the hosts in view.
+            if (restoreOnOpen) onNavigateBack()
+        }
         AlertDialog(
-            onDismissRequest = viewModel::messageShown,
+            onDismissRequest = close,
             title = { Text(title) },
             text = { Text(body) },
-            confirmButton = { TextButton(onClick = viewModel::messageShown) { Text(stringResource(R.string.shelldon_security_ok)) } },
+            confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.shelldon_security_ok)) } },
         )
     }
 }
@@ -469,6 +492,8 @@ private fun messageText(message: SecurityMessage): Pair<String, String> {
                 r.tagsImported,
                 r.identitiesImported,
                 r.passwordsRestored,
+                r.knownHostsRestored,
+                r.settingsRestored,
             )
         }
 

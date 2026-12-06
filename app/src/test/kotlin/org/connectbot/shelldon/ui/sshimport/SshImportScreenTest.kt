@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -79,7 +80,7 @@ class SshImportScreenTest {
     private var imports = 0
     private var startedOver = 0
 
-    private fun show(state: MutableStateFlow<SshImportUiState>) {
+    private fun show(state: MutableStateFlow<SshImportUiState>, onImportFromOtherApp: (() -> Unit)? = null) {
         composeTestRule.setContent {
             ConnectBotTheme {
                 SshImportContent(
@@ -90,6 +91,7 @@ class SshImportScreenTest {
                     onOptionsChange = { options.add(it) },
                     onImport = { imports++ },
                     onStartOver = { startedOver++ },
+                    onImportFromOtherApp = onImportFromOtherApp,
                 )
             }
         }
@@ -101,6 +103,40 @@ class SshImportScreenTest {
     fun theFirstStepOffersToChooseFiles() {
         show(MutableStateFlow(SshImportUiState()))
         composeTestRule.onNodeWithTag("sshimport_pick").assertIsDisplayed()
+    }
+
+    @Test
+    fun theFirstStepListsEverySourceOfHosts() {
+        var otherApps = 0
+        show(MutableStateFlow(SshImportUiState()), onImportFromOtherApp = { otherApps++ })
+
+        composeTestRule.onNodeWithTag("sshimport_pick").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("sshimport_other_apps").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag("sshimport_export_file").performScrollTo().assertIsDisplayed()
+        assertEquals(1, otherApps)
+    }
+
+    @Test
+    fun theOtherAppsSourceIsLeftOutWhenThereIsNowhereToGo() {
+        show(MutableStateFlow(SshImportUiState()))
+
+        composeTestRule.onNodeWithTag("sshimport_pick").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("sshimport_other_apps").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("sshimport_export_file").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theCountsOfAnImportedExportFileAreShownOnTheFirstStep() {
+        show(MutableStateFlow(SshImportUiState(exportFileResult = ExportFileResult(3, 1, 2, 0))))
+
+        composeTestRule.onNodeWithTag("sshimport_export_file_result").assertIsDisplayed()
+    }
+
+    @Test
+    fun anExportFileErrorIsShownOnTheFirstStep() {
+        show(MutableStateFlow(SshImportUiState(error = SshImportError.EXPORT_FILE_FAILED)))
+
+        composeTestRule.onNodeWithTag("sshimport_error").assertIsDisplayed()
     }
 
     @Test

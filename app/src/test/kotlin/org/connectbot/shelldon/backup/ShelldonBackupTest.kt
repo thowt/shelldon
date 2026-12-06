@@ -7,6 +7,7 @@
 package org.connectbot.shelldon.backup
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,9 +15,14 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.connectbot.data.ConnectBotDatabase
+import org.connectbot.data.HostConfigJson
 import org.connectbot.data.PubkeyRepository
 import org.connectbot.data.entity.Host
+import org.connectbot.data.entity.KnownHost
+import org.connectbot.data.entity.Profile
 import org.connectbot.data.entity.Pubkey
+import org.connectbot.data.keyboard.KeyboardLayout
+import org.connectbot.data.keyboard.KeyboardSettings
 import org.connectbot.data.sync.SyncDatabase
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.shelldon.data.groups.Outcome
@@ -25,6 +31,7 @@ import org.connectbot.shelldon.vault.KdfParams
 import org.connectbot.shelldon.vault.Vault
 import org.connectbot.util.HostConstants
 import org.connectbot.util.SecurePasswordStorage
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -50,7 +57,8 @@ class ShelldonBackupTest {
         val passwords = SecurePasswordStorage(context, vault)
         val pubkeys = PubkeyRepository(database.pubkeyDao(), vault)
         val groups = ShelldonGroupRepository(database)
-        val backup = ShelldonBackup(context, database, passwords, pubkeys, CoroutineDispatchers(dispatcher, dispatcher, dispatcher)).also { it.kdfParams = fast }
+        val preferences: SharedPreferences = context.getSharedPreferences("prefs-$name-${UUID.randomUUID()}", Context.MODE_PRIVATE)
+        val backup = ShelldonBackup(context, database, passwords, pubkeys, preferences, CoroutineDispatchers(dispatcher, dispatcher, dispatcher)).also { it.kdfParams = fast }
 
         init {
             SyncDatabase.install(database.openHelper.writableDatabase)
@@ -211,5 +219,184 @@ class ShelldonBackupTest {
         // The restore is one transaction: nothing was left behind.
         assertThat(target.database.hostDao().getAll()).isEmpty()
         assertThat(target.groups.snapshot().groups).isEmpty()
+    }
+
+    private suspend fun Device.trust(host: Host, algo: String, key: ByteArray) {
+        database.knownHostDao().insert(KnownHost(hostId = host.id, hostname = host.hostname, port = 22, hostKeyAlgo = algo, hostKey = key))
+    }
+
+    // --- host keys that were trusted ------------------------------------------------------------
+
+    @Test
+    fun trustedHostKeysComeAcrossForTheHostsTheRestoreAdds() = runTest {
+        val source = Device("source")
+        val router = source.populate().router
+        source.trust(router, "ssh-ed25519", byteArrayOf(1, 2, 3))
+        source.trust(router, "rsa-sha2-512", byteArrayOf(4, 5, 6))
+        val file = source.backup.export(backupPassword, BackupOptions(includeKeys = false))
+
+        val target = Device("target")
+        val result = target.backup.import(file, backupPassword)
+
+        assertThat(result.knownHostsRestored).isEqualTo(2)
+        val restored = target.database.knownHostDao().getByHostId(target.hostByName("router").id)
+        assertThat(restored.map { it.hostKeyAlgo }).containsExactlyInAnyOrder("ssh-ed25519", "rsa-sha2-512")
+        assertThat(restored.map { it.hostKey.toList() }).containsExactlyInAnyOrder(listOf<Byte>(1, 2, 3), listOf<Byte>(4, 5, 6))
+        assertThat(restored.map { it.hostname }.distinct()).containsExactly("router.lan")
+        assertThat(target.database.knownHostDao().getAll().map { it.hostId }.distinct()).doesNotContain(router.id)
+    }
+
+    @Test
+    fun aHostYouAlreadyHaveTrustsNoNewKeys() = runTest {
+        val source = Device("source")
+        val router = source.populate().router
+        source.trust(router, "ssh-ed25519", byteArrayOf(1, 2, 3))
+        val file = source.backup.export(backupPassword, BackupOptions(includeKeys = false))
+
+        val target = Device("target")
+        target.host("router")
+        val result = target.backup.import(file, backupPassword)
+
+        assertThat(result.knownHostsRestored).isEqualTo(0)
+        assertThat(target.database.knownHostDao().getAll()).isEmpty()
+    }
+
+    @Test
+    fun restoringTwiceDoesNotDoubleTheHostKeys() = runTest {
+        val source = Device("source")
+        source.trust(source.populate().router, "ssh-ed25519", byteArrayOf(1, 2, 3))
+        val file = source.backup.export(backupPassword, BackupOptions(includeKeys = false))
+        val target = Device("target")
+        target.backup.import(file, backupPassword)
+
+        val again = target.backup.import(file, backupPassword)
+
+        assertThat(again.knownHostsRestored).isEqualTo(0)
+        assertThat(target.database.knownHostDao().getAll()).hasSize(1)
+    }
+
+    // --- app settings ---------------------------------------------------------------------------
+
+    @Test
+    fun appSettingsComeAcross_butTheSecurityOnesAndThisDevicesStateDoNot() = runTest {
+        val source = Device("source")
+        source.populate()
+        source.preferences.edit()
+            .putString("scrollback", "5000")
+            .putString("keymode", "Use right-side keys")
+            .putBoolean("bell", false)
+            .putFloat("bellVolume", 0.75f)
+            .putString("themeMode", "DARK")
+            // Security and device state: never written to the file.
+            .putBoolean("authOnLaunch", false)
+            .putBoolean("memkeys", true)
+            .putBoolean("backupkeys", true)
+            .putString("moshReleaseTag", "old-release")
+            .putBoolean("notificationPermissionDenied", true)
+            .putString("customFonts", "font.ttf")
+            .commit()
+        val file = source.backup.export(backupPassword, BackupOptions(includeKeys = false))
+
+        val target = Device("target")
+        target.preferences.edit().putBoolean("authOnLaunch", true).putBoolean("memkeys", false).putString("scrollback", "140").commit()
+        val result = target.backup.import(file, backupPassword)
+
+        with(target.preferences) {
+            assertThat(getString("scrollback", null)).isEqualTo("5000")
+            assertThat(getString("keymode", null)).isEqualTo("Use right-side keys")
+            assertThat(getBoolean("bell", true)).isFalse()
+            assertThat(getFloat("bellVolume", 0f)).isEqualTo(0.75f)
+            assertThat(getString("themeMode", null)).isEqualTo("DARK")
+            // The stricter settings of this phone stay as they are.
+            assertThat(getBoolean("authOnLaunch", false)).isTrue()
+            assertThat(getBoolean("memkeys", true)).isFalse()
+            assertThat(contains("backupkeys")).isFalse()
+            assertThat(contains("moshReleaseTag")).isFalse()
+            assertThat(contains("notificationPermissionDenied")).isFalse()
+            assertThat(contains("customFonts")).isFalse()
+        }
+        assertThat(result.settingsRestored).isEqualTo(5)
+    }
+
+    @Test
+    fun theBackupFileNeverNamesASecuritySetting() = runTest {
+        val source = Device("source")
+        source.preferences.edit().putBoolean("authOnLaunch", true).putBoolean("memkeys", true).putString("scrollback", "5000").commit()
+
+        val settings = BackupSettings.export(source.preferences)
+
+        assertThat(settings.keys().asSequence().toList()).containsExactly("scrollback")
+    }
+
+    @Test
+    fun aSettingWithTheWrongTypeOrAnUnknownNameIsIgnored() = runTest {
+        val target = Device("target")
+        val saved = JSONObject()
+            .put("bell", "yes")
+            .put("scrollback", 5)
+            .put("authOnLaunch", false)
+            .put("somethingNew", "x")
+            .put("keymode", "x".repeat(10_000))
+
+        assertThat(BackupSettings.apply(target.preferences, saved)).isEqualTo(0)
+        assertThat(target.preferences.all.keys).isEmpty()
+    }
+
+    @Test
+    fun theDefaultKeyboardLayoutAndProfileFollowTheRowsTheyPointAt() = runTest {
+        val source = Device("source")
+        val citrus = KeyboardLayout(name = "Citrus", presetKey = "citrus")
+        source.database.keyboardDao().saveLayout(citrus)
+        source.database.keyboardDao().saveSettings(KeyboardSettings(defaultLayoutId = citrus.id))
+        val profile = Profile(name = "Wide")
+        source.database.profileDao().insert(profile)
+        source.preferences.edit().putString("defaultProfileId", profile.id.toString()).commit()
+        val file = source.backup.export(backupPassword, BackupOptions(includeKeys = false))
+
+        val target = Device("target")
+        val result = target.backup.import(file, backupPassword)
+
+        val restoredLayout = target.database.keyboardDao().layouts().single { it.name == "Citrus" }
+        assertThat(target.database.keyboardDao().settings()?.defaultLayoutId).isEqualTo(restoredLayout.id)
+        val restoredProfile = target.database.profileDao().getAll().single { it.name == "Wide" }
+        assertThat(target.preferences.getString("defaultProfileId", null)).isEqualTo(restoredProfile.id.toString())
+        assertThat(result.settingsRestored).isEqualTo(2)
+    }
+
+    // --- older and newer files ------------------------------------------------------------------
+
+    private suspend fun Device.documentWith(format: Int): ByteArray {
+        val document = JSONObject()
+            .put("app", "shelldon")
+            .put("format", format)
+            .put("config", JSONObject(HostConfigJson.exportToJson(context, database, pretty = false).first))
+        return BackupCrypto.encrypt(document.toString().toByteArray(), backupPassword, fast)
+    }
+
+    @Test
+    fun anOlderBackupWithoutHostKeysOrSettingsStillRestores_andLeavesSettingsAlone() = runTest {
+        val source = Device("source")
+        source.host("router")
+        val file = source.documentWith(format = 1)
+
+        val target = Device("target")
+        target.preferences.edit().putString("scrollback", "140").commit()
+        val result = target.backup.import(file, backupPassword)
+
+        assertThat(result.hostsImported).isEqualTo(1)
+        assertThat(result.knownHostsRestored).isEqualTo(0)
+        assertThat(result.settingsRestored).isEqualTo(0)
+        assertThat(target.preferences.getString("scrollback", null)).isEqualTo("140")
+    }
+
+    @Test
+    fun aBackupFromANewerFormatIsRefusedInsteadOfHalfRestored() = runTest {
+        val source = Device("source")
+        val file = source.documentWith(format = 3)
+
+        val target = Device("target")
+        val failure = runCatching { target.backup.import(file, backupPassword) }.exceptionOrNull()
+
+        assertThat((failure as BackupException).problem).isEqualTo(BackupProblem.UNSUPPORTED_VERSION)
     }
 }

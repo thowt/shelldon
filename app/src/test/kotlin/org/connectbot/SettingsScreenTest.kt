@@ -19,22 +19,32 @@ package org.connectbot
 
 import android.annotation.TargetApi
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -258,6 +268,25 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun settingsScreenContent_hasOneSecuritySection_withTheLinkToTheSecurityScreen() {
+        var opened = 0
+        val security = composeTestRule.activity.getString(R.string.pref_security_category)
+
+        // Tall enough that the whole list is composed, so a second "Security" header further down would
+        // be found too. Without biometrics the section must still be there (it holds the link).
+        setSettingsContent(
+            uiState = SettingsUiState(canAuthenticate = false),
+            onNavigateToSecurity = { opened++ },
+            hostHeight = 12000.dp,
+        )
+
+        composeTestRule.onAllNodesWithText(security).assertCountEquals(1)
+        // The row is far below the visible window of the test, so it is activated through its semantics.
+        composeTestRule.onNodeWithTag("settings_security_link").assertExists().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun settingsScreenContent_clickingMemkeysRowCallsCallback() {
         var memkeysValue: Boolean? = null
         val memkeys = composeTestRule.activity.getString(R.string.pref_memkeys_title)
@@ -407,52 +436,57 @@ class SettingsScreenTest {
         onBellNotificationChange: (Boolean) -> Unit = {},
         onConnectionLostNotificationChange: (Boolean) -> Unit = {},
         onNotificationSettingsClick: () -> Unit = {},
+        onNavigateToSecurity: () -> Unit = {},
+        hostHeight: Dp? = null,
     ) {
         composeTestRule.setContent {
             ConnectBotTheme {
-                SettingsScreenContent(
-                    uiState = uiState,
-                    onNavigateBack = {},
-                    onAuthOnLaunchChange = onAuthOnLaunchChange,
-                    onMemkeysChange = onMemkeysChange,
-                    onConnectionAlertsChange = onConnectionAlertsChange,
-                    onWifilockChange = onWifilockChange,
-                    onBackupkeysChange = onBackupkeysChange,
-                    onScrollbackChange = onScrollbackChange,
-                    onAddCustomTerminalType = onAddCustomTerminalType,
-                    onRemoveCustomTerminalType = onRemoveCustomTerminalType,
-                    onAddCustomFont = {},
-                    onRemoveCustomFont = {},
-                    onClearFontError = {},
-                    onImportLocalFont = { _, _ -> },
-                    onDeleteLocalFont = {},
-                    onClearImportError = {},
-                    onDefaultProfileChange = onDefaultProfileChange,
-                    onLanguageChange = {},
-                    onThemeModeChange = {},
-                    onRotationChange = {},
-                    onFullscreenChange = {},
-                    onTitleBarHideChange = {},
-                    onPgUpDnGestureChange = {},
-                    onVolumeFontChange = {},
-                    onKeepAliveChange = {},
-                    onAlwaysVisibleChange = {},
-                    onSwipeSessionsChange = {},
-                    onImeToggleKeyChange = {},
-                    onImeShortcutInputModeChange = onImeShortcutInputModeChange,
-                    onShiftFkeysChange = {},
-                    onCtrlFkeysChange = {},
-                    onStickyModifiersChange = {},
-                    onKeyModeChange = {},
-                    onCameraChange = {},
-                    onBumpyArrowsChange = {},
-                    onBellChange = {},
-                    onBellVolumeChange = {},
-                    onBellVibrateChange = {},
-                    onBellNotificationChange = onBellNotificationChange,
-                    onConnectionLostNotificationChange = onConnectionLostNotificationChange,
-                    onNotificationSettingsClick = onNotificationSettingsClick,
-                )
+                Box(modifier = if (hostHeight != null) Modifier.requiredHeight(hostHeight) else Modifier) {
+                    SettingsScreenContent(
+                        uiState = uiState,
+                        onNavigateBack = {},
+                        onAuthOnLaunchChange = onAuthOnLaunchChange,
+                        onMemkeysChange = onMemkeysChange,
+                        onConnectionAlertsChange = onConnectionAlertsChange,
+                        onWifilockChange = onWifilockChange,
+                        onBackupkeysChange = onBackupkeysChange,
+                        onScrollbackChange = onScrollbackChange,
+                        onAddCustomTerminalType = onAddCustomTerminalType,
+                        onRemoveCustomTerminalType = onRemoveCustomTerminalType,
+                        onAddCustomFont = {},
+                        onRemoveCustomFont = {},
+                        onClearFontError = {},
+                        onImportLocalFont = { _, _ -> },
+                        onDeleteLocalFont = {},
+                        onClearImportError = {},
+                        onDefaultProfileChange = onDefaultProfileChange,
+                        onLanguageChange = {},
+                        onThemeModeChange = {},
+                        onRotationChange = {},
+                        onFullscreenChange = {},
+                        onTitleBarHideChange = {},
+                        onPgUpDnGestureChange = {},
+                        onVolumeFontChange = {},
+                        onKeepAliveChange = {},
+                        onAlwaysVisibleChange = {},
+                        onSwipeSessionsChange = {},
+                        onImeToggleKeyChange = {},
+                        onImeShortcutInputModeChange = onImeShortcutInputModeChange,
+                        onShiftFkeysChange = {},
+                        onCtrlFkeysChange = {},
+                        onStickyModifiersChange = {},
+                        onKeyModeChange = {},
+                        onCameraChange = {},
+                        onBumpyArrowsChange = {},
+                        onBellChange = {},
+                        onBellVolumeChange = {},
+                        onBellVibrateChange = {},
+                        onBellNotificationChange = onBellNotificationChange,
+                        onConnectionLostNotificationChange = onConnectionLostNotificationChange,
+                        onNotificationSettingsClick = onNotificationSettingsClick,
+                        onNavigateToSecurity = onNavigateToSecurity,
+                    )
+                }
             }
         }
     }

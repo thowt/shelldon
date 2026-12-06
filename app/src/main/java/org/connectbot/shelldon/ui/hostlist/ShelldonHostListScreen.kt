@@ -22,13 +22,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.connectbot.R
-import org.connectbot.data.JsonImportReader
-import org.connectbot.data.JsonImportTooLargeException
 import org.connectbot.data.entity.Host
 import org.connectbot.service.TerminalBridge
 import org.connectbot.shelldon.data.groups.Outcome
@@ -38,7 +34,6 @@ import org.connectbot.ui.components.ShortcutCustomizationDialog
 import org.connectbot.ui.screens.hostlist.HostListViewModel
 import org.connectbot.ui.screens.hostlist.StartupKeyPasswordDialog
 import org.connectbot.util.IconStyle
-import java.io.IOException
 import java.util.UUID
 
 /**
@@ -54,6 +49,7 @@ fun ShelldonHostListScreen(
     onNavigateToHelp: () -> Unit,
     onNavigateToFiles: (Host) -> Unit,
     onNavigateToSshImport: () -> Unit,
+    onNavigateToRestoreBackup: () -> Unit,
     modifier: Modifier = Modifier,
     makingShortcut: Boolean = false,
     onSelectShortcut: (Host, String?, IconStyle) -> Unit = { _, _, _ -> },
@@ -187,30 +183,6 @@ fun ShelldonHostListScreen(
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                try {
-                    val jsonString = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use(JsonImportReader::read)
-                            ?: throw IOException(resources.getString(R.string.import_file_unavailable))
-                    }
-                    viewModel.importHosts(jsonString)
-                } catch (e: JsonImportTooLargeException) {
-                    Toast.makeText(context, R.string.import_json_file_too_large, Toast.LENGTH_LONG).show()
-                } catch (e: Exception) {
-                    Toast.makeText(
-                        context,
-                        resources.getString(R.string.import_hosts_failed, e.message),
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
-            }
-        }
-    }
-
     LaunchedEffect(uiState.error) {
         uiState.error?.let { errorMessage ->
             Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
@@ -222,23 +194,6 @@ fun ShelldonHostListScreen(
     LaunchedEffect(uiState.exportedJson) {
         if (uiState.exportedJson != null) {
             exportLauncher.launch(resources.getString(R.string.export_hosts_filename))
-        }
-    }
-
-    LaunchedEffect(uiState.importResult) {
-        uiState.importResult?.let { result ->
-            Toast.makeText(
-                context,
-                resources.getString(
-                    R.string.import_hosts_success,
-                    result.hostsImported,
-                    result.hostsSkipped,
-                    result.profilesImported,
-                    result.profilesSkipped,
-                ),
-                Toast.LENGTH_SHORT,
-            ).show()
-            viewModel.clearImportResult()
         }
     }
 
@@ -281,8 +236,7 @@ fun ShelldonHostListScreen(
         onDisconnectHost = viewModel::disconnectHost,
         onDisconnectAll = viewModel::disconnectAll,
         onExportHosts = viewModel::exportHosts,
-        // Some document providers label JSON exports as text/plain or application/octet-stream.
-        onImportHosts = { importLauncher.launch(arrayOf("*/*")) },
+        onRestoreBackup = onNavigateToRestoreBackup,
         onQuickConnect = ::connectQuick,
         unsavedSessions = unsavedSessions,
         lastSessions = lastSessions,

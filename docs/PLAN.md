@@ -363,11 +363,21 @@ compile). Spotless and lint were not run either. Update this section after the C
   password** (minimum 8, default 64 MiB and 4 passes), not the vault password, so a backup opens on any
   install. Maximum file size 64 MiB.
 - Payload (JSON): the existing host export (hosts, port forwards, profiles, keyboard), host links (jump
-  hosts), folders, tags with their host assignments, identities, and optionally private keys (only those
-  that can be exported, not hardware-backed ones) and saved passwords (off by default).
+  hosts), folders, tags with their host assignments, identities, the trusted host keys (`known_hosts`),
+  the default keyboard layout and default profile, the app settings in `BackupSettings`, and optionally
+  private keys (only those that can be exported, not hardware-backed ones) and saved passwords (off by
+  default). Format 2 added host keys and settings; format 1 files still restore, a newer format is
+  refused instead of half restored.
+- App settings are a **list of what is kept**, not of what is left out, so a new setting never leaks into a
+  file by accident. App lock, keeping unlocked keys in memory and key backup are never written or restored
+  (an old file must not loosen them); nor is state of the device (notification answers, the Mosh release,
+  custom font files, the floating input window). Settings are choices and cannot be merged: the ones in the
+  file replace the current values. Not in a backup yet: custom colour schemes and palettes, the recent
+  sessions list.
 - Restore is **merge only**: hosts are matched by nickname, keys by nickname, identities and tags by
   lower-case name, folders by parent and name; what exists is left alone, everything new gets fresh random
-  ids, and links, tags and passwords attach only to hosts that the restore itself created. One database
+  ids, and links, tags, passwords and trusted host keys attach only to hosts that the restore itself
+  created (a restore never makes an existing host trust a key it did not trust). One database
   transaction, so a failure leaves nothing half-imported. A wrong password and a damaged file look the same
   by design (authenticated encryption cannot tell them apart).
 - `~/.ssh/config` import (`shelldon.sshconfig`): `Host`, `HostName`, `User`, `Port`, `ProxyJump`; first value
