@@ -13,7 +13,6 @@
     <!-- Hosts screen -->
     <string name="shelldon_hosts_title">Hosts</string>
     <string name="shelldon_search_hint">Search, or quick connect user@host</string>
-    <string name="shelldon_quick_connect">Quick connect</string>
     <string name="shelldon_connect_to">Connect to %1$s</string>
     <string name="shelldon_connect_to_hint">Connect once without saving</string>
     <string name="shelldon_quick_connect_unavailable">The connection service is not ready yet. Try again in a moment.</string>
@@ -198,12 +197,14 @@
     <string name="shelldon_vault_setup_body">Choose a master password. It seals your private keys and saved passwords on this phone. It is never stored or sent anywhere, and it cannot be recovered: if you forget it, those keys and passwords have to be created again.</string>
     <string name="shelldon_vault_password">Master password</string>
     <string name="shelldon_vault_password_confirm">Repeat master password</string>
-    <string name="shelldon_vault_password_hint">At least %1$d characters. A few random words are better than a short clever password.</string>
+    <!-- The minimum is a constant well above one, so the singular never shows. -->
+    <string name="shelldon_vault_password_hint" tools:ignore="PluralsCandidate">At least %1$d characters. A few random words are better than a short clever password.</string>
     <string name="shelldon_vault_create">Create vault</string>
     <string name="shelldon_vault_working">Working…</string>
     <string name="shelldon_vault_show_password">Show password</string>
     <string name="shelldon_vault_hide_password">Hide password</string>
-    <string name="shelldon_vault_err_short">Use at least %1$d characters.</string>
+    <!-- The minimum is a constant well above one, so the singular never shows. -->
+    <string name="shelldon_vault_err_short" tools:ignore="PluralsCandidate">Use at least %1$d characters.</string>
     <string name="shelldon_vault_err_mismatch">The two passwords are different.</string>
     <string name="shelldon_vault_err_create">The vault could not be created.</string>
 
@@ -310,10 +311,20 @@
     <string name="shelldon_sshimport_host_key">key: %1$s</string>
     <string name="shelldon_sshimport_section_algorithms">Algorithm settings</string>
     <string name="shelldon_sshimport_alg_explicit_title">Algorithm lists set for a host by name</string>
-    <string name="shelldon_sshimport_alg_explicit_summary">%1$d hosts get a custom crypto policy exactly as written in the config. %2$d of them include older algorithms.</string>
+    <plurals name="shelldon_sshimport_alg_explicit_summary">
+        <item quantity="one">%1$d host gets a custom crypto policy exactly as written in the config. With older algorithms: %2$d.</item>
+        <item quantity="other">%1$d hosts get a custom crypto policy exactly as written in the config. With older algorithms: %2$d.</item>
+    </plurals>
     <string name="shelldon_sshimport_alg_wildcard_title">Also those that only come from wildcard blocks</string>
-    <string name="shelldon_sshimport_alg_wildcard_summary">From blocks such as Host *: %1$d more hosts would get them, including hosts that may not need them. Off by default.</string>
-    <string name="shelldon_sshimport_alg_dh">The Diffie-Hellman minimum is lowered to 1024 bits for %1$d hosts, because diffie-hellman-group1-sha1 is enabled for them.</string>
+    <plurals name="shelldon_sshimport_alg_wildcard_summary">
+        <item quantity="one">From blocks such as Host *: %1$d more host would get them, even if it may not need them. Off by default.</item>
+        <item quantity="other">From blocks such as Host *: %1$d more hosts would get them, including hosts that may not need them. Off by default.</item>
+    </plurals>
+    <!-- The algorithm name ends in "group1", which the spell checker takes for a typo. -->
+    <plurals name="shelldon_sshimport_alg_dh" tools:ignore="Typos">
+        <item quantity="one">The Diffie-Hellman minimum is lowered to 1024 bits for %1$d host, because diffie-hellman-group1-sha1 is enabled for it.</item>
+        <item quantity="other">The Diffie-Hellman minimum is lowered to 1024 bits for %1$d hosts, because diffie-hellman-group1-sha1 is enabled for them.</item>
+    </plurals>
     <string name="shelldon_sshimport_alg_dropped">Not accepted by the SSH library and left out: %1$s</string>
     <string name="shelldon_sshimport_section_keys">Private keys</string>
     <string name="shelldon_sshimport_keys_switch">Import keys into the Keychain</string>
@@ -330,12 +341,16 @@
     <string name="shelldon_sshimport_section_known">Host keys (known_hosts)</string>
     <string name="shelldon_sshimport_known_switch">Import host keys</string>
     <string name="shelldon_sshimport_known_lines">Lines in the file: %1$d</string>
-    <string name="shelldon_sshimport_known_add">Will be added: %1$d (for %2$d hosts)</string>
+    <plurals name="shelldon_sshimport_known_add">
+        <item quantity="one">Will be added: %1$d (for %2$d host)</item>
+        <item quantity="other">Will be added: %1$d (for %2$d hosts)</item>
+    </plurals>
     <string name="shelldon_sshimport_known_already">Already known: %1$d</string>
     <string name="shelldon_sshimport_known_conflicts">Differ from the key stored for the host, not changed: %1$s</string>
     <string name="shelldon_sshimport_known_ambiguous">Several different keys in the file for one host, not imported: %1$s</string>
     <string name="shelldon_sshimport_known_unmatched">For hosts that are not saved here: %1$d. Host keys are stored per saved host, so add the host and import again.</string>
-    <string name="shelldon_sshimport_known_other">Skipped: %1$d certificate authority, %2$d revoked, %3$d unreadable</string>
+    <!-- Three counts in one line of labels, and the wording does not change with any of them. -->
+    <string name="shelldon_sshimport_known_other" tools:ignore="PluralsCandidate">Skipped: %1$d certificate authority, %2$d revoked, %3$d unreadable</string>
     <string name="shelldon_sshimport_section_not_imported">Not imported</string>
     <string name="shelldon_sshimport_refused">%1$s weakens host key checking on: %2$s. Not imported. Host keys are always checked, and a changed key blocks the connection.</string>
     <string name="shelldon_sshimport_unsupported">Options not imported: %1$s</string>
@@ -390,18 +405,34 @@
     <string name="shelldon_hostimport_section_hosts">Hosts</string>
     <string name="shelldon_hostimport_hosts_new">New hosts: %1$d</string>
     <string name="shelldon_hostimport_hosts_existing">Already saved, left as they are: %1$d</string>
-    <string name="shelldon_hostimport_hosts_renamed">%1$d get a number added to their name because the name is taken by another host.</string>
+    <plurals name="shelldon_hostimport_hosts_renamed">
+        <item quantity="one">%1$d gets a number added to its name because the name is taken by another host.</item>
+        <item quantity="other">%1$d get a number added to their name because the name is taken by another host.</item>
+    </plurals>
     <string name="shelldon_hostimport_folders">Folders used: %1$d (created where missing)</string>
     <string name="shelldon_hostimport_tags">Tags used: %1$d (created where missing)</string>
     <string name="shelldon_hostimport_section_telnet">Telnet</string>
     <string name="shelldon_hostimport_telnet_switch">Also import Telnet entries</string>
-    <string name="shelldon_hostimport_telnet_summary">%1$d Telnet entries. Telnet sends everything, passwords included, in clear text. Off by default.</string>
+    <plurals name="shelldon_hostimport_telnet_summary">
+        <item quantity="one">%1$d Telnet entry. Telnet sends everything, passwords included, in clear text. Off by default.</item>
+        <item quantity="other">%1$d Telnet entries. Telnet sends everything, passwords included, in clear text. Off by default.</item>
+    </plurals>
     <string name="shelldon_hostimport_section_not_imported">Not imported</string>
-    <string name="shelldon_hostimport_other">%1$d entries of other kinds (RDP, VNC, FTP, serial, SSH-1 and similar).</string>
-    <string name="shelldon_hostimport_invalid">%1$d entries without a usable address or port.</string>
-    <string name="shelldon_hostimport_passwords">%1$d entries had a password in the file. Passwords are never imported.</string>
+    <plurals name="shelldon_hostimport_other">
+        <item quantity="one">%1$d entry of another kind (RDP, VNC, FTP, serial, SSH-1 and similar).</item>
+        <item quantity="other">%1$d entries of other kinds (RDP, VNC, FTP, serial, SSH-1 and similar).</item>
+    </plurals>
+    <plurals name="shelldon_hostimport_invalid">
+        <item quantity="one">%1$d entry without a usable address or port.</item>
+        <item quantity="other">%1$d entries without a usable address or port.</item>
+    </plurals>
+    <plurals name="shelldon_hostimport_passwords">
+        <item quantity="one">%1$d entry had a password in the file. Passwords are never imported.</item>
+        <item quantity="other">%1$d entries had a password in the file. Passwords are never imported.</item>
+    </plurals>
     <string name="shelldon_hostimport_section_list">New hosts</string>
-    <string name="shelldon_hostimport_more">…and %1$d more</string>
+    <!-- The wording is the same for every count. -->
+    <string name="shelldon_hostimport_more" tools:ignore="PluralsCandidate">…and %1$d more</string>
     <string name="shelldon_hostimport_row_telnet">Telnet, clear text</string>
     <string name="shelldon_hostimport_start_over">Choose another file</string>
     <string name="shelldon_hostimport_import_button">Import</string>
@@ -454,13 +485,19 @@
     <string name="shelldon_snippet_text">Text to send</string>
     <string name="shelldon_snippet_press_enter">Press Enter after the last line</string>
     <string name="shelldon_snippet_warning">Snippets are stored on this phone without extra encryption. Do not put passwords or keys in them.</string>
-    <string name="shelldon_snippet_lines">%1$d lines</string>
+    <plurals name="shelldon_snippet_lines">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
     <string name="shelldon_snippet_send_cd">Send %1$s to a session</string>
     <string name="shelldon_snippet_send_to">Send to which session?</string>
     <string name="shelldon_snippet_sent">Sent %1$s to %2$s</string>
     <string name="shelldon_snippet_no_session">No open session. Connect to a host first.</string>
     <string name="shelldon_snippet_script_title">Send this script?</string>
-    <string name="shelldon_snippet_script_body">%1$d lines will be sent to %2$s, and all but the last run at once:</string>
+    <plurals name="shelldon_snippet_script_body">
+        <item quantity="one">%1$d line will be sent to %2$s:</item>
+        <item quantity="other">%1$d lines will be sent to %2$s, and all but the last run at once:</item>
+    </plurals>
     <string name="shelldon_snippet_send">Send</string>
     <string name="shelldon_snippet_delete_title">Delete snippet?</string>
     <string name="shelldon_snippet_delete_body">“%1$s” will be removed.</string>
@@ -477,7 +514,8 @@
     <string name="shelldon_tunnels_empty">A tunnel sends a port through an SSH connection: reach a database on a server, or start a SOCKS proxy. Add one to a host.</string>
     <string name="shelldon_tunnels_no_hosts">Port forwards belong to SSH hosts. Add a host first.</string>
     <string name="shelldon_tunnels_hint">A tunnel runs inside its host’s SSH session. It stops when that session ends.</string>
-    <string name="shelldon_tunnels_host_connected">Connected, %1$d of %2$d running</string>
+    <!-- The wording is the same for every count. -->
+    <string name="shelldon_tunnels_host_connected" tools:ignore="PluralsCandidate">Connected, %1$d of %2$d running</string>
     <string name="shelldon_tunnels_host_offline">Not connected</string>
     <string name="shelldon_tunnels_connect">Connect</string>
     <string name="shelldon_tunnels_manage">Manage</string>

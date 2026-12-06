@@ -10,6 +10,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.core.content.edit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -52,7 +53,7 @@ class VaultController @Inject constructor(
         get() = prefs.getInt(KEY_AUTO_LOCK_SECONDS, DEFAULT_AUTO_LOCK_SECONDS).takeIf { it in AUTO_LOCK_OPTIONS } ?: DEFAULT_AUTO_LOCK_SECONDS
         set(value) {
             require(value in AUTO_LOCK_OPTIONS) { "Unsupported auto-lock delay: $value" }
-            prefs.edit().putInt(KEY_AUTO_LOCK_SECONDS, value).apply()
+            prefs.edit { putInt(KEY_AUTO_LOCK_SECONDS, value) }
         }
 
     private val lifecycleObserver = object : DefaultLifecycleObserver {

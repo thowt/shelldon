@@ -144,7 +144,7 @@ internal fun FolderCard(
                     FolderPhase.SCANNING -> {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(
-                            text = stringResource(R.string.shelldon_sftp_folder_found, job.found),
+                            text = pluralStringResource(R.plurals.shelldon_sftp_folder_found, job.found, job.found),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -157,8 +157,9 @@ internal fun FolderCard(
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         }
                         Text(
-                            text = stringResource(
-                                R.string.shelldon_sftp_folder_progress,
+                            text = pluralStringResource(
+                                R.plurals.shelldon_sftp_folder_progress,
+                                job.filesTotal,
                                 job.filesDone,
                                 job.filesTotal,
                                 Formatter.formatShortFileSize(context, job.bytesDone),
