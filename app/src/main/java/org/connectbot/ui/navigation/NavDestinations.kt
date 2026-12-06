@@ -29,6 +29,7 @@ object NavDestinations {
     const val SNIPPETS = "snippets"
     const val SFTP = "sftp"
     const val SECURITY = "shelldon_security"
+    const val SECURITY_RESTORE = "shelldon_security_restore"
     const val SSH_IMPORT = "shelldon_ssh_import"
     const val HOST_IMPORT = "shelldon_host_import"
     const val GENERATE_PUBKEY = "generate_pubkey"

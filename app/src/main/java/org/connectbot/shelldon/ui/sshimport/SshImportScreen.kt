@@ -19,18 +19,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -78,6 +81,7 @@ fun SshImportScreen(
         uiState = viewModel.uiState,
         onNavigateBack = onNavigateBack,
         onFilesPick = viewModel::filesPicked,
+        onExportFilePicked = viewModel::exportFilePicked,
         onUnlock = viewModel::unlock,
         onOptionsChange = viewModel::optionsChanged,
         onImport = viewModel::import,
@@ -99,10 +103,13 @@ internal fun SshImportContent(
     onStartOver: () -> Unit,
     modifier: Modifier = Modifier,
     onImportFromOtherApp: (() -> Unit)? = null,
+    onExportFilePicked: (Uri) -> Unit = {},
 ) {
     val ui by uiState.collectAsState()
     val currentOnFilesPick by rememberUpdatedState(onFilesPick)
+    val currentOnExportFilePicked by rememberUpdatedState(onExportFilePicked)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> currentOnFilesPick(uris) }
+    val exportFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(currentOnExportFilePicked) }
 
     Scaffold(
         modifier = modifier,
@@ -132,7 +139,10 @@ internal fun SshImportContent(
         when (ui.phase) {
             SshImportPhase.PICK -> PickBody(
                 error = ui.error,
+                exportFileResult = ui.exportFileResult,
                 onPick = { picker.launch(arrayOf("*/*")) },
+                // Some document providers label JSON exports as text/plain or application/octet-stream.
+                onPickExportFile = { exportFilePicker.launch(arrayOf("*/*")) },
                 onImportFromOtherApp = onImportFromOtherApp,
                 modifier = body,
             )
@@ -166,13 +176,17 @@ private fun willWriteSomething(plan: SshImportPlan, options: SshImportOptions): 
 @Composable
 private fun PickBody(
     error: SshImportError?,
+    exportFileResult: ExportFileResult?,
     onPick: () -> Unit,
+    onPickExportFile: () -> Unit,
     onImportFromOtherApp: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.shelldon_sshimport_pick_intro), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.shelldon_sshimport_keys_note), style = MaterialTheme.typography.bodyMedium)
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(R.string.shelldon_sshimport_sources_intro), style = MaterialTheme.typography.bodyMedium)
         error?.let {
             Text(
                 text = stringResource(it.messageRes()),
@@ -180,16 +194,62 @@ private fun PickBody(
                 modifier = Modifier.testTag("sshimport_error"),
             )
         }
-        Button(onClick = onPick, modifier = Modifier.testTag("sshimport_pick")) {
-            Text(stringResource(R.string.shelldon_sshimport_pick_button))
+        exportFileResult?.let {
+            Text(
+                text = stringResource(
+                    R.string.import_hosts_success,
+                    it.hostsImported,
+                    it.hostsSkipped,
+                    it.profilesImported,
+                    it.profilesSkipped,
+                ),
+                modifier = Modifier.testTag("sshimport_export_file_result"),
+            )
         }
+        SourceCard(
+            title = stringResource(R.string.shelldon_sshimport_source_ssh_title),
+            body = listOf(
+                stringResource(R.string.shelldon_sshimport_pick_intro),
+                stringResource(R.string.shelldon_sshimport_keys_note),
+            ),
+            buttonText = stringResource(R.string.shelldon_sshimport_pick_button),
+            onClick = onPick,
+            buttonTag = "sshimport_pick",
+        )
         if (onImportFromOtherApp != null) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            Text(stringResource(R.string.shelldon_sshimport_other_apps_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.shelldon_sshimport_other_apps_body), style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = onImportFromOtherApp, modifier = Modifier.testTag("sshimport_other_apps")) {
-                Text(stringResource(R.string.shelldon_sshimport_other_apps_button))
-            }
+            SourceCard(
+                title = stringResource(R.string.shelldon_sshimport_other_apps_title),
+                body = listOf(stringResource(R.string.shelldon_sshimport_other_apps_body)),
+                buttonText = stringResource(R.string.shelldon_sshimport_other_apps_button),
+                onClick = onImportFromOtherApp,
+                buttonTag = "sshimport_other_apps",
+            )
+        }
+        SourceCard(
+            title = stringResource(R.string.shelldon_sshimport_source_file_title),
+            body = listOf(stringResource(R.string.shelldon_sshimport_source_file_body)),
+            buttonText = stringResource(R.string.shelldon_sshimport_source_file_button),
+            onClick = onPickExportFile,
+            buttonTag = "sshimport_export_file",
+        )
+    }
+}
+
+/** One place hosts can come from: what it is, and the button that starts it. */
+@Composable
+private fun SourceCard(
+    title: String,
+    body: List<String>,
+    buttonText: String,
+    onClick: () -> Unit,
+    buttonTag: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            body.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            FilledTonalButton(onClick = onClick, modifier = Modifier.testTag(buttonTag)) { Text(buttonText) }
         }
     }
 }
@@ -199,6 +259,8 @@ private fun SshImportError.messageRes(): Int = when (this) {
     SshImportError.NOTHING_FOUND -> R.string.shelldon_sshimport_error_nothing
     SshImportError.VAULT_LOCKED -> R.string.shelldon_sshimport_error_vault
     SshImportError.IMPORT_FAILED -> R.string.shelldon_sshimport_error_failed
+    SshImportError.EXPORT_FILE_TOO_LARGE -> R.string.import_json_file_too_large
+    SshImportError.EXPORT_FILE_FAILED -> R.string.shelldon_sshimport_error_export_file
 }
 
 @Composable

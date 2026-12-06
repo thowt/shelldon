@@ -55,7 +55,7 @@
     <string name="shelldon_empty_title">No hosts yet</string>
     <string name="shelldon_empty_body">Add your first server, import from ~/.ssh or a hosts file, or type user@host above to connect once.</string>
     <string name="shelldon_empty_add">Add host</string>
-    <string name="shelldon_menu_import_file">Import from export file (JSON)</string>
+    <string name="shelldon_empty_restore">Restore backup</string>
 
     <!-- Host editor -->
     <string name="shelldon_mosh_requirements">Mosh needs mosh-server on the remote host and UDP ports 60000 to 61000 open.</string>
@@ -291,6 +291,12 @@
     <string name="shelldon_sshimport_pick_intro">Choose the files from your .ssh folder: config, known_hosts and any private keys. You can pick several at once. If the file picker hides the .ssh folder, copy the files to Downloads first and delete the copies afterwards.</string>
     <string name="shelldon_sshimport_keys_note">Private keys are read on this phone only and stored in the Keychain, sealed by the vault.</string>
     <string name="shelldon_sshimport_pick_button">Choose files</string>
+    <string name="shelldon_sshimport_sources_intro">Choose where your hosts come from.</string>
+    <string name="shelldon_sshimport_source_ssh_title">OpenSSH (.ssh folder)</string>
+    <string name="shelldon_sshimport_source_file_title">Hosts export file</string>
+    <string name="shelldon_sshimport_source_file_body">A JSON file made with Export hosts in Shelldon or ConnectBot. It is imported at once; hosts and profiles that already exist are skipped.</string>
+    <string name="shelldon_sshimport_source_file_button">Choose file</string>
+    <string name="shelldon_sshimport_error_export_file">That file could not be imported.</string>
     <string name="shelldon_sshimport_analyzing">Reading files…</string>
     <string name="shelldon_sshimport_importing">Importing…</string>
     <string name="shelldon_sshimport_error_read">Those files could not be read.</string>
@@ -345,7 +351,7 @@
     <string name="shelldon_sshimport_done_jump">Jump hosts linked: %1$d</string>
     <string name="shelldon_sshimport_done_jump_unresolved">Jump host not set (several hops or unknown host): %1$s</string>
     <string name="shelldon_sshimport_done_close">Done</string>
-    <string name="shelldon_sshimport_other_apps_title">Coming from another app?</string>
+    <string name="shelldon_sshimport_other_apps_title">Another app or CSV</string>
     <string name="shelldon_sshimport_other_apps_body">Import a CSV file, MobaXterm sessions, a PuTTY registry export or an mRemoteNG file, with folders and tags.</string>
     <string name="shelldon_sshimport_other_apps_button">Import from another app or CSV</string>
 

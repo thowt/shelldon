@@ -133,7 +133,7 @@ fun ShelldonHostListContent(
     makingShortcut: Boolean = false,
     onSelectShortcut: (Host) -> Unit = {},
     onExportHosts: () -> Unit = {},
-    onImportHosts: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
     onImportSsh: () -> Unit = {},
     onNavigateToFiles: (Host) -> Unit = {},
     onQuickConnect: (QuickConnectTarget) -> Unit = {},
@@ -297,14 +297,6 @@ fun ShelldonHostListContent(
                                             onImportSsh()
                                         },
                                         modifier = Modifier.testTag("host_menu_import_ssh"),
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.shelldon_menu_import_file)) },
-                                        onClick = {
-                                            showMenu = false
-                                            onImportHosts()
-                                        },
-                                        modifier = Modifier.testTag("host_menu_import_file"),
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.title_help)) },
@@ -478,6 +470,7 @@ fun ShelldonHostListContent(
                         EmptyHosts(
                             onAdd = { onNavigateToEditHost(null) },
                             onImportSsh = onImportSsh,
+                            onRestoreBackup = onRestoreBackup,
                         )
                     }
                 } else {
@@ -771,6 +764,7 @@ private fun QuickConnectRow(
 private fun EmptyHosts(
     onAdd: () -> Unit,
     onImportSsh: () -> Unit,
+    onRestoreBackup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -830,6 +824,15 @@ private fun EmptyHosts(
                     .testTag("empty_import_ssh"),
             ) {
                 Text(stringResource(R.string.shelldon_sshimport_title))
+            }
+            FilledTonalButton(
+                onClick = onRestoreBackup,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .testTag("empty_restore_backup"),
+            ) {
+                Text(stringResource(R.string.shelldon_empty_restore))
             }
         }
     }

@@ -437,26 +437,36 @@ class ShelldonHostListContentTest {
     }
 
     @Test
-    fun emptyState_hasExactlyOneImportButton() {
+    fun emptyState_hasAddImportAndRestoreButtons_eachOnce() {
         setContent(uiState = HostListUiState(hosts = emptyList()))
 
-        val label = composeTestRule.activity.getString(R.string.shelldon_sshimport_title)
-        composeTestRule.onAllNodesWithText(label).assertCountEquals(1)
+        val activity = composeTestRule.activity
+        composeTestRule.onAllNodesWithText(activity.getString(R.string.shelldon_empty_add)).assertCountEquals(1)
+        composeTestRule.onAllNodesWithText(activity.getString(R.string.shelldon_sshimport_title)).assertCountEquals(1)
+        composeTestRule.onAllNodesWithText(activity.getString(R.string.shelldon_empty_restore)).assertCountEquals(1)
     }
 
     @Test
-    fun overflowMenu_exportFileImportHasItsOwnName() {
-        var opened = 0
+    fun emptyState_restoreButtonOpensTheBackupRestore() {
+        var restores = 0
+        setContent(uiState = HostListUiState(hosts = emptyList()), onRestoreBackup = { restores++ })
+
+        composeTestRule.onNodeWithTag("empty_restore_backup").assertIsDisplayed().performClick()
+
+        assertEquals(1, restores)
+    }
+
+    @Test
+    fun overflowMenu_hasNoSecondImportEntryPoint() {
         val web = testHost(id = UUID(0, 24), nickname = "web-01")
-        setContent(uiState = HostListUiState(hosts = listOf(web)), onImportHosts = { opened++ })
+        setContent(uiState = HostListUiState(hosts = listOf(web)))
 
         composeTestRule.onNodeWithContentDescription(composeTestRule.activity.getString(R.string.button_more_options)).performClick()
 
-        // The chooser keeps "Import hosts"; the JSON file import must not carry the same name.
+        // One "Import hosts" entry, which opens the chooser; the JSON file import lives inside it.
         val chooser = composeTestRule.activity.getString(R.string.shelldon_sshimport_title)
         composeTestRule.onAllNodesWithText(chooser).assertCountEquals(1)
-        composeTestRule.onNodeWithTag("host_menu_import_file").assertIsDisplayed().performClick()
-        assertEquals(1, opened)
+        composeTestRule.onNodeWithTag("host_menu_import_file").assertDoesNotExist()
     }
 
     @Test
@@ -509,7 +519,7 @@ class ShelldonHostListContentTest {
         uiState: HostListUiState = HostListUiState(),
         makingShortcut: Boolean = false,
         onImportSsh: () -> Unit = {},
-        onImportHosts: () -> Unit = {},
+        onRestoreBackup: () -> Unit = {},
         onNavigateToFiles: (Host) -> Unit = {},
         onNavigateToConsole: (Host) -> Unit = {},
         onSelectShortcut: (Host) -> Unit = {},
@@ -541,7 +551,7 @@ class ShelldonHostListContentTest {
                     onDisconnectAll = {},
                     onQuickConnect = onQuickConnect,
                     onImportSsh = onImportSsh,
-                    onImportHosts = onImportHosts,
+                    onRestoreBackup = onRestoreBackup,
                     onNavigateToFiles = onNavigateToFiles,
                     unsavedSessions = unsavedSessions,
                     lastSessions = lastSessions,
