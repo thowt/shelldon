@@ -122,6 +122,8 @@ look at the draft. A failed dry run costs nothing: no tag, no release, no key wa
 
 ## Limits worth knowing
 
+- The release build does not use the Gradle build cache (`--no-build-cache`), so nothing in the APK comes
+  from a cache. The price is a slower run than a push build, because every task runs from scratch.
 - The `sign` job signs whatever the `build` job produced. A compromised build dependency would give you
   a signed bad APK. What stands in the way: pinned and checksum-verified dependencies, the OSV scan in
   the Security workflow, and you installing and trying the draft before you publish. Reproducible builds

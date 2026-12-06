@@ -46,6 +46,18 @@ appVersioning {
     }
 }
 
+// The lambda above reads shelldon.version and shelldon.releaseBuild while the version task runs, so
+// Gradle does not know that they change its output. Without this, a build with the release flag can be
+// handed a "0.1.0-rc.1+3469" version name from the build cache or the up-to-date check, left over from an
+// earlier build of the same commit (this is what stopped the first dry run of the Release workflow).
+// Declaring both as inputs makes them part of the cache key.
+tasks.configureEach {
+    if (name.startsWith("generateAppVersionInfoFor")) {
+        inputs.property("shelldon.version", providers.gradleProperty("shelldon.version").orElse("0.1.0"))
+        inputs.property("shelldon.releaseBuild", providers.gradleProperty("shelldon.releaseBuild").orElse("false"))
+    }
+}
+
 val checkAppVersioning = tasks.register("checkAppVersioning") {
     group = "verification"
     description = "Verify Android release and prerelease version allocation boundaries."
