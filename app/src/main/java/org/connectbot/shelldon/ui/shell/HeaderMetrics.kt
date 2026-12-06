@@ -6,6 +6,7 @@
 
 package org.connectbot.shelldon.ui.shell
 
+import android.annotation.SuppressLint
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
@@ -42,5 +43,10 @@ fun titleBarHideDefault(screenWidthDp: Int): Boolean = isWideWindow(screenWidthD
  * all screens shrink by the same amount and the bar follows the window as it is folded and
  * unfolded.
  */
+// Lint prefers LocalWindowInfo.containerSize here. That value is only known after the first layout, so a
+// wide window would draw one frame of the tall bar before it settles. The Configuration of an activity
+// is the size of its own window (also in split screen) and is there from the first composition. It is
+// also what ConsoleScreen and SettingsScreen feed into titleBarHideDefault(), so the three agree.
+@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 fun shelldonBarHeight(): Dp = headerBarHeight(LocalConfiguration.current.screenWidthDp)

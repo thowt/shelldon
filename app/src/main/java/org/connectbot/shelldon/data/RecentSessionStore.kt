@@ -7,6 +7,7 @@
 package org.connectbot.shelldon.data
 
 import android.content.Context
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +44,7 @@ class RecentSessionStore @Inject constructor(
 
     private fun update(entries: List<RecentTarget>) {
         val normalized = RecentSessionsFormat.normalize(entries, MAX_ENTRIES)
-        prefs.edit().putString(KEY, RecentSessionsFormat.encode(normalized)).apply()
+        prefs.edit { putString(KEY, RecentSessionsFormat.encode(normalized)) }
         _entries.value = normalized
     }
 

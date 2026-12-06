@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -351,8 +352,9 @@ private fun LazyListScope.algorithmItems(
         item {
             SwitchRow(
                 title = stringResource(R.string.shelldon_sshimport_alg_explicit_title),
-                summary = stringResource(
-                    R.string.shelldon_sshimport_alg_explicit_summary,
+                summary = pluralStringResource(
+                    R.plurals.shelldon_sshimport_alg_explicit_summary,
+                    explicit.size,
                     explicit.size,
                     explicit.count { host -> host.algorithms.any { !it.fromWildcard && it.older } },
                 ),
@@ -366,7 +368,7 @@ private fun LazyListScope.algorithmItems(
         item {
             SwitchRow(
                 title = stringResource(R.string.shelldon_sshimport_alg_wildcard_title),
-                summary = stringResource(R.string.shelldon_sshimport_alg_wildcard_summary, wildcard.size),
+                summary = pluralStringResource(R.plurals.shelldon_sshimport_alg_wildcard_summary, wildcard.size, wildcard.size),
                 checked = options.wildcardAlgorithms,
                 onCheckedChange = { onOptionsChange(options.copy(wildcardAlgorithms = it)) },
                 testTag = "sshimport_option_wildcard",
@@ -374,7 +376,7 @@ private fun LazyListScope.algorithmItems(
         }
     }
     val lowered = newHosts.count { it.lowersDhMinimum }
-    if (lowered > 0) item { Note(stringResource(R.string.shelldon_sshimport_alg_dh, lowered)) }
+    if (lowered > 0) item { Note(pluralStringResource(R.plurals.shelldon_sshimport_alg_dh, lowered, lowered)) }
     if (dropped.isNotEmpty()) item { Note(stringResource(R.string.shelldon_sshimport_alg_dropped, dropped.preview())) }
 }
 
@@ -413,10 +415,11 @@ private fun LazyListScope.knownHostItems(
     val known = plan.knownHosts ?: return
     item { SectionHeader(R.string.shelldon_sshimport_section_known) }
     if (known.add.isNotEmpty()) {
+        val knownHostCount = known.add.map { it.hostId }.distinct().size
         item {
             SwitchRow(
                 title = stringResource(R.string.shelldon_sshimport_known_switch),
-                summary = stringResource(R.string.shelldon_sshimport_known_add, known.add.size, known.add.map { it.hostId }.distinct().size),
+                summary = pluralStringResource(R.plurals.shelldon_sshimport_known_add, knownHostCount, known.add.size, knownHostCount),
                 checked = options.knownHosts,
                 onCheckedChange = { onOptionsChange(options.copy(knownHosts = it)) },
                 testTag = "sshimport_option_known_hosts",
@@ -426,7 +429,7 @@ private fun LazyListScope.knownHostItems(
     item {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.shelldon_sshimport_known_lines, known.totalLines), modifier = Modifier.testTag("sshimport_known_lines"))
-            if (known.add.isEmpty()) Text(stringResource(R.string.shelldon_sshimport_known_add, 0, 0))
+            if (known.add.isEmpty()) Text(pluralStringResource(R.plurals.shelldon_sshimport_known_add, 0, 0, 0))
             if (known.alreadyKnown > 0) Text(stringResource(R.string.shelldon_sshimport_known_already, known.alreadyKnown))
             if (known.unmatchedLines > 0) Text(stringResource(R.string.shelldon_sshimport_known_unmatched, known.unmatchedLines), modifier = Modifier.testTag("sshimport_known_unmatched"))
             if (known.conflicts.isNotEmpty()) Text(stringResource(R.string.shelldon_sshimport_known_conflicts, known.conflicts.preview()), color = MaterialTheme.colorScheme.error)

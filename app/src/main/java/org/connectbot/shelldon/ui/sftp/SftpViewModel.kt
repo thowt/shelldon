@@ -6,6 +6,7 @@
 
 package org.connectbot.shelldon.ui.sftp
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -311,7 +312,7 @@ class SftpViewModel @Inject constructor(
         launchTransfer(TransferUi(nextId(), item.name, upload = false, total = size, resumable = true), cleanUp = { deletePartial(target) }) { id ->
             partialFolder.mkdirs()
             val missing = size - partial.length
-            if (partialFolder.usableSpace < missing + FREE_SPACE_MARGIN) throw IOException("Not enough free space on this phone")
+            if (freeSpace(partialFolder) < missing + FREE_SPACE_MARGIN) throw IOException("Not enough free space on this phone")
             SftpResume.download(files, item.path, version, partial, onStart = { kept -> setResumedFrom(id, kept) }, onProgress = progressTo(id))
             val out = resolver.openOutputStream(target, "wt") ?: throw IOException("Cannot write to the chosen file")
             out.use { sink -> partial.file.inputStream().use { it.copyTo(sink) } }
@@ -444,6 +445,15 @@ class SftpViewModel @Inject constructor(
             setFailed(id, R.string.shelldon_sftp_err_local, e.message.orEmpty())
         }
     }
+
+    /**
+     * Free space for the check before a download. `usableSpace` is the cautious figure: it leaves out
+     * cached files that the system could clear, so the check never promises more room than there is.
+     * Lint suggests StorageManager.getAllocatableBytes, which also needs allocateBytes() on the write
+     * to be of use, and that needs trying on a phone with a full disk.
+     */
+    @SuppressLint("UsableSpace")
+    private fun freeSpace(folder: File): Long = folder.usableSpace
 
     private fun deletePartial(target: Uri) {
         try {
@@ -770,7 +780,6 @@ class SftpViewModel @Inject constructor(
                 }
             }
         }
-        super.onCleared()
     }
 
     private class EditSession(val snapshot: EditSnapshot, val file: EditableText)

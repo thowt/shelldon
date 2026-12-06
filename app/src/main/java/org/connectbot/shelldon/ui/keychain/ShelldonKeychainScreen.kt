@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -104,7 +105,7 @@ fun ShelldonKeychainScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val knownHosts by knownHostsViewModel.rows.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(TAB_IDENTITIES) }
+    var tab by rememberSaveable { mutableIntStateOf(TAB_IDENTITIES) }
     var editing by remember { mutableStateOf<Identity?>(null) }
     var creating by remember { mutableStateOf(false) }
     var editError by remember { mutableStateOf<Rejection?>(null) }

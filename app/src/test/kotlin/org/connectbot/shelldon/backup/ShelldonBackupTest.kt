@@ -8,6 +8,7 @@ package org.connectbot.shelldon.backup
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,7 +73,7 @@ class ShelldonBackupTest {
 
     @Before
     fun clearPasswords() {
-        context.getSharedPreferences("secure_host_passwords", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("secure_host_passwords", Context.MODE_PRIVATE).edit(commit = true) { clear() }
     }
 
     @After
@@ -281,24 +282,28 @@ class ShelldonBackupTest {
     fun appSettingsComeAcross_butTheSecurityOnesAndThisDevicesStateDoNot() = runTest {
         val source = Device("source")
         source.populate()
-        source.preferences.edit()
-            .putString("scrollback", "5000")
-            .putString("keymode", "Use right-side keys")
-            .putBoolean("bell", false)
-            .putFloat("bellVolume", 0.75f)
-            .putString("themeMode", "DARK")
+        source.preferences.edit(commit = true) {
+            putString("scrollback", "5000")
+            putString("keymode", "Use right-side keys")
+            putBoolean("bell", false)
+            putFloat("bellVolume", 0.75f)
+            putString("themeMode", "DARK")
             // Security and device state: never written to the file.
-            .putBoolean("authOnLaunch", false)
-            .putBoolean("memkeys", true)
-            .putBoolean("backupkeys", true)
-            .putString("moshReleaseTag", "old-release")
-            .putBoolean("notificationPermissionDenied", true)
-            .putString("customFonts", "font.ttf")
-            .commit()
+            putBoolean("authOnLaunch", false)
+            putBoolean("memkeys", true)
+            putBoolean("backupkeys", true)
+            putString("moshReleaseTag", "old-release")
+            putBoolean("notificationPermissionDenied", true)
+            putString("customFonts", "font.ttf")
+        }
         val file = source.backup.export(backupPassword, BackupOptions(includeKeys = false))
 
         val target = Device("target")
-        target.preferences.edit().putBoolean("authOnLaunch", true).putBoolean("memkeys", false).putString("scrollback", "140").commit()
+        target.preferences.edit(commit = true) {
+            putBoolean("authOnLaunch", true)
+            putBoolean("memkeys", false)
+            putString("scrollback", "140")
+        }
         val result = target.backup.import(file, backupPassword)
 
         with(target.preferences) {
@@ -321,7 +326,11 @@ class ShelldonBackupTest {
     @Test
     fun theBackupFileNeverNamesASecuritySetting() = runTest {
         val source = Device("source")
-        source.preferences.edit().putBoolean("authOnLaunch", true).putBoolean("memkeys", true).putString("scrollback", "5000").commit()
+        source.preferences.edit(commit = true) {
+            putBoolean("authOnLaunch", true)
+            putBoolean("memkeys", true)
+            putString("scrollback", "5000")
+        }
 
         val settings = BackupSettings.export(source.preferences)
 
@@ -350,7 +359,7 @@ class ShelldonBackupTest {
         source.database.keyboardDao().saveSettings(KeyboardSettings(defaultLayoutId = citrus.id))
         val profile = Profile(name = "Wide")
         source.database.profileDao().insert(profile)
-        source.preferences.edit().putString("defaultProfileId", profile.id.toString()).commit()
+        source.preferences.edit(commit = true) { putString("defaultProfileId", profile.id.toString()) }
         val file = source.backup.export(backupPassword, BackupOptions(includeKeys = false))
 
         val target = Device("target")
@@ -380,7 +389,7 @@ class ShelldonBackupTest {
         val file = source.documentWith(format = 1)
 
         val target = Device("target")
-        target.preferences.edit().putString("scrollback", "140").commit()
+        target.preferences.edit(commit = true) { putString("scrollback", "140") }
         val result = target.backup.import(file, backupPassword)
 
         assertThat(result.hostsImported).isEqualTo(1)

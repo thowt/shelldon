@@ -9,6 +9,7 @@ package org.connectbot.shelldon.backup
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
+import androidx.core.content.edit
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.withContext
@@ -122,7 +123,8 @@ class ShelldonBackup @Inject constructor(
         fun defaultProfileChange(target: SharedPreferences): Int {
             val id = defaultProfile ?: return 0
             if (target.getString(BackupSettings.DEFAULT_PROFILE, null) == id) return 0
-            target.edit().putString(BackupSettings.DEFAULT_PROFILE, id).commit()
+            // Written at once: the result is reported only after the setting is on disk.
+            target.edit(commit = true) { putString(BackupSettings.DEFAULT_PROFILE, id) }
             return 1
         }
     }
