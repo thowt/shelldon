@@ -5,6 +5,7 @@
   SPDX-License-Identifier: Apache-2.0
 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="shelldon_lint_gate_probe">Not used anywhere, on purpose</string>
     <!-- Bottom navigation -->
     <string name="shelldon_tab_hosts">Hosts</string>
     <string name="shelldon_tab_keychain">Keychain</string>
