@@ -31,8 +31,10 @@ import kotlinx.coroutines.test.setMain
 import org.connectbot.data.EntityIds
 import org.connectbot.data.HostRepository
 import org.connectbot.data.entity.Host
+import org.connectbot.data.entity.Pubkey
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.service.ServiceError
+import org.connectbot.service.StartupKeyUnlockOutcome
 import org.connectbot.service.TerminalManager
 import org.connectbot.util.HostConstants
 import org.connectbot.util.PreferenceConstants
@@ -46,6 +48,7 @@ import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.security.KeyPairGenerator
 import java.util.UUID
 
 /**
@@ -232,5 +235,53 @@ class HostListViewModelTest {
         val inOrder = inOrder(terminalManager, repository)
         inOrder.verify(terminalManager).disconnectHost(host.id)
         inOrder.verify(repository).deleteHost(host)
+    }
+
+    private fun startupKey() = Pubkey(
+        id = UUID(0, 7),
+        nickname = "work",
+        type = "Ed25519",
+        privateKey = byteArrayOf(1),
+        publicKey = byteArrayOf(2),
+        encrypted = true,
+        startup = true,
+        confirmation = false,
+        createdDate = 0L,
+    )
+
+    private suspend fun submitStartupPassword(outcome: StartupKeyUnlockOutcome): HostListUiState {
+        val key = startupKey()
+        val terminalManager = createTerminalManager()
+        whenever(terminalManager.pendingStartupKeyPrompts).thenReturn(MutableStateFlow(listOf(key)))
+        whenever(terminalManager.unlockPendingStartupKey(any(), any())).thenReturn(outcome)
+        val viewModel = createViewModel()
+        viewModel.setTerminalManager(terminalManager)
+
+        viewModel.submitStartupKeyPassword("secret")
+
+        return viewModel.uiState.value
+    }
+
+    @Test
+    fun startupKeyPassword_thatFailsToDecrypt_isShownAsWrong() = runTest {
+        val state = submitStartupPassword(StartupKeyUnlockOutcome.WrongPassphrase)
+
+        assertTrue(state.startupKeyWrongPassword)
+    }
+
+    @Test
+    fun startupKeyPassword_whenTheKeyCannotBeOpened_isNotCalledWrong() = runTest {
+        // The vault was locked: the password was never tried, so "wrong password" would mislead.
+        val state = submitStartupPassword(StartupKeyUnlockOutcome.KeyUnavailable)
+
+        assertFalse(state.startupKeyWrongPassword)
+    }
+
+    @Test
+    fun startupKeyPassword_thatUnlocksTheKey_isNotCalledWrong() = runTest {
+        val key = startupKey()
+        val state = submitStartupPassword(StartupKeyUnlockOutcome.Unlocked(key, KeyPairGenerator.getInstance("EC").generateKeyPair()))
+
+        assertFalse(state.startupKeyWrongPassword)
     }
 }

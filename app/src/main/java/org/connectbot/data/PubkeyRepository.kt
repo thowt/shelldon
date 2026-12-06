@@ -20,6 +20,7 @@ package org.connectbot.data
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.connectbot.data.dao.PubkeyDao
 import org.connectbot.data.entity.KeyStorageType
@@ -28,6 +29,7 @@ import org.connectbot.shelldon.keys.StoredKeys
 import org.connectbot.shelldon.vault.Vault
 import org.connectbot.shelldon.vault.VaultDataException
 import org.connectbot.shelldon.vault.VaultLockedException
+import org.connectbot.shelldon.vault.VaultState
 import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
@@ -168,6 +170,14 @@ class PubkeyRepository @Inject constructor(
      * @return List of startup pubkeys
      */
     suspend fun getStartupKeys(): List<Pubkey> = pubkeyDao.getStartupKeys().map { it.opened() }
+
+    /**
+     * Suspends until stored private keys can be opened: the vault is unlocked, or there is no vault.
+     * Keys read while it is locked come back without their private key.
+     */
+    suspend fun awaitKeysOpenable() {
+        vault.state.first { it != VaultState.LOCKED }
+    }
 
     /**
      * Get all pubkeys marked for automatic unlocking at startup (blocking).
