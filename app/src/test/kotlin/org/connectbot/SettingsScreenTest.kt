@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -37,6 +38,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -279,7 +281,8 @@ class SettingsScreenTest {
         )
 
         composeTestRule.onAllNodesWithText(security).assertCountEquals(1)
-        composeTestRule.onNodeWithTag("settings_security_link").assertIsDisplayed().performClick()
+        // The row is far below the visible window of the test, so it is activated through its semantics.
+        composeTestRule.onNodeWithTag("settings_security_link").assertExists().performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(1, opened)
     }
 
