@@ -4,11 +4,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## Shelldon SSH (unreleased)
 
-## Shelldon SSH 0.1.0-rc.1 (2026-12-06)
+## Shelldon SSH 0.1.0 (2026-12-07)
 
-A test build to try the release process and the app before the first release, 0.1.0. Everything below
-the "ConnectBot" history that follows is upstream's; this section collects what has been added on top of
-ConnectBot since the fork.
+The first release. Everything below the "ConnectBot" history that follows is upstream's; this section
+collects what has been added on top of ConnectBot since the fork.
 
 ### Added
 - Hosts, nested groups, tags, quick connect and search; reusable identities; a keychain with
@@ -38,8 +37,24 @@ ConnectBot since the fork.
 - New application id, name and launcher icon; bottom navigation with Hosts, Keychain, Snippets,
   Tunnels and Settings
 - Mosh archives are pinned by SHA-256 in `gradle/mosh4android.sha256`
+- An empty host list offers three buttons: Add host, Import hosts and Restore backup. Import hosts opens
+  one chooser with every source and a short explanation of each (the `.ssh` folder, another app or CSV,
+  a hosts export file); the menu entry opens the same chooser. Restore backup goes straight to the file
+  picker
 
 ### Fixed
+- A restored backup lost the trusted host keys, the chosen default keyboard layout (it came back as
+  Classic) and every app setting. Backups now carry them: host keys only for hosts the restore adds, so
+  an existing host never trusts a new key, plus the default layout and profile and a fixed list of
+  settings. App lock, keeping keys in memory, key backup and device state are never saved or restored, so
+  an old file cannot loosen them. Older backup files still restore; a newer format is refused. Custom
+  colour schemes and palettes are not in a backup yet
+- A key set to "Load key at start" always ended with "Wrong password!": it was read before the vault was
+  unlocked. Startup keys are read after the unlock, and a key that cannot be opened is reported as
+  locked, not as a wrong password
+- Settings had two sections called Security; there is one now, with the link to the Security screen
+- Counts on the import, snippet and folder download screens use the singular where it belongs
+  ("1 host", "1 line", "1 entry")
 - Resetting the vault now says exactly what it deletes (saved passwords, private keys, biometric
   unlock) and what stays, offers a backup first when the vault is open, and asks for a tick before
   anything is lost; the setup screen that follows reports what was removed
