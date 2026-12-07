@@ -825,7 +825,7 @@ exists; whether it is green is shown by the CI run, not by this file.
 | --- | --- | --- | --- |
 | Build, unit and container tests, Room schema | `build.yml` | every PR, push to `main` (not docs-only), manual | It compiles, the tests pass, the Room schema JSON matches the generated code |
 | Spotless and ktlint | `checks.yml` job `style` | every PR, push to `main` (not docs-only), manual | ktlint 1.8.0 with the Compose rules over all Kotlin including `org.connectbot.shelldon`, licence headers, whitespace. CI passes `-PspotlessFull`, so it checks every file, not only those changed since `main` |
-| Android lint | `checks.yml` job `lint` | every PR and manual | `:app:lintOssDebug`; the findings are printed in the log and attached |
+| Android lint | `checks.yml` job `lint` | every PR and manual | `:app:lintOssDebug` with `warningsAsErrors`: every finding that is not in `app/lint-baseline.xml` fails the check. The findings are printed in the log, split into Shelldon and upstream code, and attached |
 | Secret scan | `security.yml` job `secrets` | every push and PR, also docs-only | gitleaks 8.30.1 over the full history; reviewed false positives are listed by fingerprint in `.gitleaksignore` |
 | Known vulnerabilities | `security.yml` job `osv` | every push and PR, weekly | OSV-Scanner 2.5.1 over two lists. *Shipped*: the resolved release runtime classpath (what is inside the APK); fails the check, reviewed exceptions go in `osv-scanner.toml` with a reason and an expiry date. *Tooling*: everything in `gradle/verification-metadata.xml`, which also holds the Android Gradle plugin, lint, test and formatting tools; shown in the run summary as a warning, does not fail |
 | Dependency checksums | Gradle itself | every build | Once `gradle/verification-metadata.xml` exists, Gradle refuses any library whose SHA-256 differs |
@@ -845,6 +845,28 @@ Notes:
   First clean-up, 2026-12-06: 7 of 832 components were dead (Guava 33.3.1 and 33.7.2-android, media3 1.11.1,
   core 1.9.0), no checksum had changed. 303 of the 825 that remain are metadata only (POM or module file, no
   jar: a version that lost to a newer one). Gradle needs them in the file, but nothing loads them.
+- Android lint is a gate since 2026-12-06. Before it, 503 findings (all warnings, so nothing ever failed)
+  piled up unseen: 47 in Shelldon code, 456 in the ConnectBot code we forked. The 47 were fixed (#43). The
+  456 are upstream's, and rewriting them would make every upstream merge a conflict, so they sit in
+  `app/lint-baseline.xml` (430) and the gate fails on anything new: `warningsAsErrors` plus the baseline. Three checks
+  are switched off in `app/lint.xml` (`NewerVersionAvailable`, `GradleDependency`,
+  `AndroidGradlePluginVersion`, 26 findings): they say "a newer release exists", which changes with the
+  calendar and not with our code, and the message names the version so a baseline cannot hold it. Freshness
+  is the monthly batch, vulnerabilities are the OSV scan.
+  - The baseline never holds code of ours. `lint_summary.py` fails the job if it finds a `shelldon` path in
+    it. A new finding in our code is fixed (or suppressed at the line with the reason next to it), not
+    baselined.
+  - It is regenerated, not edited by hand: Actions -> `Lint baseline` -> Run workflow on the branch (it
+    also runs on a PR that edits the workflow). The log carries the file as gzip + base64; decode it, copy
+    it to `app/lint-baseline.xml`, read the diff. Needed after an upstream merge (new upstream warnings),
+    after a lint or AGP update (new checks), and now and then to drop entries whose code is gone. Lines
+    removed are good; lines added are findings being hidden, so look at each.
+  - What the 430 are, by check: 102 TypographyEllipsis, 69 UnusedResources, 63 UseKtx, 42 Typos,
+    37 UnusedQuantity, 28 TypographyDashes, 25 UseRequiresApi, 20 ApplySharedPref, 9 PluralsCandidate,
+    and 35 spread over 14 more. Most are in upstream's translations and old screens. A few are real
+    decisions for the owner, not clean-up: `OldTargetApi` (targetSdk), `DataExtractionRules`
+    (backup rules on Android 12+), `ScopedStorage` (WRITE_EXTERNAL_STORAGE) and `StaticFieldLeak` in four
+    upstream ViewModels. They stay in the baseline until decided.
 - First real audit, 2026-11-17 (OSV-Scanner over everything the build resolves: 821 components,
   15 advisories in 12 libraries, 2 critical and 7 high). Split by what ships in the APK, which is the
   release runtime classpath (239 libraries):

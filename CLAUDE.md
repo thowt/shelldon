@@ -56,6 +56,11 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
   different claims.
 - Upstream sync: remote `upstream` is `connectbot/connectbot`. Merge, do not rebase. Keep our code
   in separate packages or modules where possible. Ask before merging upstream into `main`.
+- Android lint fails on every finding that is not in `app/lint-baseline.xml`, warnings included. The
+  baseline holds ConnectBot's old findings only. Fix a finding in our own code, or suppress it at the line
+  with the reason next to it; never add it to the baseline, and do not regenerate the baseline to make a
+  red check green (the `Lint baseline` workflow is for upstream merges and lint/AGP updates, and its diff
+  gets read). `docs/PLAN.md` has the details.
 - Do not run or "fix" things in `.github/upstream/`. It is parked reference material from ConnectBot.
 - CI builds one variant per run. Pull requests: debug APK plus unit tests only. Push to `main`:
   optimised internal APK only (`shelldon-internal-<commit>`), never for a store. Manual run (any
