@@ -150,3 +150,25 @@ dry run costs nothing: no tag, no release, no key was touched.
 
 GitHub Releases are the source. IzzyOnDroid and F-Droid are planned in `docs/FDROID.md`. Zapstore, if you
 use it, needs its own publisher key (a Nostr key). That key never goes into this repository or into CI.
+
+### Zapstore
+
+`zapstore.yaml` in the repository root is the listing: id, name, texts, licence, icon and which asset
+of the GitHub release to publish. It holds no key. Publishing is the owner's step, on the owner's computer,
+after the GitHub release is public (the CLI reads the APK from it):
+
+1. Get the `zapstore` command line tool from Zapstore's site and check its hash against the one they publish.
+2. Zapstore's relay takes events only from public keys it has whitelisted. Ask them (over Nostr) to
+   whitelist the key that will publish. A key that publishes later updates is the publisher; keep it as
+   carefully as you keep the production signing key.
+3. Choose how to sign. Best: a remote signer (`bunker://` URI, needs the `nak` tool) or a browser
+   extension (`NIP07`), so the key is never in a file. A raw `nsec` in `.env` works too, `.env` is ignored by
+   git, but then the key sits on the disk.
+4. In the repository root: `SIGN_WITH=... zapstore publish` (or the `.env` file). Put a space before the command so
+   the shell history does not keep the key.
+5. Install the app from Zapstore on a phone and compare the signing certificate with `docs/SIGNING.md`.
+
+Not verified here: how the tool reads `CHANGELOG.md` (it expects Keep a Changelog; ours has headings like
+`## Shelldon SSH 0.1.0 (2026-12-07)`), and whether the Zapstore app checks the APK certificate against
+the listing. Look at the first listing before telling anyone about it. The tool has an
+`--overwrite-release` option; read what it does before relying on it to fix a wrong listing.
