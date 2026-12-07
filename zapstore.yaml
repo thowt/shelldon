@@ -1,9 +1,14 @@
-# Listing for Zapstore, read by `zapstore publish` (zapstore-cli) from the repository root.
-# It holds the listing only. The Nostr key that signs a release is the owner's and is never stored
-# here or in CI: see "Zapstore" in docs/RELEASING.md.
+# Listing for Zapstore, read by `zsp` 2.x (github.com/zapstore/zsp) from the repository root.
+# It holds the listing only. The Nostr key and the APK signing keystore are the owner's and are never
+# stored here or in CI: see "Zapstore" in docs/RELEASING.md.
+#
+# zsp rejects fields it does not know. The app id (io.github.thowt.shelldon) is read from the APK.
 
-# The Android application id, so the listing cannot end up under another name.
-identifier: io.github.thowt.shelldon
+repository: https://github.com/thowt/shelldon
+# The signed release APK on the GitHub release. Only that one is attached to a release, never an
+# internal build.
+match: 'shelldon-.*\.apk$'
+
 name: Shelldon SSH
 summary: Secure, open-source SSH client for Android
 description: |
@@ -21,12 +26,6 @@ description: |
   - Import from OpenSSH config, CSV, MobaXterm, PuTTY and mRemoteNG; encrypted backup and restore.
 
   No ads, no analytics, no crash reporting and no account.
-repository: https://github.com/thowt/shelldon
-homepage: https://github.com/thowt/shelldon
 license: Apache-2.0
-tags: ssh terminal sftp tunnel foss
-# The APK on the GitHub release. A name without a "/" is looked up on GitHub. Only the signed release
-# APK is attached to a release, never an internal build.
-assets:
-  - shelldon-.*\.apk
+website: https://github.com/thowt/shelldon
 icon: branding/shelldon-icon-512.png
