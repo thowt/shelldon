@@ -13,8 +13,7 @@ that can later be offered to the public.
 - **Name: Shelldon SSH.** Application id `io.github.thowt.shelldon`. Repo `thowt/shelldon` (public since 2026-11-25).
 - **Icon direction:** a turtle named Shelldon with a `#` (the root prompt) on its shell.
   Original artwork only: no existing mascot, no ConnectBot artwork. Adaptive icon with a
-  monochrome layer for themed icons. A name check (EUIPO TMview, Play Store, F-Droid,
-  domains) is still to do before any public release.
+  monochrome layer for themed icons. The name check was done on 2026-12-07 (see "Open items").
 - Audit existing apps first, then fork or build. **Result: fork ConnectBot** (below), with a
   ten-minute UX comparison on the phone as the tie-breaker (milestone M2).
 - v1 extras: SFTP browser, port forwarding + jump hosts, snippets, Mosh.
@@ -1080,7 +1079,15 @@ Each milestone is a branch and a pull request into `main`. The user merges after
   kept, CRLF and BOM bytes kept, changed file, read-only file and folder, refusals) run only in CI; not tried
   on a phone.
 - Identity passwords in the vault (needs a database migration).
-- Name and trademark check before any public release.
+- **Name and trademark check: done by the owner on 2026-12-07, name kept.** The owner went through the
+  registers and stores listed in the name research (TMview, WIPO, USPTO, the Slovak office, app stores,
+  web search) and reported that nothing relevant turned up. A few SHELLDON names exist in Brazil and
+  China, in other industries. This is the owner's search, not a clearance and not legal advice; the
+  exact terms and classes searched were not written down, so a repeat search would have to be redone
+  rather than checked against a record. Residual risk accepted: a small non-commercial project is more
+  likely to get a polite request than a dispute, but a rename after `0.1.0` costs the application id.
+  Look again before distributing in Brazil or China, and when the hosted sync service opens to the
+  public (class 42, and 38 if it carries accounts).
 - Icon provenance: AI-generated artwork. Check the tool's terms and the copyright position before release.
 - **SFTP folder download** (fine-tuning, branch `sftp-folder-download`, 2026-11-27). Row menu "Download
   folder" on a folder: the app first looks through it (parallel listings, at most 20 000 entries, depth cap

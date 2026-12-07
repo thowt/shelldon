@@ -1,7 +1,8 @@
 # Releasing Shelldon SSH
 
-How a version gets from `main` to a store. Status 2026-11-29: the Release workflow is new and has not
-run yet, so the first run is a dry run (see "First run").
+How a version gets from `main` to a store. Status 2026-12-07: the Release workflow has run. `0.1.0-rc.1`
+came out as a draft, was installed and tried, and was left unpublished. The production certificate is
+pinned (see "One-time setup", step 4).
 
 ## Two kinds of APK
 
@@ -104,7 +105,7 @@ Only the `sign` job has `contents: write`.
 
 3. **Delete the local copies** you do not need (the base64 output, shell history that contains the password).
 
-4. **After the first release**, put the certificate's SHA-256 (the workflow prints it in the job summary) into
+4. **After the first release** (done 2026-12-07, with the `0.1.0-rc.1` draft), put the certificate's SHA-256 (the workflow prints it in the job summary) into
    the repository variable `SHELLDON_RELEASE_CERT_SHA256` (Settings, Secrets and variables, Actions,
    Variables) and into `docs/SIGNING.md`. From then on a run signed with any other key fails.
 
@@ -115,10 +116,14 @@ Only the `sign` job has `contents: write`.
 
 ## First run
 
-Nothing here has run on GitHub yet; I could check the YAML and the shell steps locally, not the build.
-So: make a release pull request for `0.1.0-rc.1`, run the workflow as a dry run, then for real, and
-look at the draft. A failed dry run costs nothing: no tag, no release, no key was touched. After the
-`rc` is understood, do the same for `0.1.0`.
+Five runs on 2026-12-06: the first failed in the build job (step "Check what was built"), a dry run
+passed, the next real run failed in the `sign` job (step "Sign with the production key"), and the last
+two went all the way through approval to a draft with the signed APK, `SHA256SUMS` and the notes. The
+draft `0.1.0-rc.1` is from the last run. The owner tried it and reported it good. It stays a draft: a
+pre-release that nobody needs does not have to be public, and the tag is created only when a release is
+published.
+`0.1.0` goes the same way and installs over the `rc.1` build, which also tries the update path. A failed
+dry run costs nothing: no tag, no release, no key was touched.
 
 ## Limits worth knowing
 

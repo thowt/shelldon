@@ -15,8 +15,16 @@ name "Shelldon SSH (internal)", orange-red turtle. It installs next to the real 
 
 ## Production key (public releases)
 
-Created and stored as described in `docs/RELEASING.md`. Certificate SHA-256: not created yet. Put it here
-after the first release, next to the repository variable `SHELLDON_RELEASE_CERT_SHA256`.
+Created and stored as described in `docs/RELEASING.md`. Certificate SHA-256:
+
+```
+75e74fee5afec7c14c8f8cbfa2e9ba7ff00bb77a67358e5d7bb22cb1f81624b4
+```
+
+First seen in the job summary and release notes of the `0.1.0-rc.1` draft (2026-12-06). The owner compared
+it with the production keystore on 2026-12-07 and set the repository variable `SHELLDON_RELEASE_CERT_SHA256`
+to the same value, so the Release workflow now fails for a build signed with any other key. Check an APK
+by hand with `apksigner verify --print-certs` or the AppVerifier app.
 
 ## One-time setup (on the owner's VM)
 
