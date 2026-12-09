@@ -699,7 +699,7 @@ library. So the pin stays, with a comment, until termlib stops asking (a newer t
 upstream). The checksums for that old chain were left out of the file on purpose. With media3 gone, the
 scan shows 231 shipped libraries (239 before) and no Guava, only the empty `listenablefuture` 1.0 marker, so
 the Guava floor in `app/build.gradle.kts` and its version entry were deleted. Version
-bumps were not done: each one needs the same workflow run, and a monthly batch is the plan.
+bumps were not done: each one needs the same workflow run (see "Dependency freshness" in the quality gates).
 
 **Import from other apps and CSV (fine-tuning branch, 2026-11-26).** A second screen, reached from the
 import page ("Coming from another app?"), reads one file and recognises it from its content: CSV or TSV
@@ -829,15 +829,22 @@ exists; whether it is green is shown by the CI run, not by this file.
 | Known vulnerabilities | `security.yml` job `osv` | every push and PR, weekly | OSV-Scanner 2.5.1 over two lists. *Shipped*: the resolved release runtime classpath (what is inside the APK); fails the check, reviewed exceptions go in `osv-scanner.toml` with a reason and an expiry date. *Tooling*: everything in `gradle/verification-metadata.xml`, which also holds the Android Gradle plugin, lint, test and formatting tools; shown in the run summary as a warning, does not fail |
 | Dependency checksums | Gradle itself | every build | Once `gradle/verification-metadata.xml` exists, Gradle refuses any library whose SHA-256 differs |
 | Action updates | `.github/dependabot.yml` | weekly | Pull requests that bump the SHA-pinned actions, grouped into one |
+| Dependency freshness | `dependency-freshness.yml` | weekly, manual; reports on PRs that touch it | Lists every library and plugin in `gradle/libs.versions.toml` with a newer stable release (Maven Central, Google Maven, Gradle plugin portal). Fails when a watch-list library is behind or cannot be checked: sshlib, termlib, telnetlib, zmodemlib, Bouncy Castle, Conscrypt, YubiKit. The failed run is the notification: CI is read-only and cannot open an issue |
 
 Notes:
 - gitleaks and OSV-Scanner are downloaded as release binaries and checked against a SHA-256 in the
   workflow. No third-party action runs in these jobs. gitleaks is in maintenance mode upstream
   (security fixes only; its author moved on to a successor), which is fine for a scan of this size;
   revisit if it stops receiving fixes.
-- Gradle dependency bumps are **not** automated. They are done by hand in one monthly batch: change
-  the version, run the `Dependency metadata` workflow on the branch, read the diff of
-  `gradle/verification-metadata.xml`, commit it. That is why Dependabot is limited to GitHub Actions.
+- Gradle dependency bumps are **not** automated, but since 2026-12-09 they are **reported** every week.
+  Each bump is done by hand, one branch and one pull request: change the version, run the
+  `Dependency metadata` workflow on the branch, read the diff of `gradle/verification-metadata.xml`,
+  commit it. That is why Dependabot is limited to GitHub Actions. **Why the report exists:** this section
+  used to say "one monthly batch", and nobody owned the batch. For over two weeks sshlib stayed on 0.6.9
+  while 0.6.10 (2026-11-22) and 0.6.11 (2026-12-02) were out, and nothing showed it: Dependabot skips
+  Gradle, the lint checks that name newer versions are switched off (below), and OSV only sees
+  vulnerabilities. A batch that depends on someone remembering it does not happen; the rule is in
+  `CLAUDE.md` ("Keep direct dependencies current").
   The workflow starts from an empty file, because Gradle's write mode only adds entries: on top of the old
   file, versions that nothing uses would stay for ever and a changed checksum would be accepted next to the
   old one. From scratch, a removed version is a removed line and a changed checksum is a changed line.
@@ -851,7 +858,7 @@ Notes:
   are switched off in `app/lint.xml` (`NewerVersionAvailable`, `GradleDependency`,
   `AndroidGradlePluginVersion`, 26 findings): they say "a newer release exists", which changes with the
   calendar and not with our code, and the message names the version so a baseline cannot hold it. Freshness
-  is the monthly batch, vulnerabilities are the OSV scan.
+  is the weekly `Dependency freshness` run, vulnerabilities are the OSV scan.
   - The baseline never holds code of ours. `lint_summary.py` fails the job if it finds a `shelldon` path in
     it. A new finding in our code is fixed (or suppressed at the line with the reason next to it), not
     baselined.
@@ -878,8 +885,8 @@ Notes:
   - Build tooling only, not in the APK: the other 14 (Bouncy Castle 1.80.2, Guava jre variants,
     freemarker, jdom2, jose4j, httpclient, logback, commons-lang3). They are not on the release runtime
     classpath, so they belong to the build, lint or test tools (which tool brings which one is not traced
-    yet). They are listed in each run's summary as a warning and are fixed by updating the tool, in the
-    monthly batch. Bouncy Castle 1.86 (ours, Argon2id) is not flagged.
+    yet). They are listed in each run's summary as a warning and are fixed by updating the tool, from the
+    weekly freshness report. Bouncy Castle 1.86 (ours, Argon2id) is not flagged.
   - Done from the earlier partial audit: Bouncy Castle 1.85.2 to 1.86. Open: `biometric-ktx` is on an alpha
   (`1.4.0-alpha02`) in the unlock path; beta or stable should be chosen before the first release.
 - Trap, now hit and fixed (2026-11-25): `build.yml` and `checks.yml` skipped docs-only changes with
