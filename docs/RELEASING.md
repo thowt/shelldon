@@ -1,7 +1,8 @@
 # Releasing Shelldon SSH
 
-How a version gets from `main` to a store. Status 2026-12-07: the Release workflow has run. `0.1.0-rc.1`
-came out as a draft, was installed and tried, and was left unpublished. The production certificate is
+How a version gets from `main` to a store. Status 2026-12-07: `0.1.0` is published (tag `v0.1.0`, commit
+`22690aa2`, APK SHA-256 `5339029009a0a90905148204903053eab42e172e32caf72307fc3b1723c339a1`). Before it,
+`0.1.0-rc.1` came out as a draft, was tried and was never published. The production certificate is
 pinned (see "One-time setup", step 4).
 
 ## Two kinds of APK
@@ -122,7 +123,7 @@ two went all the way through approval to a draft with the signed APK, `SHA256SUM
 draft `0.1.0-rc.1` is from the last run. The owner tried it and reported it good. It stays a draft: a
 pre-release that nobody needs does not have to be public, and the tag is created only when a release is
 published.
-`0.1.0` goes the same way and installs over the `rc.1` build, which also tries the update path. A failed
+`0.1.0` went the same way and was installed over the `rc.1` build, which also tried the update path. A failed
 dry run costs nothing: no tag, no release, no key was touched.
 
 ## Limits worth knowing
