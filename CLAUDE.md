@@ -31,9 +31,13 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
 - Release signing keys live on the VM or in CI secrets only. CI uses a read-only token, except the
   `sign` job of the manual Release workflow (`contents: write`, behind the approval of the `release`
   environment, see `docs/RELEASING.md`). The only secrets are the three for the internal signing key
-  (`SHELLDON_KEYSTORE_*`, see `docs/SIGNING.md`) and the three for the production key, which are secrets
-  of the `release` environment (`SHELLDON_RELEASE_*`); never print them, never pass them to actions.
-  No Nostr key (Zapstore) in the repo or in CI.
+  (`SHELLDON_KEYSTORE_*`, see `docs/SIGNING.md`), the three for the production key, which are secrets
+  of the `release` environment (`SHELLDON_RELEASE_*`), and the Nostr key of the app's Zapstore account,
+  `SHELLDON_ZAPSTORE_SIGN_WITH`, also a secret of the `release` environment (the owner's decision). Never
+  print them, never pass them to actions. The Nostr key is read only by the zsp steps of
+  `.github/workflows/zapstore.yml`, which publishes a released APK to Zapstore from CI (the owner's
+  decision: releases are published by CI, not by hand), and that workflow never references the keystore
+  secrets. The Nostr key is never in the repository. The owner's personal Nostr key is not a CI secret.
 - No accept-all host-key mode. A changed host key blocks the connection, legacy hosts included.
 - No telemetry, analytics or crash reporting. `allowBackup` stays false.
 - Do not weaken default crypto. Weak algorithms are per-host or per-group, visible, never global.
@@ -65,7 +69,8 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
 - CI builds one variant per run. Pull requests: debug APK plus unit tests only. Push to `main`:
   optimised internal APK only (`shelldon-internal-<commit>`), never for a store. Manual run (any
   branch): internal by default, or debug. Public releases come only from the manual Release workflow,
-  as a draft GitHub Release that the owner publishes (`docs/RELEASING.md`).
+  as a draft GitHub Release that the owner publishes (`docs/RELEASING.md`). Publishing that release starts
+  the Zapstore workflow, which sends the same APK to Zapstore.
   CI debug APKs are signed with a throw-away key, so they cannot be installed over each other.
   The CI internal APK (`io.github.thowt.shelldon.internal`, "Shelldon SSH (internal)", orange icon,
   optimised) is signed with the internal key once the secrets exist, and then updates in place. It is a
