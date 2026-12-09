@@ -21,10 +21,10 @@ Provenance record (`docs/NAME-AND-ICON.md` explains why each line matters):
 - Tool and model: ChatGPT (OpenAI), named by the owner on 2026-12-09; the model is not recorded
 - Date generated: on or before 2026-11-16, when the icon was decided (`docs/PLAN.md`); the exact date is
   not recorded
-- Terms in force that day (URL and saved copy): no copy saved yet. Read on 2026-12-09 (<https://openai.com/policies/terms-of-use/>,
-  EU version: <https://openai.com/policies/dec-2024-eu-terms/>): the user owns the output, as between the
-  user and OpenAI and to the extent the law permits. The terms bar representing output as human-generated
-  when it was not; this file says plainly that the icon is AI-generated. Save a dated copy of the terms.
+- Terms in force that day: the OpenAI Europe Terms of Use, last updated 2026-01-16. They give the output to
+  the user, as between the user and OpenAI and to the extent the law permits. The terms bar representing
+  output as human-generated when it was not; this file says plainly that the icon is AI-generated.
+  Version, URLs, read dates and what the terms say are in `branding/provenance/openai-terms-record.md`.
 - Prompt or export kept: _not recorded yet_
 - Reverse image search: TinEye, 2026-12-09, no match for the original turtle (done by the owner)
 

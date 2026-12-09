@@ -13,7 +13,8 @@ AI tools: 2026-12-09); re-read the linked sources before relying on them.
   idea and the look came from a person. That is the owner's account of how the icon was made; whether it
   gives copyright protection is not settled by this file.
 - Icon, tool: ChatGPT (OpenAI), named by the owner on 2026-12-09. Its terms give the output to the user.
-- Still open: keep a dated copy of the terms and the prompt or export (section 6).
+- Icon, terms record: `branding/provenance/openai-terms-record.md` (version, URLs, read dates, what they say).
+- Still open: the prompt or export that produced the turtle, if it still exists (section 6).
 
 Both points are release blockers (`docs/FDROID.md`, "What F-Droid requires") and the repository has
 been public since 2026-11-25.
@@ -139,9 +140,9 @@ say that in the repo, a short policy goes into `branding/README.md`:
 Done: the register and store searches (2026-12-07), the reverse image search (2026-12-09), the licence
 choice (2026-12-09, Apache-2.0), and the rule in section 2 did not trigger.
 
-Left: keep a dated copy of OpenAI's terms and the prompt or export that produced the turtle (a dated
-screenshot is enough). The terms, read on 2026-12-09, give the output to the user and do not forbid
-publishing under Apache-2.0. If they ever did, the icon would have to be replaced (hand-drawn vector art
+Done: the terms record (`branding/provenance/openai-terms-record.md`). Left: keep the prompt or export that
+produced the turtle if it still exists (a dated screenshot is enough). The terms, read on 2026-12-08 and
+2026-12-09, give the output to the user and do not forbid publishing under Apache-2.0. If they ever did, the icon would have to be replaced (hand-drawn vector art
 gives clean authorship).
 
 ## Sources

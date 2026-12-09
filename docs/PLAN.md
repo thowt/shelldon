@@ -940,8 +940,8 @@ ConnectBot's text with ConnectBot's links), SECURITY.md, THIRD_PARTY.md, CHANGEL
 branding note.
 
 **Open, the owner's call:**
-1. **Icon licence.** Decided 2026-12-09: Apache-2.0, like the code (`branding/README.md`). Tool: ChatGPT. Left: keep a
-   dated copy of its terms.
+1. **Icon licence.** Decided 2026-12-09: Apache-2.0, like the code (`branding/README.md`). Tool: ChatGPT, terms recorded in
+   `branding/provenance/`.
 2. **Mosh is GPL-3.0-or-later (OpenSSL exception).** It ships inside an Apache-2.0 app, as ConnectBot
    does. `THIRD_PARTY.md` states the facts and the source pointer. Needs a position before release; the
    fallback is a build without the Mosh module.
@@ -1087,7 +1087,7 @@ Each milestone is a branch and a pull request into `main`. The user merges after
   likely to get a polite request than a dispute, but a rename after `0.1.0` costs the application id.
   Look again before distributing in Brazil or China, and when the hosted sync service opens to the
   public (class 42, and 38 if it carries accounts).
-- Icon provenance: AI-generated artwork, reverse image search found no match (2026-12-09), licence Apache-2.0. Made with ChatGPT; a dated copy of its terms is still to be kept (`branding/README.md`).
+- Icon provenance: AI-generated artwork, reverse image search found no match (2026-12-09), licence Apache-2.0. Made with ChatGPT; its terms are recorded in `branding/provenance/openai-terms-record.md`.
 - **SFTP folder download** (fine-tuning, branch `sftp-folder-download`, 2026-11-27). Row menu "Download
   folder" on a folder: the app first looks through it (parallel listings, at most 20 000 entries, depth cap
   as for delete), then asks, with counts, total size and what is left out, before anything is copied. The
