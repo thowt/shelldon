@@ -171,17 +171,17 @@ A run for a version that is already on Zapstore ends green. A run started by han
 `dry_run` switch (on by default: it does steps 1 to 5 up to `zsp check` and publishes nothing).
 
 **The key.** The workflow needs the Nostr key of the dedicated app account, as the secret
-`SHELLDON_ZAPSTORE_SIGN_WITH` (`nsec1…`) of the GitHub environment `zapstore`. Only the two zsp steps of
-that workflow read it. The production signing keystore is not used here: it stays in the `release`
-environment. Use the app's own Nostr account for this, not a personal one, so the key is worth little if it
-leaks and can be replaced.
+`SHELLDON_ZAPSTORE_SIGN_WITH` (`nsec1…`) of the GitHub environment `release`, next to the production
+signing key. Only the two zsp steps of that workflow read it, and the workflow never references the keystore
+secrets. Use the app's own Nostr account for this, not a personal one. The workflow job is in the `release`
+environment, so the required-reviewer approval applies: each Zapstore run waits for your approval, like the
+sign job of the Release workflow.
 
 **Set up once.**
 
-1. Settings, Environments, New environment `zapstore`. Under "Deployment branches and tags" allow the
-   branch `main` and the tag pattern `v*`, so that no other branch can read the secret. Required reviewers
-   are not needed: pressing "Publish release" is the approval.
-2. Add the secret `SHELLDON_ZAPSTORE_SIGN_WITH` to that environment (not to the repository).
+1. Settings, Environments, `release`. Under "Deployment branches and tags" add the tag pattern `v*` next to
+   `main`: a run that a published release starts runs on the tag, and without the pattern it is refused.
+2. Add the secret `SHELLDON_ZAPSTORE_SIGN_WITH` to the same environment (not to the repository).
 3. Make the ownership proof, on your computer, once. Since 2026-10-27 Zapstore lists a release only if the
    APK's signing certificate has an active ownership proof (kind 30509) from the publishing key, and
    `zsp` can make that proof only together with the production keystore, which never goes to CI. Run
@@ -200,7 +200,8 @@ workflow) does not trigger it; start the workflow by hand with `dry_run` off.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `SHELLDON_ZAPSTORE_SIGN_WITH is not set` | the secret is missing or in the wrong place | add it to the environment `zapstore` |
+| "Tag `v…` is not allowed to deploy to release" | the environment allows only `main` | add the tag pattern `v*` (step 1) |
+| `SHELLDON_ZAPSTORE_SIGN_WITH is not set` | the secret is missing or in the wrong place | add it to the environment `release` |
 | certificate does not match | the APK was not signed by the production key | do not publish it; see "If something goes wrong" |
 | `zsp publish` fails and says it needs a person | the ownership proof is missing, expired or renewal is due | run the wizard on your computer again (step 3 above); the proof expires, and zsp renews it only within 30 days of its end, with the keystore |
 | `publish_rejected` | the relay refused the release; the job summary has the reason | fix the cause, then re-run the workflow by hand |

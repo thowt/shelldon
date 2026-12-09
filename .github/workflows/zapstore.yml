@@ -10,11 +10,11 @@ name: Zapstore
 #   3. zsp is downloaded at a pinned version and must match the SHA-256 in .github/zsp.sha256.
 #   4. `zsp check` (read only), then `zsp publish` of exactly the APK that was verified in step 2.
 #
-# Secrets: the one Nostr key (nsec of the dedicated app account) is SHELLDON_ZAPSTORE_SIGN_WITH, a
-# secret of the environment `zapstore`, and only the two zsp steps read it. The production signing keystore
-# is NOT used here: it stays in the `release` environment, readable only by the sign job of the Release
-# workflow. The ownership proof of the certificate is made once on the owner's computer with the zsp wizard
-# and has to be renewed by hand before it expires; see "Zapstore" in docs/RELEASING.md.
+# Secrets: the Nostr key (nsec of the dedicated app account) is SHELLDON_ZAPSTORE_SIGN_WITH, a secret of the
+# environment `release`, the same environment as the production signing key. Only the two zsp steps read it,
+# and this workflow never references the keystore secrets. The ownership proof of the certificate is made
+# once on the owner's computer with the zsp wizard and has to be renewed by hand before it expires; see
+# "Zapstore" in docs/RELEASING.md.
 
 on:
   release:
@@ -43,8 +43,9 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.release.draft && !github.event.release.prerelease) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Holds SHELLDON_ZAPSTORE_SIGN_WITH. Allow the branch `main` and the tags `v*` in its settings.
-    environment: zapstore
+    # Holds SHELLDON_ZAPSTORE_SIGN_WITH. Its deployment rules must allow the branch `main` and the tags
+    # `v*` (a run started by a published release runs on the tag). Required reviewers approve each run.
+    environment: release
     env:
       TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
@@ -132,7 +133,7 @@ jobs:
           SIGN_WITH: ${{ secrets.SHELLDON_ZAPSTORE_SIGN_WITH }}
         run: |
           set -u
-          : "${SIGN_WITH:?SHELLDON_ZAPSTORE_SIGN_WITH is not set in the zapstore environment}"
+          : "${SIGN_WITH:?SHELLDON_ZAPSTORE_SIGN_WITH is not set in the release environment}"
           "$RUNNER_TEMP/zsp" check --json -s "$APK" zapstore.yaml > check.json || true
           cat check.json
           {

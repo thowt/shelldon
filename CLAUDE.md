@@ -33,11 +33,11 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
   environment, see `docs/RELEASING.md`). The only secrets are the three for the internal signing key
   (`SHELLDON_KEYSTORE_*`, see `docs/SIGNING.md`), the three for the production key, which are secrets
   of the `release` environment (`SHELLDON_RELEASE_*`), and the Nostr key of the app's Zapstore account,
-  `SHELLDON_ZAPSTORE_SIGN_WITH`, a secret of the `zapstore` environment. Never print them, never pass them
-  to actions. The Nostr key is read only by the zsp steps of `.github/workflows/zapstore.yml`, which
-  publishes a released APK to Zapstore from CI (the owner's decision: releases are published by CI, not
-  by hand). It is never in the repository and never in any other workflow. The Nostr key of the owner
-  personally and the production keystore are not CI secrets of that environment.
+  `SHELLDON_ZAPSTORE_SIGN_WITH`, also a secret of the `release` environment (the owner's decision). Never
+  print them, never pass them to actions. The Nostr key is read only by the zsp steps of
+  `.github/workflows/zapstore.yml`, which publishes a released APK to Zapstore from CI (the owner's
+  decision: releases are published by CI, not by hand), and that workflow never references the keystore
+  secrets. The Nostr key is never in the repository. The owner's personal Nostr key is not a CI secret.
 - No accept-all host-key mode. A changed host key blocks the connection, legacy hosts included.
 - No telemetry, analytics or crash reporting. `allowBackup` stays false.
 - Do not weaken default crypto. Weak algorithms are per-host or per-group, visible, never global.
