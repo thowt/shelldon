@@ -16,6 +16,8 @@ hiltNavigationCompose = "1.4.0"
 sonarqube = "7.6.0.18749"
 
 compileSdk = "37"
+# Minor level of the compile SDK (android-37.1). termlib 0.4.0 and Compose 1.13 need 37.1 or later.
+compileSdkMinor = "1"
 minSdk = "24"
 targetSdk = "36"
 
