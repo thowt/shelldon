@@ -207,8 +207,18 @@ workflow) does not trigger it; start the workflow by hand with `dry_run` off.
 | `publish_rejected` | the relay refused the release; the job summary has the reason | fix the cause, then re-run the workflow by hand |
 | `temporary_failure` | relay or network | re-run the workflow |
 
-**Not verified yet.** The workflow was checked for syntax and its result handling was tried with a stand-in
-for `zsp`; `zsp check` was run against the real 0.1.0 APK and the listing file up to the relay. It has not
-yet talked to the live relay. Open points: how long a proof lasts (so when renewal is needed); whether the
-relay still whitelists publishing keys; release notes are not set (`zapstore.yaml` has no `release_notes`
-yet, because it is not known how `zsp` reads this changelog's headings).
+**Status 2026-12-09.** 0.1.0 was published to Zapstore with the zsp wizard, which also made the ownership
+proof. A dry run of the Zapstore workflow for `v0.1.0` was green against the live relay: the app is listed,
+the proof is active for the production certificate, `zsp check` says the signer is authorized and that
+nothing newer needs publishing.
+
+- Signer (the key of the secret `SHELLDON_ZAPSTORE_SIGN_WITH`, public part):
+  `npub12nd4ek43tp3mvzxggec2k27fe524rmv8wj9c74zvy08xznqdznuqkq7ymy`
+- The proof was made by another key (`owner` in the `zsp check` output). Renewing the proof needs that key
+  and the production keystore again.
+- The proof expires on **2028-12-08**. It lasts two years. Renew it with the wizard in the 30 days before,
+  not later: `zsp publish` renews it only within that window.
+
+**Not verified yet.** A real publish of a new version from the workflow (the first one is the next
+release). Release notes are not set (`zapstore.yaml` has no `release_notes` yet, because it is not known how
+`zsp` reads this changelog's headings); check what the Zapstore page shows after the first publish.
