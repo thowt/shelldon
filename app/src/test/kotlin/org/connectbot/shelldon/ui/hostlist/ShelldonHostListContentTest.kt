@@ -624,7 +624,10 @@ class ShelldonHostListContentTest {
 
         // Destructive items still ask first, exactly like on the host card.
         assertTrue(deleted.isEmpty())
-        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.delete_pos)).assertIsDisplayed()
+        val yes = composeTestRule.activity.getString(R.string.button_yes)
+        composeTestRule.onNodeWithText(yes).assertIsDisplayed()
+        composeTestRule.onNodeWithText(yes).performClick()
+        assertEquals(listOf(session.host), deleted)
     }
 
     @Test
