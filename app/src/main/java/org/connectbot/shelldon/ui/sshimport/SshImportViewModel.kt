@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.connectbot.data.HostRepository
+import org.connectbot.data.JsonImportReader
+import org.connectbot.data.JsonImportTooLargeException
 import org.connectbot.shelldon.sshconfig.PickedFile
 import org.connectbot.shelldon.sshconfig.PickedFiles
 import org.connectbot.shelldon.sshconfig.SshImportOptions
@@ -35,7 +38,15 @@ import javax.inject.Inject
 
 enum class SshImportPhase { PICK, ANALYZING, PREVIEW, IMPORTING, DONE }
 
-enum class SshImportError { READ_FAILED, NOTHING_FOUND, VAULT_LOCKED, IMPORT_FAILED }
+enum class SshImportError { READ_FAILED, NOTHING_FOUND, VAULT_LOCKED, IMPORT_FAILED, EXPORT_FILE_TOO_LARGE, EXPORT_FILE_FAILED }
+
+/** What a hosts export file (JSON) brought in; shown on the first step. */
+data class ExportFileResult(
+    val hostsImported: Int,
+    val hostsSkipped: Int,
+    val profilesImported: Int,
+    val profilesSkipped: Int,
+)
 
 data class SshImportUiState(
     val phase: SshImportPhase = SshImportPhase.PICK,
@@ -43,6 +54,7 @@ data class SshImportUiState(
     val options: SshImportOptions = SshImportOptions(),
     val result: SshImportResult? = null,
     val error: SshImportError? = null,
+    val exportFileResult: ExportFileResult? = null,
 )
 
 /**
@@ -53,6 +65,7 @@ data class SshImportUiState(
 class SshImportViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val importer: SshImporter,
+    private val hostRepository: HostRepository,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(SshImportUiState())
     val uiState: StateFlow<SshImportUiState> = mutableUiState.asStateFlow()
@@ -62,7 +75,7 @@ class SshImportViewModel @Inject constructor(
 
     fun filesPicked(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        mutableUiState.update { it.copy(phase = SshImportPhase.ANALYZING, error = null) }
+        mutableUiState.update { it.copy(phase = SshImportPhase.ANALYZING, error = null, exportFileResult = null) }
         viewModelScope.launch {
             try {
                 files = withContext(Dispatchers.IO) { uris.map(::read) }
@@ -73,6 +86,40 @@ class SshImportViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Reading the picked files failed")
                 mutableUiState.update { it.copy(phase = SshImportPhase.PICK, error = SshImportError.READ_FAILED) }
+            }
+        }
+    }
+
+    /**
+     * Imports a hosts export file (the JSON that Export hosts writes) straight away: it has no preview,
+     * hosts and profiles that already exist are skipped, and the counts are shown on the first step.
+     */
+    fun exportFilePicked(uri: Uri) {
+        mutableUiState.update { it.copy(error = null, exportFileResult = null) }
+        viewModelScope.launch {
+            try {
+                val counts = withContext(Dispatchers.IO) {
+                    val json = context.contentResolver.openInputStream(uri)?.use(JsonImportReader::read)
+                        ?: throw IOException("Cannot open the selected file")
+                    hostRepository.importHostsFromJson(json)
+                }
+                mutableUiState.update {
+                    it.copy(
+                        exportFileResult = ExportFileResult(
+                            hostsImported = counts.hostsImported,
+                            hostsSkipped = counts.hostsSkipped,
+                            profilesImported = counts.profilesImported,
+                            profilesSkipped = counts.profilesSkipped,
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: JsonImportTooLargeException) {
+                mutableUiState.update { it.copy(error = SshImportError.EXPORT_FILE_TOO_LARGE) }
+            } catch (e: Exception) {
+                Timber.e(e, "Importing the hosts export file failed")
+                mutableUiState.update { it.copy(error = SshImportError.EXPORT_FILE_FAILED) }
             }
         }
     }

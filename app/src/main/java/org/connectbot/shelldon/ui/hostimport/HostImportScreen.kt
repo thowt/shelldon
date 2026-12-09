@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -352,7 +353,7 @@ private fun LazyListScope.summaryItems(plan: HostImportPlan) {
             Text(stringResource(R.string.shelldon_hostimport_hosts_new, plan.newHosts.size), modifier = Modifier.testTag("hostimport_hosts_new"))
             Text(stringResource(R.string.shelldon_hostimport_hosts_existing, plan.existing))
             val renamed = plan.newHosts.count { it.renamedFrom != null }
-            if (renamed > 0) Text(stringResource(R.string.shelldon_hostimport_hosts_renamed, renamed))
+            if (renamed > 0) Text(pluralStringResource(R.plurals.shelldon_hostimport_hosts_renamed, renamed, renamed))
             if (plan.folderPaths.isNotEmpty()) Text(stringResource(R.string.shelldon_hostimport_folders, plan.folderPaths.size))
             if (plan.tagNames.isNotEmpty()) Text(stringResource(R.string.shelldon_hostimport_tags, plan.tagNames.size))
         }
@@ -370,7 +371,7 @@ private fun LazyListScope.telnetItems(
     item {
         SwitchRow(
             title = stringResource(R.string.shelldon_hostimport_telnet_switch),
-            summary = stringResource(R.string.shelldon_hostimport_telnet_summary, telnet),
+            summary = pluralStringResource(R.plurals.shelldon_hostimport_telnet_summary, telnet, telnet),
             checked = options.includeTelnet,
             onCheckedChange = { onOptionsChange(options.copy(includeTelnet = it)) },
             testTag = "hostimport_telnet",
@@ -381,9 +382,9 @@ private fun LazyListScope.telnetItems(
 private fun LazyListScope.notImportedItems(plan: HostImportPlan) {
     if (plan.otherProtocols == 0 && plan.invalid == 0 && plan.passwordsLeftBehind == 0) return
     item { SectionHeader(R.string.shelldon_hostimport_section_not_imported) }
-    if (plan.otherProtocols > 0) item { Note(stringResource(R.string.shelldon_hostimport_other, plan.otherProtocols)) }
-    if (plan.invalid > 0) item { Note(stringResource(R.string.shelldon_hostimport_invalid, plan.invalid), modifier = Modifier.testTag("hostimport_invalid")) }
-    if (plan.passwordsLeftBehind > 0) item { Note(stringResource(R.string.shelldon_hostimport_passwords, plan.passwordsLeftBehind), modifier = Modifier.testTag("hostimport_passwords")) }
+    if (plan.otherProtocols > 0) item { Note(pluralStringResource(R.plurals.shelldon_hostimport_other, plan.otherProtocols, plan.otherProtocols)) }
+    if (plan.invalid > 0) item { Note(pluralStringResource(R.plurals.shelldon_hostimport_invalid, plan.invalid, plan.invalid), modifier = Modifier.testTag("hostimport_invalid")) }
+    if (plan.passwordsLeftBehind > 0) item { Note(pluralStringResource(R.plurals.shelldon_hostimport_passwords, plan.passwordsLeftBehind, plan.passwordsLeftBehind), modifier = Modifier.testTag("hostimport_passwords")) }
 }
 
 @Composable

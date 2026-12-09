@@ -13,8 +13,7 @@ that can later be offered to the public.
 - **Name: Shelldon SSH.** Application id `io.github.thowt.shelldon`. Repo `thowt/shelldon` (public since 2026-11-25).
 - **Icon direction:** a turtle named Shelldon with a `#` (the root prompt) on its shell.
   Original artwork only: no existing mascot, no ConnectBot artwork. Adaptive icon with a
-  monochrome layer for themed icons. A name check (EUIPO TMview, Play Store, F-Droid,
-  domains) is still to do before any public release.
+  monochrome layer for themed icons. The name check was done on 2026-12-07 (see "Open items").
 - Audit existing apps first, then fork or build. **Result: fork ConnectBot** (below), with a
   ten-minute UX comparison on the phone as the tie-breaker (milestone M2).
 - v1 extras: SFTP browser, port forwarding + jump hosts, snippets, Mosh.
@@ -48,8 +47,8 @@ that can later be offered to the public.
 - **Icon (decided 2026-11-16):** a 3D-style green turtle with a cream `#` on its shell, drawn by the
   owner with an AI image tool (the first vector drawings were rejected as crude). Adaptive icon
   with a safe-zone-fitted foreground, dark background `#0C1916` and a monochrome layer for themed
-  icons. Source and build script are in `branding/`. Open point: confirm the licence position of
-  AI-generated artwork before a public release.
+  icons. Source and build script are in `branding/`. Licence: Apache-2.0 (2026-12-09); the tool is
+  still to be named in `branding/README.md`.
 
 - **Findings from the CI APK listing (2026-11-16):** the `oss` debug APK bundles Mosh
   (`libmoshexec.so` for arm64-v8a, armeabi-v7a, x86, x86_64, plus the terminfo asset); whether a
@@ -363,11 +362,21 @@ compile). Spotless and lint were not run either. Update this section after the C
   password** (minimum 8, default 64 MiB and 4 passes), not the vault password, so a backup opens on any
   install. Maximum file size 64 MiB.
 - Payload (JSON): the existing host export (hosts, port forwards, profiles, keyboard), host links (jump
-  hosts), folders, tags with their host assignments, identities, and optionally private keys (only those
-  that can be exported, not hardware-backed ones) and saved passwords (off by default).
+  hosts), folders, tags with their host assignments, identities, the trusted host keys (`known_hosts`),
+  the default keyboard layout and default profile, the app settings in `BackupSettings`, and optionally
+  private keys (only those that can be exported, not hardware-backed ones) and saved passwords (off by
+  default). Format 2 added host keys and settings; format 1 files still restore, a newer format is
+  refused instead of half restored.
+- App settings are a **list of what is kept**, not of what is left out, so a new setting never leaks into a
+  file by accident. App lock, keeping unlocked keys in memory and key backup are never written or restored
+  (an old file must not loosen them); nor is state of the device (notification answers, the Mosh release,
+  custom font files, the floating input window). Settings are choices and cannot be merged: the ones in the
+  file replace the current values. Not in a backup yet: custom colour schemes and palettes, the recent
+  sessions list.
 - Restore is **merge only**: hosts are matched by nickname, keys by nickname, identities and tags by
   lower-case name, folders by parent and name; what exists is left alone, everything new gets fresh random
-  ids, and links, tags and passwords attach only to hosts that the restore itself created. One database
+  ids, and links, tags, passwords and trusted host keys attach only to hosts that the restore itself
+  created (a restore never makes an existing host trust a key it did not trust). One database
   transaction, so a failure leaves nothing half-imported. A wrong password and a damaged file look the same
   by design (authenticated encryption cannot tell them apart).
 - `~/.ssh/config` import (`shelldon.sshconfig`): `Host`, `HostName`, `User`, `Port`, `ProxyJump`; first value
@@ -815,7 +824,7 @@ exists; whether it is green is shown by the CI run, not by this file.
 | --- | --- | --- | --- |
 | Build, unit and container tests, Room schema | `build.yml` | every PR, push to `main` (not docs-only), manual | It compiles, the tests pass, the Room schema JSON matches the generated code |
 | Spotless and ktlint | `checks.yml` job `style` | every PR, push to `main` (not docs-only), manual | ktlint 1.8.0 with the Compose rules over all Kotlin including `org.connectbot.shelldon`, licence headers, whitespace. CI passes `-PspotlessFull`, so it checks every file, not only those changed since `main` |
-| Android lint | `checks.yml` job `lint` | every PR and manual | `:app:lintOssDebug`; the findings are printed in the log and attached |
+| Android lint | `checks.yml` job `lint` | every PR and manual | `:app:lintOssDebug` with `warningsAsErrors`: every finding that is not in `app/lint-baseline.xml` fails the check. The findings are printed in the log, split into Shelldon and upstream code, and attached |
 | Secret scan | `security.yml` job `secrets` | every push and PR, also docs-only | gitleaks 8.30.1 over the full history; reviewed false positives are listed by fingerprint in `.gitleaksignore` |
 | Known vulnerabilities | `security.yml` job `osv` | every push and PR, weekly | OSV-Scanner 2.5.1 over two lists. *Shipped*: the resolved release runtime classpath (what is inside the APK); fails the check, reviewed exceptions go in `osv-scanner.toml` with a reason and an expiry date. *Tooling*: everything in `gradle/verification-metadata.xml`, which also holds the Android Gradle plugin, lint, test and formatting tools; shown in the run summary as a warning, does not fail |
 | Dependency checksums | Gradle itself | every build | Once `gradle/verification-metadata.xml` exists, Gradle refuses any library whose SHA-256 differs |
@@ -829,6 +838,34 @@ Notes:
 - Gradle dependency bumps are **not** automated. They are done by hand in one monthly batch: change
   the version, run the `Dependency metadata` workflow on the branch, read the diff of
   `gradle/verification-metadata.xml`, commit it. That is why Dependabot is limited to GitHub Actions.
+  The workflow starts from an empty file, because Gradle's write mode only adds entries: on top of the old
+  file, versions that nothing uses would stay for ever and a changed checksum would be accepted next to the
+  old one. From scratch, a removed version is a removed line and a changed checksum is a changed line.
+  First clean-up, 2026-12-06: 7 of 832 components were dead (Guava 33.3.1 and 33.7.2-android, media3 1.11.1,
+  core 1.9.0), no checksum had changed. 303 of the 825 that remain are metadata only (POM or module file, no
+  jar: a version that lost to a newer one). Gradle needs them in the file, but nothing loads them.
+- Android lint is a gate since 2026-12-06. Before it, 503 findings (all warnings, so nothing ever failed)
+  piled up unseen: 47 in Shelldon code, 456 in the ConnectBot code we forked. The 47 were fixed (#43). The
+  456 are upstream's, and rewriting them would make every upstream merge a conflict, so they sit in
+  `app/lint-baseline.xml` (430) and the gate fails on anything new: `warningsAsErrors` plus the baseline. Three checks
+  are switched off in `app/lint.xml` (`NewerVersionAvailable`, `GradleDependency`,
+  `AndroidGradlePluginVersion`, 26 findings): they say "a newer release exists", which changes with the
+  calendar and not with our code, and the message names the version so a baseline cannot hold it. Freshness
+  is the monthly batch, vulnerabilities are the OSV scan.
+  - The baseline never holds code of ours. `lint_summary.py` fails the job if it finds a `shelldon` path in
+    it. A new finding in our code is fixed (or suppressed at the line with the reason next to it), not
+    baselined.
+  - It is regenerated, not edited by hand: Actions -> `Lint baseline` -> Run workflow on the branch (it
+    also runs on a PR that edits the workflow). The log carries the file as gzip + base64; decode it, copy
+    it to `app/lint-baseline.xml`, read the diff. Needed after an upstream merge (new upstream warnings),
+    after a lint or AGP update (new checks), and now and then to drop entries whose code is gone. Lines
+    removed are good; lines added are findings being hidden, so look at each.
+  - What the 430 are, by check: 102 TypographyEllipsis, 69 UnusedResources, 63 UseKtx, 42 Typos,
+    37 UnusedQuantity, 28 TypographyDashes, 25 UseRequiresApi, 20 ApplySharedPref, 9 PluralsCandidate,
+    and 35 spread over 14 more. Most are in upstream's translations and old screens. A few are real
+    decisions for the owner, not clean-up: `OldTargetApi` (targetSdk), `DataExtractionRules`
+    (backup rules on Android 12+), `ScopedStorage` (WRITE_EXTERNAL_STORAGE) and `StaticFieldLeak` in four
+    upstream ViewModels. They stay in the baseline until decided.
 - First real audit, 2026-11-17 (OSV-Scanner over everything the build resolves: 821 components,
   15 advisories in 12 libraries, 2 critical and 7 high). Split by what ships in the APK, which is the
   release runtime classpath (239 libraries):
@@ -903,9 +940,8 @@ ConnectBot's text with ConnectBot's links), SECURITY.md, THIRD_PARTY.md, CHANGEL
 branding note.
 
 **Open, the owner's call:**
-1. **Icon licence.** AI-generated artwork; the repo has to say what licence it is under (options: CC0
-   dedication, the same Apache-2.0, or all rights reserved for the artwork only). `branding/README.md` says
-   "not yet decided".
+1. **Icon licence.** Decided 2026-12-09: Apache-2.0, like the code (`branding/README.md`). Left: name the
+   AI tool there and keep a copy of its terms.
 2. **Mosh is GPL-3.0-or-later (OpenSSL exception).** It ships inside an Apache-2.0 app, as ConnectBot
    does. `THIRD_PARTY.md` states the facts and the source pointer. Needs a position before release; the
    fallback is a build without the Mosh module.
@@ -1042,8 +1078,16 @@ Each milestone is a branch and a pull request into `main`. The user merges after
   kept, CRLF and BOM bytes kept, changed file, read-only file and folder, refusals) run only in CI; not tried
   on a phone.
 - Identity passwords in the vault (needs a database migration).
-- Name and trademark check before any public release.
-- Icon provenance: AI-generated artwork. Check the tool's terms and the copyright position before release.
+- **Name and trademark check: done by the owner on 2026-12-07, name kept.** The owner went through the
+  registers and stores listed in the name research (TMview, WIPO, USPTO, the Slovak office, app stores,
+  web search) and reported that nothing relevant turned up. A few SHELLDON names exist in Brazil and
+  China, in other industries. This is the owner's search, not a clearance and not legal advice; the
+  exact terms and classes searched were not written down, so a repeat search would have to be redone
+  rather than checked against a record. Residual risk accepted: a small non-commercial project is more
+  likely to get a polite request than a dispute, but a rename after `0.1.0` costs the application id.
+  Look again before distributing in Brazil or China, and when the hosted sync service opens to the
+  public (class 42, and 38 if it carries accounts).
+- Icon provenance: AI-generated artwork, reverse image search found no match (2026-12-09), licence Apache-2.0. The tool is still to be named in `branding/README.md`.
 - **SFTP folder download** (fine-tuning, branch `sftp-folder-download`, 2026-11-27). Row menu "Download
   folder" on a folder: the app first looks through it (parallel listings, at most 20 000 entries, depth cap
   as for delete), then asks, with counts, total size and what is left out, before anything is copied. The

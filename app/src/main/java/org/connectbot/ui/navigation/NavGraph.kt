@@ -117,6 +117,9 @@ fun ConnectBotNavHost(
                     onNavigateToSshImport = {
                         navController.navigateSafely(NavDestinations.SSH_IMPORT)
                     },
+                    onNavigateToRestoreBackup = {
+                        navController.navigateSafely(NavDestinations.SECURITY_RESTORE)
+                    },
                 )
             }
 
@@ -297,6 +300,13 @@ fun ConnectBotNavHost(
                 SecurityScreen(
                     onNavigateBack = { navController.safePopBackStack() },
                     onNavigateToSshImport = { navController.navigateSafely(NavDestinations.SSH_IMPORT) },
+                )
+            }
+            composable(NavDestinations.SECURITY_RESTORE) {
+                SecurityScreen(
+                    onNavigateBack = { navController.safePopBackStack() },
+                    onNavigateToSshImport = { navController.navigateSafely(NavDestinations.SSH_IMPORT) },
+                    restoreOnOpen = true,
                 )
             }
             composable(NavDestinations.SSH_IMPORT) {

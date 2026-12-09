@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -361,7 +362,7 @@ private fun SnippetCard(
         )
         if (snippet.body.isScript) {
             ShelldonBadge(
-                text = stringResource(R.string.shelldon_snippet_lines, snippet.body.lineCount),
+                text = pluralStringResource(R.plurals.shelldon_snippet_lines, snippet.body.lineCount, snippet.body.lineCount),
                 colors = LocalShelldonExtraColors.current.neutral,
                 modifier = Modifier.padding(top = 6.dp),
             )

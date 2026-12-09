@@ -1,11 +1,19 @@
 # Name, trademark and icon licence
 
-Status 2026-11-27. Written by an AI assistant for the owner. **This is research, not legal advice, and
-not a trademark clearance.** The official trademark registers (EUIPO TMview, WIPO Global Brand
-Database, USPTO, the Slovak ÚPV SR) are interactive databases that could not be queried from the
-build environment, so the register search is still to be done by the owner (checklist below, about
-30 minutes). Everything else here comes from public web pages read on the date above; re-read the
-linked sources before relying on them.
+Status 2026-12-09. Written by an AI assistant for the owner. **This is research, not legal advice, and
+not a trademark clearance.** Everything here comes from public web pages read on 2026-11-27 (terms of the
+AI tools: 2026-12-09); re-read the linked sources before relying on them.
+
+**Decisions and results so far (owner).**
+- Name and trademark: the owner searched the registers and stores on 2026-12-07 and found nothing relevant.
+  Some "shelldon" names exist in Brazil and China, in other industries. Per section 2 the name stays;
+  look again before distributing in Brazil or China and when hosted sync opens to the public.
+- Icon, reverse image search: TinEye, 2026-12-09, no match.
+- Icon, licence: **Apache-2.0**, option B below, decided by the owner on 2026-12-09. The owner's reason: the
+  idea and the look came from a person and the result came from many iterations, not one generation.
+  That is the owner's account of how the icon was made; whether it gives copyright protection is not
+  settled by this file.
+- Still open: name the AI tool in `branding/README.md` and keep a copy of its terms (section 6).
 
 Both points are release blockers (`docs/FDROID.md`, "What F-Droid requires") and the repository has
 been public since 2026-11-25.
@@ -104,11 +112,11 @@ artwork only" is therefore not an option for F-Droid and is left out.
 
 | Option | What it says | For | Against |
 | --- | --- | --- | --- |
-| **A. CC0-1.0 "to the extent any rights exist" (recommended)** | The owner waives whatever rights there are, and where waiving is impossible grants a licence with no conditions. | Works whether or not copyright exists. Nothing to attribute, nothing to get wrong. Accepted by F-Droid and Debian. | Anyone may reuse the picture, including as their own app icon. The name and the "official look" are then protected only by the policy in section 5. |
-| B. Apache-2.0, same as the app | One licence for the whole repo. | Simplest to explain; attribution via NOTICE. | Assumes rights that may not exist. Apache-2.0 section 6 already keeps the name and marks out of the grant, which helps. |
+| A. CC0-1.0 "to the extent any rights exist" (was recommended) | The owner waives whatever rights there are, and where waiving is impossible grants a licence with no conditions. | Works whether or not copyright exists. Nothing to attribute, nothing to get wrong. Accepted by F-Droid and Debian. | Anyone may reuse the picture, including as their own app icon. The name and the "official look" are then protected only by the policy in section 5. |
+| **B. Apache-2.0, same as the app (chosen 2026-12-09)** | One licence for the whole repo. | Simplest to explain; attribution via NOTICE. | Assumes rights that may not exist. Apache-2.0 section 6 already keeps the name and marks out of the grant, which helps. |
 | C. CC-BY-4.0 | Reuse with credit. | Familiar for artwork. | Attribution to an author who may not be an author in law is awkward. |
 
-Recommendation: **A**, with the generic statement in `branding/README.md`, plus a note in NOTICE. The
+Decision: **B** (the owner chose it over the recommendation **A**; the practical difference is small). The recommendation was **A**, with the generic statement in `branding/README.md`, plus a note in NOTICE. The
 Android resource files derived from it (`app/src/main/res/mipmap-*`, `drawable/ic_launcher_*`) are
 part of the Apache-2.0 app and need no separate licence line. This depends on the tool's terms
 (section 3): if they forbid publishing under a free licence, the icon has to be replaced, and the
@@ -128,18 +136,13 @@ say that in the repo, a short policy goes into `branding/README.md`:
 
 ## 6. What the owner has to do
 
-1. Run the register and store searches (section 2) and record the date, terms and result at the end of
-   this file.
-2. Name the AI tool in `branding/README.md`, keep a copy of its terms and the prompt or export that
-   produced the turtle (a dated screenshot is enough), and check that the terms allow publishing under
-   the chosen licence.
-3. Reverse image search the original turtle; record the result.
-4. Pick the icon licence (A, B or C). Until then `branding/README.md` says "not yet decided", and the
-   safe reading for everyone is that the files may only be used inside this project.
-5. If anything in section 2's rule triggers: rename before release 0.1.0.
+Done: the register and store searches (2026-12-07), the reverse image search (2026-12-09), the licence
+choice (2026-12-09, Apache-2.0), and the rule in section 2 did not trigger.
 
-Once 1 to 4 are done, the two open rows in `docs/FDROID.md` and the two bullets in `docs/PLAN.md`
-"Open items" can be closed.
+Left: name the AI tool in `branding/README.md`, keep a dated copy of its terms and the prompt or export
+that produced the turtle (a dated screenshot is enough), and check that the terms allow publishing under
+Apache-2.0. If the terms forbid it, the icon has to be replaced (hand-drawn vector art gives clean
+authorship). The terms of OpenAI and Anthropic, read on 2026-12-09, do not.
 
 ## Sources
 

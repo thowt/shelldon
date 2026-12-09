@@ -10,7 +10,8 @@ name: Dependency metadata
 #   - the artifact "dependency-metadata" holds the same file(s)
 # A person (or Claude Code) copies it into gradle/ and commits it after reading the diff. The
 # checksums come from a fresh download with the Gradle cache switched off, so a stale or tampered
-# cache cannot end up in the file.
+# cache cannot end up in the file. The run starts from an empty file, so entries for versions that are
+# no longer used disappear and the diff shows every change, including a changed checksum.
 #
 # It builds what the Build and Checks workflows build, so every artifact those need gets a checksum.
 
@@ -103,6 +104,14 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: 'cmdline-tools;latest platform-tools'
+
+      - name: Start from an empty file
+        # Gradle's --write-verification-metadata only adds. On top of the old file, an entry for a
+        # version nothing uses any more would stay for ever, and a checksum that changed for a version
+        # we already had would be quietly accepted next to the old one ("also-trust"). From an empty
+        # file the result is exactly what the pipeline resolves today, so the diff shows removed
+        # versions as removed lines and a changed checksum of an unchanged version as a changed line.
+        run: rm -f gradle/verification-metadata.xml
 
       - name: Resolve everything the pipeline uses and write the checksums
         # Debug and release builds (R8), Android lint, the Spotless tool chain and the unit-test

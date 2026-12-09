@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +34,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -47,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -78,6 +83,7 @@ fun SshImportScreen(
         uiState = viewModel.uiState,
         onNavigateBack = onNavigateBack,
         onFilesPick = viewModel::filesPicked,
+        onExportFilePick = viewModel::exportFilePicked,
         onUnlock = viewModel::unlock,
         onOptionsChange = viewModel::optionsChanged,
         onImport = viewModel::import,
@@ -99,10 +105,13 @@ internal fun SshImportContent(
     onStartOver: () -> Unit,
     modifier: Modifier = Modifier,
     onImportFromOtherApp: (() -> Unit)? = null,
+    onExportFilePick: (Uri) -> Unit = {},
 ) {
     val ui by uiState.collectAsState()
     val currentOnFilesPick by rememberUpdatedState(onFilesPick)
+    val currentOnExportFilePick by rememberUpdatedState(onExportFilePick)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> currentOnFilesPick(uris) }
+    val exportFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(currentOnExportFilePick) }
 
     Scaffold(
         modifier = modifier,
@@ -132,7 +141,10 @@ internal fun SshImportContent(
         when (ui.phase) {
             SshImportPhase.PICK -> PickBody(
                 error = ui.error,
+                exportFileResult = ui.exportFileResult,
                 onPick = { picker.launch(arrayOf("*/*")) },
+                // Some document providers label JSON exports as text/plain or application/octet-stream.
+                onPickExportFile = { exportFilePicker.launch(arrayOf("*/*")) },
                 onImportFromOtherApp = onImportFromOtherApp,
                 modifier = body,
             )
@@ -166,13 +178,17 @@ private fun willWriteSomething(plan: SshImportPlan, options: SshImportOptions): 
 @Composable
 private fun PickBody(
     error: SshImportError?,
+    exportFileResult: ExportFileResult?,
     onPick: () -> Unit,
+    onPickExportFile: () -> Unit,
     onImportFromOtherApp: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.shelldon_sshimport_pick_intro), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.shelldon_sshimport_keys_note), style = MaterialTheme.typography.bodyMedium)
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(R.string.shelldon_sshimport_sources_intro), style = MaterialTheme.typography.bodyMedium)
         error?.let {
             Text(
                 text = stringResource(it.messageRes()),
@@ -180,16 +196,62 @@ private fun PickBody(
                 modifier = Modifier.testTag("sshimport_error"),
             )
         }
-        Button(onClick = onPick, modifier = Modifier.testTag("sshimport_pick")) {
-            Text(stringResource(R.string.shelldon_sshimport_pick_button))
+        exportFileResult?.let {
+            Text(
+                text = stringResource(
+                    R.string.import_hosts_success,
+                    it.hostsImported,
+                    it.hostsSkipped,
+                    it.profilesImported,
+                    it.profilesSkipped,
+                ),
+                modifier = Modifier.testTag("sshimport_export_file_result"),
+            )
         }
+        SourceCard(
+            title = stringResource(R.string.shelldon_sshimport_source_ssh_title),
+            body = listOf(
+                stringResource(R.string.shelldon_sshimport_pick_intro),
+                stringResource(R.string.shelldon_sshimport_keys_note),
+            ),
+            buttonText = stringResource(R.string.shelldon_sshimport_pick_button),
+            onClick = onPick,
+            buttonTag = "sshimport_pick",
+        )
         if (onImportFromOtherApp != null) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            Text(stringResource(R.string.shelldon_sshimport_other_apps_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.shelldon_sshimport_other_apps_body), style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = onImportFromOtherApp, modifier = Modifier.testTag("sshimport_other_apps")) {
-                Text(stringResource(R.string.shelldon_sshimport_other_apps_button))
-            }
+            SourceCard(
+                title = stringResource(R.string.shelldon_sshimport_other_apps_title),
+                body = listOf(stringResource(R.string.shelldon_sshimport_other_apps_body)),
+                buttonText = stringResource(R.string.shelldon_sshimport_other_apps_button),
+                onClick = onImportFromOtherApp,
+                buttonTag = "sshimport_other_apps",
+            )
+        }
+        SourceCard(
+            title = stringResource(R.string.shelldon_sshimport_source_file_title),
+            body = listOf(stringResource(R.string.shelldon_sshimport_source_file_body)),
+            buttonText = stringResource(R.string.shelldon_sshimport_source_file_button),
+            onClick = onPickExportFile,
+            buttonTag = "sshimport_export_file",
+        )
+    }
+}
+
+/** One place hosts can come from: what it is, and the button that starts it. */
+@Composable
+private fun SourceCard(
+    title: String,
+    body: List<String>,
+    buttonText: String,
+    onClick: () -> Unit,
+    buttonTag: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            body.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            FilledTonalButton(onClick = onClick, modifier = Modifier.testTag(buttonTag)) { Text(buttonText) }
         }
     }
 }
@@ -199,6 +261,8 @@ private fun SshImportError.messageRes(): Int = when (this) {
     SshImportError.NOTHING_FOUND -> R.string.shelldon_sshimport_error_nothing
     SshImportError.VAULT_LOCKED -> R.string.shelldon_sshimport_error_vault
     SshImportError.IMPORT_FAILED -> R.string.shelldon_sshimport_error_failed
+    SshImportError.EXPORT_FILE_TOO_LARGE -> R.string.import_json_file_too_large
+    SshImportError.EXPORT_FILE_FAILED -> R.string.shelldon_sshimport_error_export_file
 }
 
 @Composable
@@ -288,8 +352,9 @@ private fun LazyListScope.algorithmItems(
         item {
             SwitchRow(
                 title = stringResource(R.string.shelldon_sshimport_alg_explicit_title),
-                summary = stringResource(
-                    R.string.shelldon_sshimport_alg_explicit_summary,
+                summary = pluralStringResource(
+                    R.plurals.shelldon_sshimport_alg_explicit_summary,
+                    explicit.size,
                     explicit.size,
                     explicit.count { host -> host.algorithms.any { !it.fromWildcard && it.older } },
                 ),
@@ -303,7 +368,7 @@ private fun LazyListScope.algorithmItems(
         item {
             SwitchRow(
                 title = stringResource(R.string.shelldon_sshimport_alg_wildcard_title),
-                summary = stringResource(R.string.shelldon_sshimport_alg_wildcard_summary, wildcard.size),
+                summary = pluralStringResource(R.plurals.shelldon_sshimport_alg_wildcard_summary, wildcard.size, wildcard.size),
                 checked = options.wildcardAlgorithms,
                 onCheckedChange = { onOptionsChange(options.copy(wildcardAlgorithms = it)) },
                 testTag = "sshimport_option_wildcard",
@@ -311,7 +376,7 @@ private fun LazyListScope.algorithmItems(
         }
     }
     val lowered = newHosts.count { it.lowersDhMinimum }
-    if (lowered > 0) item { Note(stringResource(R.string.shelldon_sshimport_alg_dh, lowered)) }
+    if (lowered > 0) item { Note(pluralStringResource(R.plurals.shelldon_sshimport_alg_dh, lowered, lowered)) }
     if (dropped.isNotEmpty()) item { Note(stringResource(R.string.shelldon_sshimport_alg_dropped, dropped.preview())) }
 }
 
@@ -350,10 +415,11 @@ private fun LazyListScope.knownHostItems(
     val known = plan.knownHosts ?: return
     item { SectionHeader(R.string.shelldon_sshimport_section_known) }
     if (known.add.isNotEmpty()) {
+        val knownHostCount = known.add.map { it.hostId }.distinct().size
         item {
             SwitchRow(
                 title = stringResource(R.string.shelldon_sshimport_known_switch),
-                summary = stringResource(R.string.shelldon_sshimport_known_add, known.add.size, known.add.map { it.hostId }.distinct().size),
+                summary = pluralStringResource(R.plurals.shelldon_sshimport_known_add, knownHostCount, known.add.size, knownHostCount),
                 checked = options.knownHosts,
                 onCheckedChange = { onOptionsChange(options.copy(knownHosts = it)) },
                 testTag = "sshimport_option_known_hosts",
@@ -363,7 +429,7 @@ private fun LazyListScope.knownHostItems(
     item {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.shelldon_sshimport_known_lines, known.totalLines), modifier = Modifier.testTag("sshimport_known_lines"))
-            if (known.add.isEmpty()) Text(stringResource(R.string.shelldon_sshimport_known_add, 0, 0))
+            if (known.add.isEmpty()) Text(pluralStringResource(R.plurals.shelldon_sshimport_known_add, 0, 0, 0))
             if (known.alreadyKnown > 0) Text(stringResource(R.string.shelldon_sshimport_known_already, known.alreadyKnown))
             if (known.unmatchedLines > 0) Text(stringResource(R.string.shelldon_sshimport_known_unmatched, known.unmatchedLines), modifier = Modifier.testTag("sshimport_known_unmatched"))
             if (known.conflicts.isNotEmpty()) Text(stringResource(R.string.shelldon_sshimport_known_conflicts, known.conflicts.preview()), color = MaterialTheme.colorScheme.error)

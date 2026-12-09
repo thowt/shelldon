@@ -7,6 +7,7 @@
 package org.connectbot.shelldon.data
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.assertj.core.api.Assertions.assertThat
@@ -22,7 +23,7 @@ class RecentSessionStoreTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        context.getSharedPreferences("shelldon_recent_sessions", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("shelldon_recent_sessions", Context.MODE_PRIVATE).edit(commit = true) { clear() }
     }
 
     private fun target(n: Int) = QuickConnectTarget("user", "host$n.lan", 22)

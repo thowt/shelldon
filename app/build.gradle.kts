@@ -261,6 +261,12 @@ android {
 
     lint {
         abortOnError = true
+        // Any finding fails the check, warnings included. The baseline holds what ConnectBot's code
+        // already had when the gate was switched on; it never holds code of ours (lint_summary.py
+        // fails the job if it does). Regenerate it with the "Lint baseline" workflow after an upstream
+        // merge or a lint/AGP update, and read the diff.
+        warningsAsErrors = true
+        baseline = file("lint-baseline.xml")
         lintConfig = file("lint.xml")
         checkTestSources = true
     }

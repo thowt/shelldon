@@ -1,0 +1,188 @@
+name: Zapstore
+
+# Publishes a GitHub release to Zapstore, so a release only has to be made once. It runs by itself when
+# you press "Publish release" on a draft made by the Release workflow, and by hand for a re-run.
+#
+#   1. The release must be published, not a draft or pre-release, and its tag must look like v1.2.3.
+#   2. The APK and SHA256SUMS are downloaded from the release. The checksum must match, and the APK's
+#      signing certificate must equal the repository variable SHELLDON_RELEASE_CERT_SHA256. A missing
+#      variable fails the run. The Nostr key is not in the environment of any of these steps.
+#   3. zsp is downloaded at a pinned version and must match the SHA-256 in .github/zsp.sha256.
+#   4. `zsp check` (read only), then `zsp publish` of exactly the APK that was verified in step 2.
+#
+# Secrets: the Nostr key (nsec of the dedicated app account) is SHELLDON_ZAPSTORE_SIGN_WITH, a secret of the
+# environment `release`, the same environment as the production signing key. Only the two zsp steps read it,
+# and this workflow never references the keystore secrets. The ownership proof of the certificate is made
+# once on the owner's computer with the zsp wizard and has to be renewed by hand before it expires; see
+# "Zapstore" in docs/RELEASING.md.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish, e.g. v0.2.0'
+        required: true
+      dry_run:
+        description: 'Dry run: verify and run "zsp check" only, publish nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zapstore
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to Zapstore
+    # A draft or a pre-release is never sent to the store.
+    if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.release.draft && !github.event.release.prerelease) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds SHELLDON_ZAPSTORE_SIGN_WITH. Its deployment rules must allow the branch `main` and the tags
+    # `v*` (a run started by a published release runs on the tag). Required reviewers approve each run.
+    environment: release
+    env:
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      CERT_PIN: ${{ vars.SHELLDON_RELEASE_CERT_SHA256 }}
+      ZSP_VERSION: '2.1.0'
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Validate the tag
+        run: |
+          set -eu
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::The tag must look like v0.2.0 (pre-releases are not published to Zapstore)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the release and check it
+        run: |
+          set -eu
+          version="${TAG#v}"
+          apk="shelldon-$version.apk"
+          state="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')"
+          if [ "$state" != "false false" ]; then
+            echo "::error::$TAG is a draft or a pre-release (isDraft isPrerelease: $state). Publish it first."
+            exit 1
+          fi
+          mkdir -p dl
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl --pattern "$apk" --pattern SHA256SUMS
+          test -f "dl/$apk"
+          grep -Eq "[ *]$apk\$" dl/SHA256SUMS || { echo "::error::SHA256SUMS has no line for $apk."; exit 1; }
+          (cd dl && sha256sum -c --ignore-missing SHA256SUMS)
+
+          # The certificate that signed the APK must be the pinned production certificate.
+          build_tools="$(ls -d "${ANDROID_HOME:-/nonexistent}"/build-tools/* 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$build_tools" ] || [ ! -x "$build_tools/apksigner" ]; then
+            echo "::error::apksigner was not found in the Android SDK on this runner."
+            exit 1
+          fi
+          "$build_tools/apksigner" verify --verbose --print-certs "dl/$apk" > verify.txt
+          certs="$(sed -n 's/^.*certificate SHA-256 digest: //p' verify.txt | tr 'A-F' 'a-f' | sort -u)"
+          if [ "$(printf '%s\n' "$certs" | grep -c .)" -ne 1 ]; then
+            echo "::error::Expected exactly one signing certificate in $apk, found:"
+            printf '%s\n' "$certs"
+            exit 1
+          fi
+          pin="$(printf '%s' "$CERT_PIN" | tr -d ': \n' | tr 'A-F' 'a-f')"
+          if [ -z "$pin" ]; then
+            echo "::error::The repository variable SHELLDON_RELEASE_CERT_SHA256 is not set; refusing to publish without it."
+            exit 1
+          fi
+          if [ "$pin" != "$certs" ]; then
+            echo "::error::The signing certificate ($certs) does not match SHELLDON_RELEASE_CERT_SHA256."
+            exit 1
+          fi
+          echo "APK=dl/$apk" >> "$GITHUB_ENV"
+          {
+            echo "### Zapstore: $TAG"
+            echo
+            echo "- APK: \`$apk\`, checksum from SHA256SUMS matches"
+            echo "- Signing certificate: \`$certs\` (equals the pinned one)"
+            echo "- Dry run: \`$DRY_RUN\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install zsp (pinned)
+        run: |
+          set -eu
+          name="zsp-$ZSP_VERSION-linux-amd64"
+          curl -sSL --fail --retry 3 -o "$name" "https://github.com/zapstore/zsp/releases/download/v$ZSP_VERSION/$name"
+          grep " $name\$" .github/zsp.sha256 > zsp.sha256.check
+          if [ "$(grep -c . zsp.sha256.check)" -ne 1 ]; then
+            echo "::error::.github/zsp.sha256 needs exactly one line for $name. Update it together with ZSP_VERSION."
+            exit 1
+          fi
+          sha256sum -c zsp.sha256.check
+          install -m 0755 "$name" "$RUNNER_TEMP/zsp"
+          "$RUNNER_TEMP/zsp" --version
+
+      - name: Check the listing (read only)
+        env:
+          SIGN_WITH: ${{ secrets.SHELLDON_ZAPSTORE_SIGN_WITH }}
+        run: |
+          set -u
+          : "${SIGN_WITH:?SHELLDON_ZAPSTORE_SIGN_WITH is not set in the release environment}"
+          "$RUNNER_TEMP/zsp" check --json -s "$APK" zapstore.yaml > check.json || true
+          cat check.json
+          {
+            echo
+            echo '`zsp check`:'
+            echo '```json'
+            cat check.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! jq -e '.error == null' check.json > /dev/null 2>&1; then
+            echo "::error::zsp check failed: $(jq -r '.error.summary // "no JSON result"' check.json 2>/dev/null || echo 'no JSON result'). See docs/RELEASING.md, Zapstore."
+            exit 1
+          fi
+
+      - name: Publish to Zapstore
+        if: ${{ env.DRY_RUN != 'true' }}
+        env:
+          SIGN_WITH: ${{ secrets.SHELLDON_ZAPSTORE_SIGN_WITH }}
+        run: |
+          set -u
+          # Exactly the APK that was verified above, not "whatever the latest release is".
+          set +e
+          "$RUNNER_TEMP/zsp" publish -q --json -s "$APK" zapstore.yaml > result.json
+          status=$?
+          set -e
+          cat result.json
+          {
+            echo
+            echo '`zsp publish`:'
+            echo '```json'
+            cat result.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! jq -e . result.json > /dev/null 2>&1; then
+            echo "::error::zsp publish printed no JSON result (exit $status). See the log of this step."
+            exit 1
+          fi
+          code="$(jq -r '.error.code // empty' result.json)"
+          result="$(jq -r '.status // empty' result.json)"
+          if [ "$code" = "release_already_published" ]; then
+            echo "::notice::$TAG is already on Zapstore."
+            exit 0
+          fi
+          if [ "$status" -eq 0 ] && [ -z "$code" ]; then
+            echo "::notice::Zapstore accepted $TAG (status: ${result:-unknown}; the relay runs its own checks after this)."
+            exit 0
+          fi
+          echo "::error::zsp publish failed: ${code:-exit $status}: $(jq -r '.error.summary // empty' result.json)"
+          if [ "$(jq -r '.error.next_step.requires_human // false' result.json)" = "true" ]; then
+            echo "::error::This needs a person: run the zsp wizard on your computer (proof of the signing certificate), see docs/RELEASING.md, Zapstore."
+          fi
+          exit 1

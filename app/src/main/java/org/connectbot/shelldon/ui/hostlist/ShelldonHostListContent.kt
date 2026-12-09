@@ -133,7 +133,7 @@ fun ShelldonHostListContent(
     makingShortcut: Boolean = false,
     onSelectShortcut: (Host) -> Unit = {},
     onExportHosts: () -> Unit = {},
-    onImportHosts: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
     onImportSsh: () -> Unit = {},
     onNavigateToFiles: (Host) -> Unit = {},
     onQuickConnect: (QuickConnectTarget) -> Unit = {},
@@ -297,13 +297,6 @@ fun ShelldonHostListContent(
                                             onImportSsh()
                                         },
                                         modifier = Modifier.testTag("host_menu_import_ssh"),
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.list_menu_import_hosts)) },
-                                        onClick = {
-                                            showMenu = false
-                                            onImportHosts()
-                                        },
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.title_help)) },
@@ -476,8 +469,8 @@ fun ShelldonHostListContent(
                     item(key = "empty") {
                         EmptyHosts(
                             onAdd = { onNavigateToEditHost(null) },
-                            onImport = onImportHosts,
                             onImportSsh = onImportSsh,
+                            onRestoreBackup = onRestoreBackup,
                         )
                     }
                 } else {
@@ -770,8 +763,8 @@ private fun QuickConnectRow(
 @Composable
 private fun EmptyHosts(
     onAdd: () -> Unit,
-    onImport: () -> Unit,
     onImportSsh: () -> Unit,
+    onRestoreBackup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -833,12 +826,13 @@ private fun EmptyHosts(
                 Text(stringResource(R.string.shelldon_sshimport_title))
             }
             FilledTonalButton(
-                onClick = onImport,
+                onClick = onRestoreBackup,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp),
+                    .heightIn(min = 52.dp)
+                    .testTag("empty_restore_backup"),
             ) {
-                Text(stringResource(R.string.shelldon_empty_import))
+                Text(stringResource(R.string.shelldon_empty_restore))
             }
         }
     }

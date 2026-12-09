@@ -8,7 +8,10 @@
     <!-- SFTP: download a whole folder -->
     <string name="shelldon_sftp_folder_download">Download folder</string>
     <string name="shelldon_sftp_folder_scanning">Looking through %1$s</string>
-    <string name="shelldon_sftp_folder_found">%1$d items found so far</string>
+    <plurals name="shelldon_sftp_folder_found">
+        <item quantity="one">%1$d item found so far</item>
+        <item quantity="other">%1$d items found so far</item>
+    </plurals>
     <string name="shelldon_sftp_folder_title">Download folder %1$s</string>
     <plurals name="shelldon_sftp_folder_files">
         <item quantity="one">%1$d file</item>
@@ -32,18 +35,23 @@
         <item quantity="one">%1$d folder cannot be read and is left out.</item>
         <item quantity="other">%1$d folders cannot be read and are left out.</item>
     </plurals>
-    <string name="shelldon_sftp_folder_truncated">The folder holds more than %1$d items, so only the first ones are included. Download its subfolders one by one to get everything.</string>
+    <!-- The limit is a constant well above one, so the singular never shows. -->
+    <string name="shelldon_sftp_folder_truncated" tools:ignore="PluralsCandidate">The folder holds more than %1$d items, so only the first ones are included. Download its subfolders one by one to get everything.</string>
     <string name="shelldon_sftp_folder_nothing">There are no files to copy in this folder.</string>
     <string name="shelldon_sftp_folder_choose">Choose where to put it</string>
     <string name="shelldon_sftp_folder_downloading">Downloading folder %1$s</string>
-    <string name="shelldon_sftp_folder_progress">%1$d of %2$d files · %3$s of %4$s</string>
+    <plurals name="shelldon_sftp_folder_progress">
+        <item quantity="one">%1$d of %2$d file · %3$s of %4$s</item>
+        <item quantity="other">%1$d of %2$d files · %3$s of %4$s</item>
+    </plurals>
     <string name="shelldon_sftp_folder_stop_hint">If you stop, the files that are complete stay. Download the same folder again to carry on.</string>
     <string name="shelldon_sftp_folder_done">Done: %1$s</string>
-    <string name="shelldon_sftp_folder_result_downloaded">%1$d downloaded</string>
-    <string name="shelldon_sftp_folder_result_there">%1$d already there</string>
-    <string name="shelldon_sftp_folder_result_kept">%1$d left alone, other size</string>
-    <string name="shelldon_sftp_folder_result_renamed">%1$d renamed</string>
-    <string name="shelldon_sftp_folder_result_failed">%1$d failed</string>
+    <!-- The wording is the same for every count. -->
+    <string name="shelldon_sftp_folder_result_downloaded" tools:ignore="PluralsCandidate">%1$d downloaded</string>
+    <string name="shelldon_sftp_folder_result_there" tools:ignore="PluralsCandidate">%1$d already there</string>
+    <string name="shelldon_sftp_folder_result_kept" tools:ignore="PluralsCandidate">%1$d left alone, other size</string>
+    <string name="shelldon_sftp_folder_result_renamed" tools:ignore="PluralsCandidate">%1$d renamed</string>
+    <string name="shelldon_sftp_folder_result_failed" tools:ignore="PluralsCandidate">%1$d failed</string>
     <string name="shelldon_sftp_folder_first_failure">First problem: %1$s, %2$s</string>
     <string name="shelldon_sftp_folder_nothing_new">Nothing new to download: %1$s</string>
 </resources>

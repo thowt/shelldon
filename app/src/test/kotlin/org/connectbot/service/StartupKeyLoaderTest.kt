@@ -20,6 +20,7 @@ package org.connectbot.service
 import org.connectbot.data.EntityIds
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.util.HostConstants
+import org.connectbot.util.PubkeyUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -94,5 +95,65 @@ class StartupKeyLoaderTest {
         }
         assertTrue(outcome is StartupKeyLoadOutcome.Failed)
         assertEquals("boom", (outcome as StartupKeyLoadOutcome.Failed).reason)
+    }
+
+    private fun lockedPubkey(encrypted: Boolean) = pubkey(encrypted).copy(privateKey = null)
+
+    // --- keys read while the vault was locked have no private key -------------------------------
+
+    @Test
+    fun keyWithoutPrivateKey_isReportedLocked_andNeverAsksForAPassphrase() {
+        for (encrypted in listOf(true, false)) {
+            var converterInvocations = 0
+            val outcome = classifyStartupKey(lockedPubkey(encrypted)) { _, _ ->
+                converterInvocations++
+                rsaPair
+            }
+            assertTrue("encrypted=$encrypted", outcome is StartupKeyLoadOutcome.Failed)
+            assertEquals(KEY_LOCKED_REASON, (outcome as StartupKeyLoadOutcome.Failed).reason)
+            assertEquals(0, converterInvocations)
+        }
+    }
+
+    @Test
+    fun unlock_usesTheStoredKeyNotTheQueuedCopy_andPassesThePassphrase() {
+        val stored = pubkey(encrypted = true)
+        var seen: Pair<Pubkey, String?>? = null
+
+        val outcome = unlockStartupKey(stored, "secret") { key, password ->
+            seen = key to password
+            rsaPair
+        }
+
+        assertTrue(outcome is StartupKeyUnlockOutcome.Unlocked)
+        assertEquals(stored, (outcome as StartupKeyUnlockOutcome.Unlocked).pubkey)
+        assertEquals(rsaPair, outcome.pair)
+        assertEquals(stored to "secret", seen)
+    }
+
+    @Test
+    fun unlock_whenTheStoredKeyHasNoPrivateKey_isNotAWrongPassphrase() {
+        var converterInvocations = 0
+        val outcome = unlockStartupKey(lockedPubkey(encrypted = true), "secret") { _, _ ->
+            converterInvocations++
+            rsaPair
+        }
+
+        assertEquals(StartupKeyUnlockOutcome.KeyUnavailable, outcome)
+        assertEquals(0, converterInvocations)
+    }
+
+    @Test
+    fun unlock_whenTheKeyIsGone_isNotAWrongPassphrase() {
+        assertEquals(StartupKeyUnlockOutcome.KeyUnavailable, unlockStartupKey(null, "secret") { _, _ -> rsaPair })
+    }
+
+    @Test
+    fun unlock_whenTheKeyDoesNotDecrypt_isAWrongPassphrase() {
+        val thrown = unlockStartupKey(pubkey(encrypted = true), "bad") { _, _ -> throw PubkeyUtils.BadPasswordException() }
+        val none = unlockStartupKey(pubkey(encrypted = true), "bad") { _, _ -> null }
+
+        assertEquals(StartupKeyUnlockOutcome.WrongPassphrase, thrown)
+        assertEquals(StartupKeyUnlockOutcome.WrongPassphrase, none)
     }
 }

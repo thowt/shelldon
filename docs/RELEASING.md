@@ -1,7 +1,9 @@
 # Releasing Shelldon SSH
 
-How a version gets from `main` to a store. Status 2026-11-29: the Release workflow is new and has not
-run yet, so the first run is a dry run (see "First run").
+How a version gets from `main` to a store. Status 2026-12-07: `0.1.0` is published (tag `v0.1.0`, commit
+`22690aa2`, APK SHA-256 `5339029009a0a90905148204903053eab42e172e32caf72307fc3b1723c339a1`). Before it,
+`0.1.0-rc.1` came out as a draft, was tried and was never published. The production certificate is
+pinned (see "One-time setup", step 4).
 
 ## Two kinds of APK
 
@@ -104,7 +106,7 @@ Only the `sign` job has `contents: write`.
 
 3. **Delete the local copies** you do not need (the base64 output, shell history that contains the password).
 
-4. **After the first release**, put the certificate's SHA-256 (the workflow prints it in the job summary) into
+4. **After the first release** (done 2026-12-07, with the `0.1.0-rc.1` draft), put the certificate's SHA-256 (the workflow prints it in the job summary) into
    the repository variable `SHELLDON_RELEASE_CERT_SHA256` (Settings, Secrets and variables, Actions,
    Variables) and into `docs/SIGNING.md`. From then on a run signed with any other key fails.
 
@@ -115,10 +117,14 @@ Only the `sign` job has `contents: write`.
 
 ## First run
 
-Nothing here has run on GitHub yet; I could check the YAML and the shell steps locally, not the build.
-So: make a release pull request for `0.1.0-rc.1`, run the workflow as a dry run, then for real, and
-look at the draft. A failed dry run costs nothing: no tag, no release, no key was touched. After the
-`rc` is understood, do the same for `0.1.0`.
+Five runs on 2026-12-06: the first failed in the build job (step "Check what was built"), a dry run
+passed, the next real run failed in the `sign` job (step "Sign with the production key"), and the last
+two went all the way through approval to a draft with the signed APK, `SHA256SUMS` and the notes. The
+draft `0.1.0-rc.1` is from the last run. The owner tried it and reported it good. It stays a draft: a
+pre-release that nobody needs does not have to be public, and the tag is created only when a release is
+published.
+`0.1.0` went the same way and was installed over the `rc.1` build, which also tried the update path. A failed
+dry run costs nothing: no tag, no release, no key was touched.
 
 ## Limits worth knowing
 
@@ -143,5 +149,77 @@ look at the draft. A failed dry run costs nothing: no tag, no release, no key wa
 
 ## Where the stores look
 
-GitHub Releases are the source. IzzyOnDroid and F-Droid are planned in `docs/FDROID.md`. Zapstore, if you
-use it, needs its own publisher key (a Nostr key). That key never goes into this repository or into CI.
+GitHub Releases are the source. IzzyOnDroid and F-Droid are planned in `docs/FDROID.md`. Zapstore is
+published by CI, see below.
+
+### Zapstore
+
+Zapstore is a store on Nostr. Releasing needs no extra step: when you press "Publish release" on the draft
+that the Release workflow made, the **Zapstore** workflow (`.github/workflows/zapstore.yml`) publishes that
+release to Zapstore by itself.
+
+What the workflow does, in this order, and stops at the first failure:
+
+1. Runs only for a published release that is neither a draft nor a pre-release, with a tag like `v0.2.0`.
+2. Downloads `shelldon-<version>.apk` and `SHA256SUMS` from the release and checks the checksum.
+3. Checks with `apksigner` that the APK is signed by the pinned production certificate (repository
+   variable `SHELLDON_RELEASE_CERT_SHA256`). A missing variable fails the run.
+4. Downloads `zsp` at the version pinned in the workflow and checks it against `.github/zsp.sha256`.
+5. `zsp check` (read only), then `zsp publish -s <that APK> zapstore.yaml`. The listing texts and the icon
+   come from `zapstore.yaml` in the repository. The result is in the job summary.
+
+A run for a version that is already on Zapstore ends green. A run started by hand takes the tag and a
+`dry_run` switch (on by default: it does steps 1 to 5 up to `zsp check` and publishes nothing).
+
+**The key.** The workflow needs the Nostr key of the dedicated app account, as the secret
+`SHELLDON_ZAPSTORE_SIGN_WITH` (`nsec1…`) of the GitHub environment `release`, next to the production
+signing key. Only the two zsp steps of that workflow read it, and the workflow never references the keystore
+secrets. Use the app's own Nostr account for this, not a personal one. The workflow job is in the `release`
+environment, so the required-reviewer approval applies: each Zapstore run waits for your approval, like the
+sign job of the Release workflow.
+
+**Set up once.**
+
+1. Settings, Environments, `release`. Under "Deployment branches and tags" add the tag pattern `v*` next to
+   `main`: a run that a published release starts runs on the tag, and without the pattern it is refused.
+2. Add the secret `SHELLDON_ZAPSTORE_SIGN_WITH` to the same environment (not to the repository).
+3. Make the ownership proof, on your computer, once. Since 2026-10-27 Zapstore lists a release only if the
+   APK's signing certificate has an active ownership proof (kind 30509) from the publishing key, and
+   `zsp` can make that proof only together with the production keystore, which never goes to CI. Run
+   `zsp` without arguments in a copy of the repository with the app account's key as `SIGN_WITH` and
+   follow the wizard. It checks that the production keystore signed the APK and publishes the proof
+   together with the first release (0.1.0). A proof that belongs to another key is never replaced, so use
+   the app's account from the start.
+4. Run the **Zapstore** workflow by hand from `main` with `tag` `v0.1.0` and `dry_run` on, and look at the
+   job summary. Then, for the first CI publish, make the next release the normal way.
+5. Install the app from Zapstore on a phone and compare the signing certificate with `docs/SIGNING.md`.
+
+A release that is published while its tag does not yet contain the workflow (the tag is older than the
+workflow) does not trigger it; start the workflow by hand with `dry_run` off.
+
+**What can stop a run, and what to do.**
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| "Tag `v…` is not allowed to deploy to release" | the environment allows only `main` | add the tag pattern `v*` (step 1) |
+| `SHELLDON_ZAPSTORE_SIGN_WITH is not set` | the secret is missing or in the wrong place | add it to the environment `release` |
+| certificate does not match | the APK was not signed by the production key | do not publish it; see "If something goes wrong" |
+| `zsp publish` fails and says it needs a person | the ownership proof is missing, expired or renewal is due | run the wizard on your computer again (step 3 above); the proof expires, and zsp renews it only within 30 days of its end, with the keystore |
+| `publish_rejected` | the relay refused the release; the job summary has the reason | fix the cause, then re-run the workflow by hand |
+| `temporary_failure` | relay or network | re-run the workflow |
+
+**Status 2026-12-09.** 0.1.0 was published to Zapstore with the zsp wizard, which also made the ownership
+proof. A dry run of the Zapstore workflow for `v0.1.0` was green against the live relay: the app is listed,
+the proof is active for the production certificate, `zsp check` says the signer is authorized and that
+nothing newer needs publishing.
+
+- Signer (the key of the secret `SHELLDON_ZAPSTORE_SIGN_WITH`, public part):
+  `npub12nd4ek43tp3mvzxggec2k27fe524rmv8wj9c74zvy08xznqdznuqkq7ymy`
+- The proof was made by another key (`owner` in the `zsp check` output). Renewing the proof needs that key
+  and the production keystore again.
+- The proof expires on **2028-12-08**. It lasts two years. Renew it with the wizard in the 30 days before,
+  not later: `zsp publish` renews it only within that window.
+
+**Not verified yet.** A real publish of a new version from the workflow (the first one is the next
+release). Release notes are not set (`zapstore.yaml` has no `release_notes` yet, because it is not known how
+`zsp` reads this changelog's headings); check what the Zapstore page shows after the first publish.
