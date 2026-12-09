@@ -1,6 +1,6 @@
 # Listing for Zapstore, read by `zsp` 2.x (github.com/zapstore/zsp) from the repository root.
-# It holds the listing only. The Nostr key and the APK signing keystore are the owner's and are never
-# stored here or in CI: see "Zapstore" in docs/RELEASING.md.
+# It holds the listing only, no key. The zapstore workflow (.github/workflows/zapstore.yml) publishes
+# a release with it; see "Zapstore" in docs/RELEASING.md.
 #
 # zsp rejects fields it does not know. The app id (io.github.thowt.shelldon) is read from the APK.
 
@@ -27,5 +27,6 @@ description: |
 
   No ads, no analytics, no crash reporting and no account.
 license: Apache-2.0
+tags: [ssh, terminal, sftp, security]
 website: https://github.com/thowt/shelldon
 icon: branding/shelldon-icon-512.png
