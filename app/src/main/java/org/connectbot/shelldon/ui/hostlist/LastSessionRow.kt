@@ -19,20 +19,30 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.connectbot.R
+import org.connectbot.ui.screens.hostlist.ConnectionState
 import org.connectbot.ui.screens.hostlist.parseColor
 
 /** Stable key for a [LastSession] row, also used in test tags. */
@@ -52,16 +63,25 @@ internal val LastSession.key: String
     }
 
 /**
- * One row of the "Last sessions" section. Tapping connects again. A destination that came from
- * quick connect and is not in the host list yet also gets a Save button.
+ * One row of the "Last sessions" section. Tapping connects again. The three dots, or a long-press on
+ * the row, open a menu: for a saved host the same menu as its card in the host list; for a
+ * quick-connect destination that is not saved yet, Save and Remove from the list (it also keeps its
+ * Save button). [hostActions] is only used for a saved host.
  */
 @Composable
 internal fun LastSessionRow(
     session: LastSession,
+    connectionState: ConnectionState,
     onClick: () -> Unit,
     onSave: () -> Unit,
+    onForget: () -> Unit,
+    hostActions: HostMenuActions?,
     modifier: Modifier = Modifier,
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val cardShape = RoundedCornerShape(20.dp)
+    val optionsLabel = stringResource(R.string.button_host_options)
     val localLabel = stringResource(R.string.shelldon_local_shell)
     val title: String
     val address: String
@@ -86,15 +106,23 @@ internal fun LastSessionRow(
     }
 
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = cardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .testTag("shelldon_last_${session.key}"),
+            .testTag("shelldon_last_${session.key}")
+            .tapOrLongPress(
+                shape = cardShape,
+                onClick = onClick,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    showMenu = true
+                },
+                longClickLabel = optionsLabel,
+            ),
     ) {
         Row(
-            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 10.dp),
+            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -134,6 +162,51 @@ internal fun LastSessionRow(
                         text = stringResource(R.string.shelldon_save),
                         modifier = Modifier.padding(start = 6.dp),
                     )
+                }
+            }
+            Box {
+                IconButton(
+                    onClick = { showMenu = true },
+                    modifier = Modifier.testTag("shelldon_last_menu_${session.key}"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = optionsLabel,
+                    )
+                }
+                when (session) {
+                    is LastSession.Saved -> if (hostActions != null) {
+                        HostActionsMenu(
+                            host = session.host,
+                            connectionState = connectionState,
+                            expanded = showMenu,
+                            onDismiss = { showMenu = false },
+                            actions = hostActions,
+                        )
+                    }
+
+                    is LastSession.Unsaved -> DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.shelldon_save_session_cd, title)) },
+                            onClick = {
+                                showMenu = false
+                                onSave()
+                            },
+                            leadingIcon = { Icon(Icons.Default.BookmarkAdd, contentDescription = null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.shelldon_last_session_forget)) },
+                            onClick = {
+                                showMenu = false
+                                onForget()
+                            },
+                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                            modifier = Modifier.testTag("shelldon_last_forget_${session.key}"),
+                        )
+                    }
                 }
             }
         }

@@ -53,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -270,7 +272,7 @@ internal fun SessionCard(
 
 /**
  * A saved host. Tapping the card connects; the status dot explains why a session is not connected;
- * the overflow menu holds the per-host actions.
+ * the overflow menu holds the per-host actions, and a long-press on the card opens the same menu.
  */
 @Composable
 internal fun HostCard(
@@ -291,9 +293,6 @@ internal fun HostCard(
     onFiles: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    var showDisconnectDialog by remember { mutableStateOf(false) }
-    var showForgetHostKeysDialog by remember { mutableStateOf(false) }
     var showStatusDialog by remember { mutableStateOf(false) }
 
     val statusColor = statusColor(connectionState)
@@ -326,13 +325,31 @@ internal fun HostCard(
         )
     }
 
+    val haptic = LocalHapticFeedback.current
+    val cardShape = RoundedCornerShape(20.dp)
+    val optionsLabel = stringResource(R.string.button_host_options)
+
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = cardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .testTag(HostListTestTags.itemRow(host.id)),
+            .testTag(HostListTestTags.itemRow(host.id))
+            .tapOrLongPress(
+                shape = cardShape,
+                onClick = onClick,
+                // Long-press opens the same menu as the three dots (Edit first). Not while a host is
+                // being picked for a shortcut: that screen has no menu.
+                onLongClick = if (makingShortcut) {
+                    null
+                } else {
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showMenu = true
+                    }
+                },
+                longClickLabel = optionsLabel,
+            ),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
@@ -391,60 +408,25 @@ internal fun HostCard(
                             contentDescription = stringResource(R.string.button_host_options),
                         )
                     }
-                    DropdownMenu(
+                    HostActionsMenu(
+                        host = host,
+                        connectionState = connectionState,
                         expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                    ) {
-                        HostMenuItems(
-                            host = host,
-                            connectionState = connectionState,
-                            onDismiss = { showMenu = false },
+                        onDismiss = { showMenu = false },
+                        actions = HostMenuActions(
                             onEdit = onEdit,
                             onPortForwards = onPortForwards,
                             onDuplicate = onDuplicate,
-                            onForgetHostKeys = { showForgetHostKeysDialog = true },
-                            onDisconnect = { showDisconnectDialog = true },
-                            onDelete = { showDeleteDialog = true },
+                            onForgetHostKeys = onForgetHostKeys,
+                            onDisconnect = onDisconnect,
+                            onDelete = onDelete,
                             onMoveToGroup = onMoveToGroup,
                             onFiles = onFiles,
-                        )
-                    }
+                        ),
+                    )
                 }
             }
         }
-    }
-
-    if (showDeleteDialog) {
-        HostDeleteDialog(
-            host = host,
-            onDismiss = { showDeleteDialog = false },
-            onConfirm = {
-                showDeleteDialog = false
-                onDelete()
-            },
-        )
-    }
-
-    if (showDisconnectDialog) {
-        HostDisconnectDialog(
-            host = host,
-            onDismiss = { showDisconnectDialog = false },
-            onConfirm = {
-                showDisconnectDialog = false
-                onDisconnect()
-            },
-        )
-    }
-
-    if (showForgetHostKeysDialog) {
-        ForgetHostKeysDialog(
-            host = host,
-            onDismiss = { showForgetHostKeysDialog = false },
-            onConfirm = {
-                showForgetHostKeysDialog = false
-                onForgetHostKeys()
-            },
-        )
     }
 }
 
@@ -496,6 +478,88 @@ private fun HostTile(
                     .semantics { contentDescription = statusDescription },
             )
         }
+    }
+}
+
+/** What the host menu can do. The host cards and the saved rows of "Last sessions" share it. */
+internal class HostMenuActions(
+    val onEdit: () -> Unit,
+    val onPortForwards: () -> Unit,
+    val onDuplicate: () -> Unit,
+    val onForgetHostKeys: () -> Unit,
+    val onDisconnect: () -> Unit,
+    val onDelete: () -> Unit,
+    val onMoveToGroup: (() -> Unit)? = null,
+    val onFiles: (() -> Unit)? = null,
+)
+
+/**
+ * The host menu and the confirmation dialogs behind its destructive items. Place it next to the
+ * anchor (the three-dots button) inside a `Box`; [expanded] is owned by the caller so a long-press
+ * on the row can open it as well.
+ */
+@Composable
+internal fun HostActionsMenu(
+    host: Host,
+    connectionState: ConnectionState,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    actions: HostMenuActions,
+) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showDisconnectDialog by remember { mutableStateOf(false) }
+    var showForgetHostKeysDialog by remember { mutableStateOf(false) }
+
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+    ) {
+        HostMenuItems(
+            host = host,
+            connectionState = connectionState,
+            onDismiss = onDismiss,
+            onEdit = actions.onEdit,
+            onPortForwards = actions.onPortForwards,
+            onDuplicate = actions.onDuplicate,
+            onForgetHostKeys = { showForgetHostKeysDialog = true },
+            onDisconnect = { showDisconnectDialog = true },
+            onDelete = { showDeleteDialog = true },
+            onMoveToGroup = actions.onMoveToGroup,
+            onFiles = actions.onFiles,
+        )
+    }
+
+    if (showDeleteDialog) {
+        HostDeleteDialog(
+            host = host,
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = {
+                showDeleteDialog = false
+                actions.onDelete()
+            },
+        )
+    }
+
+    if (showDisconnectDialog) {
+        HostDisconnectDialog(
+            host = host,
+            onDismiss = { showDisconnectDialog = false },
+            onConfirm = {
+                showDisconnectDialog = false
+                actions.onDisconnect()
+            },
+        )
+    }
+
+    if (showForgetHostKeysDialog) {
+        ForgetHostKeysDialog(
+            host = host,
+            onDismiss = { showForgetHostKeysDialog = false },
+            onConfirm = {
+                showForgetHostKeysDialog = false
+                actions.onForgetHostKeys()
+            },
+        )
     }
 }
 

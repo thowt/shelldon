@@ -142,6 +142,7 @@ fun ShelldonHostListContent(
     onSaveActiveSession: (Host, SaveFolder, onResult: (Rejection?) -> Unit) -> Unit = { _, _, onResult -> onResult(null) },
     onOpenLastSession: (LastSession) -> Unit = {},
     onSaveLastSession: (LastSession.Unsaved, SaveFolder, onResult: (Rejection?) -> Unit) -> Unit = { _, _, onResult -> onResult(null) },
+    onForgetLastSession: (LastSession.Unsaved) -> Unit = {},
     groupSnapshot: GroupSnapshot = GroupSnapshot(emptyList(), emptyList(), emptyList(), emptyList()),
     groupActions: HostGroupActions = HostGroupActions(),
 ) {
@@ -422,14 +423,33 @@ fun ShelldonHostListContent(
                         )
                     }
                     items(items = shownLastSessions, key = { "last_${it.key}" }) { session ->
+                        val savedHost = (session as? LastSession.Saved)?.host
                         LastSessionRow(
                             session = session,
+                            connectionState = savedHost?.let { uiState.connectionStates[it.id] } ?: ConnectionState.UNKNOWN,
                             onClick = { onOpenLastSession(session) },
                             onSave = {
                                 (session as? LastSession.Unsaved)?.let {
                                     saveError = null
                                     savingLast = it
                                 }
+                            },
+                            onForget = { (session as? LastSession.Unsaved)?.let(onForgetLastSession) },
+                            hostActions = savedHost?.let { host ->
+                                HostMenuActions(
+                                    onEdit = { onNavigateToEditHost(host) },
+                                    onPortForwards = { onNavigateToPortForwards(host) },
+                                    onDuplicate = { onDuplicateHost(host) },
+                                    onForgetHostKeys = { onForgetHostKeys(host) },
+                                    onDisconnect = { onDisconnectHost(host) },
+                                    onDelete = { onDeleteHost(host) },
+                                    onMoveToGroup = if (hasGroups) {
+                                        { movingHost = host }
+                                    } else {
+                                        null
+                                    },
+                                    onFiles = { onNavigateToFiles(host) },
+                                )
                             },
                         )
                     }
