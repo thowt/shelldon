@@ -58,6 +58,15 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
   and `./gradlew lint` when you touched code. Say plainly which of these you could not run.
 - Be honest about what is verified. "Compiles", "unit tests pass" and "tested on the phone" are
   different claims.
+- Keep direct dependencies current (owner's rule, 2026-12-09; sshlib sat on 0.6.9 while 0.6.11 was out
+  because nothing reported it). The weekly `Dependency freshness` workflow lists every library in
+  `gradle/libs.versions.toml` that has a newer stable release and fails when one on its watch list is
+  behind: sshlib, termlib, telnetlib, zmodemlib, Bouncy Castle, Conscrypt, YubiKit (protocol, crypto and
+  terminal code). At the start of a session, look at its latest run and bump what it lists, watch list
+  first. One branch and one pull request per bump: change the version, run `Dependency metadata` on the
+  branch, read the diff of `gradle/verification-metadata.xml` and commit it. Read the release notes before
+  bumping and say in the pull request what changed. A new major version, or a change that touches the
+  behaviour of `transport/` or crypto code, needs tests and the owner's decision.
 - Upstream sync: remote `upstream` is `connectbot/connectbot`. Merge, do not rebase. Keep our code
   in separate packages or modules where possible. Ask before merging upstream into `main`.
 - Android lint fails on every finding that is not in `app/lint-baseline.xml`, warnings included. The
