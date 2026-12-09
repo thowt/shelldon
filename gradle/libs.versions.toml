@@ -28,7 +28,7 @@ activityCompose = "1.13.0"
 
 zmodemlib = "0.1.1"
 telnetlib = "0.1.1"
-sshlib = "0.6.9"
+sshlib = "0.6.11"
 bouncycastle = "1.86"
 termlib = "0.3.15"
 
