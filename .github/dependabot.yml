@@ -3,8 +3,10 @@
 #
 # Gradle dependencies are deliberately NOT listed. They are pinned by checksum in
 # gradle/verification-metadata.xml, so a bump needs the Dependency metadata workflow as well as the
-# version change; they are updated by hand in a monthly batch instead. The vulnerability scan for them
-# is the OSV-Scanner job in .github/workflows/security.yml.
+# version change; they are updated by hand instead. What is behind is listed every week by the
+# Dependency freshness workflow (.github/workflows/dependency-freshness.yml), and the rule for
+# keeping them current is in CLAUDE.md. The vulnerability scan for them is the OSV-Scanner job in
+# .github/workflows/security.yml.
 version: 2
 updates:
   - package-ecosystem: github-actions
