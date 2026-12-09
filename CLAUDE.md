@@ -28,9 +28,12 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
 
 - Never commit secrets: signing keystores, passwords, tokens, private keys, `local.properties`.
   `.gitignore` blocks the common patterns; do not rely on it alone, check `git diff --staged`.
-- Release signing keys live on the VM or in CI secrets only. CI uses a read-only token. The only
-  secrets are the three for the internal signing key (`SHELLDON_KEYSTORE_*`, see `docs/SIGNING.md`);
-  never print them, never pass them to third-party actions.
+- Release signing keys live on the VM or in CI secrets only. CI uses a read-only token, except the
+  `sign` job of the manual Release workflow (`contents: write`, behind the approval of the `release`
+  environment, see `docs/RELEASING.md`). The only secrets are the three for the internal signing key
+  (`SHELLDON_KEYSTORE_*`, see `docs/SIGNING.md`) and the three for the production key, which are secrets
+  of the `release` environment (`SHELLDON_RELEASE_*`); never print them, never pass them to actions.
+  No Nostr key (Zapstore) in the repo or in CI.
 - No accept-all host-key mode. A changed host key blocks the connection, legacy hosts included.
 - No telemetry, analytics or crash reporting. `allowBackup` stays false.
 - Do not weaken default crypto. Weak algorithms are per-host or per-group, visible, never global.
@@ -55,10 +58,14 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
   in separate packages or modules where possible. Ask before merging upstream into `main`.
 - Do not run or "fix" things in `.github/upstream/`. It is parked reference material from ConnectBot.
 - CI builds one variant per run. Pull requests: debug APK plus unit tests only. Push to `main`:
-  optimised release APK only. Manual run (any branch): release by default, or debug.
+  optimised internal APK only (`shelldon-internal-<commit>`), never for a store. Manual run (any
+  branch): internal by default, or debug. Public releases come only from the manual Release workflow,
+  as a draft GitHub Release that the owner publishes (`docs/RELEASING.md`).
   CI debug APKs are signed with a throw-away key, so they cannot be installed over each other.
-  The CI release APK (`io.github.thowt.shelldon`, optimised) is signed with the internal key once
-  the secrets exist, and then updates in place. Debug builds on this VM use a stable
+  The CI internal APK (`io.github.thowt.shelldon.internal`, "Shelldon SSH (internal)", orange icon,
+  optimised) is signed with the internal key once the secrets exist, and then updates in place. It is a
+  separate app from the release app (`io.github.thowt.shelldon`), so both live on the phone. The
+  `release` build type is never signed by Gradle. Debug builds on this VM use a stable
   `~/.android/debug.keystore`.
 
 ## Build and test
@@ -94,10 +101,10 @@ shell, original artwork only. Do not use ConnectBot's name, logo or artwork in t
 listing, and do not draw any existing mascot. Keep attribution to ConnectBot in NOTICE and the
 About screen.
 
-## Current milestone: round 2 (vault, backup, container tests)
+## Current phase: fine-tuning
 
-Delivery is three big rounds, then fine-tuning (`docs/PLAN.md`, "Delivery in three rounds"). Round 1
-(keychain, groups, tags, identities) is merged and CI-green. Round 2 is branch `m7-vault-export`: vault,
-encrypted backup and `ssh_config` import, OpenSSH container tests, Mosh hash pinning; its design and
-risks are in "Round 2" there. Round 3 is SFTP browser, snippets, tunnels tab, WebDAV sync. Keep new code
-in `org.connectbot.shelldon.*` and touch upstream files minimally.
+Delivery was planned as three rounds (`docs/PLAN.md`, "Delivery in three rounds"). Everything except sync is
+in; what is left is fine-tuning, sync and the open items listed in `docs/PLAN.md`. Work on one branch per feature or fix, branched from `main`, and open
+one pull request per branch into `main`. Keep branches small and independent so the owner can merge them in
+any order, and do not stack pull requests on each other. Keep new code in `org.connectbot.shelldon.*` and
+touch upstream files minimally.

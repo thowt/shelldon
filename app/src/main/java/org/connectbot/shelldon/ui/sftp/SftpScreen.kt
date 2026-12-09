@@ -67,8 +67,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.connectbot.R
+import org.connectbot.shelldon.sftp.SftpEditText
 import org.connectbot.shelldon.sftp.SftpItem
 import org.connectbot.shelldon.sftp.SftpKind
+import org.connectbot.shelldon.sftp.SftpMode
 import org.connectbot.shelldon.sftp.SftpPaths
 import org.connectbot.shelldon.ui.shell.shelldonBarHeight
 import org.connectbot.ui.LocalTerminalManager
@@ -94,6 +96,7 @@ fun SftpScreen(
     var newFolder by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<SftpItem?>(null) }
     var deleting by remember { mutableStateOf<SftpItem?>(null) }
+    var permissions by remember { mutableStateOf<SftpItem?>(null) }
     var leaving by remember { mutableStateOf(false) }
     // Kept across a rotation or a process restart while the file picker is open.
     var downloadPath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -124,7 +127,11 @@ fun SftpScreen(
         if (uris.isNotEmpty()) viewModel.upload(uris)
     }
 
-    val busy = state.transfers.any { it.status == TransferStatus.RUNNING || it.status == TransferStatus.QUEUED }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.downloadFolder(uri) else viewModel.cancelFolder()
+    }
+
+    val busy = state.transfers.any { it.status == TransferStatus.RUNNING || it.status == TransferStatus.QUEUED } || state.folder?.active == true
     val requestLeave = {
         if (busy) leaving = true else onNavigateBack()
     }
@@ -208,13 +215,15 @@ fun SftpScreen(
             }
         },
         bottomBar = {
-            if (state.transfers.isNotEmpty()) {
+            val folderCard = state.folder?.takeIf { it.phase != FolderPhase.CONFIRM }
+            if (state.transfers.isNotEmpty() || folderCard != null) {
                 Column(
                     modifier = Modifier
                         .navigationBarsPadding()
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    folderCard?.let { FolderCard(job = it, onCancel = viewModel::cancelFolder, onDismiss = viewModel::dismissFolder) }
                     state.transfers.forEach { transfer ->
                         TransferCard(
                             transfer = transfer,
@@ -222,11 +231,13 @@ fun SftpScreen(
                             onDismiss = { viewModel.dismissTransfer(transfer.id) },
                         )
                     }
-                    Text(
-                        text = stringResource(R.string.shelldon_sftp_transfer_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (state.transfers.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.shelldon_sftp_transfer_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         },
@@ -278,6 +289,9 @@ fun SftpScreen(
                             onDownload = { startDownload(item) },
                             onRename = { renaming = item },
                             onDelete = { deleting = item },
+                            onEdit = if (item.kind == SftpKind.FILE && (item.size ?: 0L) <= SftpEditText.MAX_BYTES) ({ viewModel.edit(item) }) else null,
+                            onDownloadFolder = if (state.folder?.active == true) null else ({ viewModel.scanFolder(item) }),
+                            onPermissions = { permissions = item },
                         )
                     }
                 }
@@ -313,6 +327,21 @@ fun SftpScreen(
         )
     }
 
+    permissions?.let { item ->
+        val current = SftpMode.of(item.permissions)
+        if (current != null) {
+            PermissionsDialog(
+                item = item,
+                initial = current,
+                onApply = { mode, recursive ->
+                    permissions = null
+                    viewModel.changePermissions(item, mode, recursive)
+                },
+                onDismiss = { permissions = null },
+            )
+        }
+    }
+
     deleting?.let { item ->
         val body = when (item.kind) {
             SftpKind.FOLDER -> R.string.shelldon_sftp_delete_folder_body
@@ -338,6 +367,22 @@ fun SftpScreen(
                 TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.shelldon_cancel)) }
             },
         )
+    }
+
+    state.editor?.let { editor ->
+        SftpEditorDialog(
+            editor = editor,
+            onTextChange = viewModel::editText,
+            onSave = { viewModel.saveEdit() },
+            onClose = viewModel::closeEditor,
+            onOverwrite = { viewModel.saveEdit(overwrite = true) },
+            onSaveCopy = viewModel::saveEditCopy,
+            onKeepEditing = viewModel::keepEditing,
+        )
+    }
+
+    state.folder?.takeIf { it.phase == FolderPhase.CONFIRM }?.let { job ->
+        FolderConfirmDialog(job = job, onChoose = { pickFolder.launch(null) }, onDismiss = viewModel::cancelFolder)
     }
 
     state.conflict?.let { conflict ->

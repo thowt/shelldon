@@ -2,10 +2,21 @@
 
 Android only installs an APK over an existing app when both are signed with the same key. CI
 debug APKs get a new throw-away key every run, so they cannot update each other. The optimised
-**release APK** built by CI can use one fixed key instead, kept as GitHub secrets. Then every build
+**internal APK** built by CI can use one fixed key instead, kept as GitHub secrets. Then every build
 installs over the previous one.
 
-This key is for the owner's own builds ("internal"). It is not the future public release key.
+This key is for the owner's own builds ("internal"). It is not the public release key: releases are
+signed with a separate production key by the manual Release workflow, see `docs/RELEASING.md`. The
+build files enforce that: the internal key signs only the `internal` build type, and the `release`
+build type is never signed by Gradle.
+
+The internal build is a separate app on the phone: application id `io.github.thowt.shelldon.internal`,
+name "Shelldon SSH (internal)", orange-red turtle. It installs next to the real app, with its own data.
+
+## Production key (public releases)
+
+Created and stored as described in `docs/RELEASING.md`. Certificate SHA-256: not created yet. Put it here
+after the first release, next to the repository variable `SHELLDON_RELEASE_CERT_SHA256`.
 
 ## One-time setup (on the owner's VM)
 
@@ -37,16 +48,16 @@ This key is for the owner's own builds ("internal"). It is not the future public
 
 ## How to check it works
 
-Release APKs are built on every push to `main`, and on demand: Actions -> Build -> Run workflow,
-pick any branch and leave "Which APK to build" on `release`. Pull request runs build only the debug
-APK. Each release run prints the signing certificate fingerprint (SHA-256) in the job summary of
-the "Inspect the release APK" step. It must be the same on every run, and the summary must say
-`Stable signing key in use: true`.
+Internal APKs are built on every push to `main` (artifact `shelldon-internal-<commit>`), and on demand:
+Actions -> Build -> Run workflow, pick any branch and leave "Which APK to build" on `internal`. Pull
+request runs build only the debug APK. Each internal run prints the signing certificate fingerprint
+(SHA-256) in the job summary of the "Inspect the internal APK" step. It must be the same on every run,
+and the summary must say `Stable signing key in use: true`.
 
 ## Rules
 
 - Never commit the keystore or the password.
-- Only the "Prepare the internal signing key" and "Build optimised release APK" steps see the
-  secrets, and they run only for the release variant (push to `main` or manual run). Pull request
+- Only the "Prepare the internal signing key" and "Build optimised internal APK" steps see the
+  secrets, and they run only for the internal variant (push to `main` or manual run). Pull request
   runs, including ones from forks, never read the secrets.
 - Rotating the key means one fresh install on the phone.

@@ -956,7 +956,46 @@ Each milestone is a branch and a pull request into `main`. The user merges after
 - **M12: onboarding and cleanup** (branch `m12-ssh-import`). Import from `~/.ssh` (config, known_hosts,
   keys), Files action on the host card, dependency clean-up (merged, PR #14). Next: CSV and other apps'
   exports, then export.
+- **SFTP resumable transfers** (fine-tuning, branch `sftp-resume`). A download or upload that stopped (link
+  dropped, cancelled) continues instead of starting over. Looked at: WinSCP and FileZilla (resume when the
+  target is smaller), rsync (`--partial`, hidden temp name), browsers (`.crdownload`). Android adds one
+  constraint: the destination of a download is a Storage Access Framework document, which cannot be
+  reopened and appended to reliably, and the person has to pick it again each time.
+  - **Download**: the bytes go to a file in the app's cache, named from host, path, size and time of the
+    remote file (so a changed file never matches an old part), and are copied to the chosen document only
+    when whole. Starting the same download again continues from the cache file. Parts older than seven days
+    are pruned when a file list opens; "clear cache" removes them too. At the end the remote size and time
+    are read again; a file that changed while it was copied is reported (`CHANGED`), not saved.
+  - **Upload** of a new file goes up as a hidden `.name.<mark>.shelldon-part` file next to the target (the
+    mark is a short hash of the local file's size and time) and is renamed when whole, so a stop never
+    leaves a half-written file under the real name, and an existing file is never replaced (SFTP `rename`
+    does not overwrite; it is checked before and after). Replacing a file, a source that cannot be read from
+    any point (a stream from another app), and a file of unknown or zero size are sent as before, without
+    resuming. A stopped upload leaves its hidden file on the server; "show hidden files" lists it.
+  - **What is checked before continuing**: the kept part is compared with the other side. Up to 4 MiB it is
+    compared whole, above that at 64 spread places of 4 KiB plus the last 32 KiB, a few reads at a time.
+    Any difference means start again from the beginning. This is a sample, not a hash of every byte (plain
+    SFTP has no hash call), so a change inside a big part that falls between the sampled places is not
+    seen. The identity in the file names (size and time) is what makes that unlikely; "Replace" is the
+    way to force a fresh copy of an upload.
+  - Not done: background transfers (they still stop when the screen is left or the session ends), a
+    queue that survives the app being closed, and resuming a folder download (folder download is a
+    separate branch).
 - **M13: Tools section** (noted 2026-11-20, not started). Ping and nslookup first, see "Tools section".
+- **SFTP permissions editor** (fine-tuning, branch `sftp-chmod`). Row menu "Permissions" on files and
+  folders (not on links, sockets or devices): a grid of read, write and execute boxes for owner, group
+  and others that stays in step with the octal number, setuid, setgid and sticky behind a heading, and
+  warnings for world-writable and set-id modes. Looked at: Solid Explorer, FileZilla and Termius, which
+  all offer the grid plus octal; FileZilla's "apply to files only / folders only" is not copied.
+  - Only the permission field goes over the wire (`setstat` with nothing else set), so owner, size and
+    times stay as they are. Checked against OpenSSH with `stat`.
+  - "Also change everything inside" is `chmod -R u=rwX`-like: files get the mode, folders get it with
+    execute added wherever they have read, so a `640` run cannot lock a folder. Contents are changed
+    before the folder itself. Links, sockets, devices and pipes are skipped, never followed (`chmod`
+    follows links on the server, so following one could change something outside the folder shown).
+    An item that cannot be changed is counted and reported; the rest still go ahead, as with `chmod -R`.
+  - Setuid, setgid and sticky are refused for a recursive change: the dialog switches recursion off and
+    says why.
 
 ## Open items
 
@@ -964,11 +1003,72 @@ Each milestone is a branch and a pull request into `main`. The user merges after
 - ShellDroid is worth a second look if its licence is permissive.
 - Fine-tuning candidates after round 3: background and resumable transfers, folder download, chmod editor,
   editing remote files in place. (The Files entry on the Hosts screen is done in M12.)
-- Per-forward LAN bind: `-L` and `-D` always bind loopback, the editor offers a bind address only for `-R`.
-  Needs a change in `transport/`, so it comes with container tests.
+- Per-forward LAN bind is built (branch `lan-bind`): `-L` and `-D` listen on loopback unless the stored
+  listen address says otherwise, and the editor needs a tick per forward before it accepts an address
+  that is not loopback. `tunnels/ForwardBind.kt` turns the stored address into the socket address (IP
+  literals only, no DNS, an invalid address means the forward does not start) and `SSH.enablePortForward`
+  passes it to sshlib. Container tests (`ForwardBindContainerTest`) check on real sockets against
+  OpenSSH that loopback refuses the network address and a wildcard bind answers there. Still open:
+  - A `-D` forward on the network is an open SOCKS proxy for anyone on that network. The editor says so
+    and asks for the tick. SOCKS5 user and password (sshlib has a `Socks5Authenticator`) would close it
+    and is the obvious follow-up.
+  - Android 17 asks for the local-network permission of apps that target API 37 or higher. The app
+    targets 36, where it is granted implicitly. Raising `targetSdk` needs the owner's decision (new
+    permission) and a check that a LAN-bound forward still accepts connections.
+  - Not tried on a phone: the container tests run on the desktop JVM, not on Android's network stack.
+- **Edit remote files in place** (fine-tuning, branch `sftp-edit`, 2026-11-27). Row menu "Edit" on a regular
+  file opens a built-in plain-text editor (full screen, monospace, Tab and `# / ~ | $` keys above the
+  keyboard, Save, a question before leaving with unsaved changes). Decision: **no hand-over to other apps**.
+  Opening a file in another app means a plaintext copy in cache or shared storage, a FileProvider, and an
+  editor of unknown behaviour; the built-in editor keeps the text in memory only. Only files that survive
+  the round trip unchanged are offered: at most 256 KiB, valid UTF-8, no zero bytes, and either LF or CRLF
+  line endings throughout (a byte order mark and the line ending style are kept). Anything else is refused
+  with the reason, never altered quietly. Links are not followed. **Saving** is built around the fact that
+  SFTP v3 cannot rename over an existing file and sshlib has no `posix-rename` call: (1) the file must still
+  be the one that was opened (size and modification time), else the user chooses Overwrite, Save as a copy
+  (`name (edited).ext`) or Keep editing; (2) the new text is written in full to a hidden `.name.<id>.shelldon-edit`
+  next to the file, created owner-only (0600) and never replacing a file, which is where a full disk shows up
+  while the original is untouched; (3) the original is checked again and opened for writing, then overwritten
+  in place (this keeps its inode, owner, mode and links) and, once begun, not cancelled by leaving the
+  screen; (4) the hidden copy is removed. If step 3 fails half way, the copy stays and its path is shown, so
+  no text is lost. Limits: SFTP has no locking, so a change between the second check and the overwrite is
+  unlikely but not impossible; modification times have one second resolution; the folder must be writable
+  (a writable file in a read-only folder is refused, because the safe save needs the hidden copy); the
+  overwrite itself is not atomic, a lost connection during its few writes can leave the file cut off, which is
+  why the copy exists; the keyboard app may still learn what is typed. Verified: text round trip (11 tests)
+  and the save logic against a fake server with deliberate failures (19 tests) run locally with a
+  pure-Kotlin harness and mutation-checked (skipping the second check, a world-readable copy and deleting the
+  recovery copy each make tests fail); the Compose tests and `SftpEditContainerTest` (inode, mode and owner
+  kept, CRLF and BOM bytes kept, changed file, read-only file and folder, refusals) run only in CI; not tried
+  on a phone.
 - Identity passwords in the vault (needs a database migration).
 - Name and trademark check before any public release.
 - Icon provenance: AI-generated artwork. Check the tool's terms and the copyright position before release.
+- **SFTP folder download** (fine-tuning, branch `sftp-folder-download`, 2026-11-27). Row menu "Download
+  folder" on a folder: the app first looks through it (parallel listings, at most 20 000 entries, depth cap
+  as for delete), then asks, with counts, total size and what is left out, before anything is copied. The
+  user picks a folder with the system folder picker (no storage permission) and the files are mirrored into
+  a subfolder named like the remote one. Decisions: **nothing is ever overwritten or deleted** on the phone
+  (a file that is there with the same size counts as done, like `rsync --size-only`, so running it again
+  after a stop carries on; a file there with another size is kept and reported); **links are never followed
+  and not copied** (a link to `/` or a loop would pull in the whole server), special files and unreadable
+  folders are counted and shown, never silently dropped; remote names that cannot be local names or clash
+  on a case-insensitive phone filesystem get a ` (1)` suffix instead of being merged; each file goes to the
+  app's cache first and into the chosen folder only when whole, so a stop leaves no half-written file among
+  the finished ones, one file failing does not stop the rest, a lost connection does. A file whose size
+  differs from the scan once it has been fetched (a log that kept growing, a replaced file) is reported and
+  not kept, rather than saved cut off; a folder that cannot be read is left out entirely, with no empty
+  stand-in on the phone (both found by the OpenSSH container tests in CI). Folder jobs wait for a
+  running single transfer (one at a time, as before), and leaving the screen stops them. Known limits: the
+  same-size check is not a content check (a changed file of equal size is not refreshed); the scan cap means a
+  folder with more than 20 000 entries needs to be downloaded in parts, and the screen says so; no per-file
+  resume inside a folder job (files already complete are skipped, a partly fetched one starts again); the
+  listing of the phone's folder is read once per folder, so another app changing it during a run is not
+  noticed. Verified: the scan and mirror logic against a fake server and a plain-file tree
+  (`SftpFolderDownloadTest`, run locally with a pure-Kotlin harness and mutation-checked); Compose tests and
+  the OpenSSH container test (`SftpFolderContainerTest`: links, a pipe, a locked folder and file, odd names, a
+  3 MB file hashed on both sides) are only run by CI; `SafTree` (the Android Storage Access Framework side)
+  has no automated test and has not been tried on a phone.
 - Decide where new code lives: new Gradle modules (for example `:vault`, `:sync`, pure Kotlin where
   possible) keep upstream merges cheap and the code unit-testable.
 

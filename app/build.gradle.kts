@@ -33,13 +33,28 @@ appVersioning {
     // The version code above still follows the upstream anchor tag so it only ever grows.
     // The lambda must not capture anything from this script (Gradle cannot serialize that), so the
     // property is read through the `providers` argument.
+    // The manual Release workflow passes -Pshelldon.releaseBuild=true, so the APK that goes to a
+    // store reads exactly "0.1.0" and never "0.1.0+253" (see docs/RELEASING.md).
     overrideVersionName { gitTag, providers, _ ->
         val shelldonVersion = providers.gradleProperty("shelldon.version").getOrElse("0.1.0")
-        if (gitTag.commitsSinceLatestTag != 0) {
+        val releaseBuild = providers.gradleProperty("shelldon.releaseBuild").getOrElse("false") == "true"
+        if (gitTag.commitsSinceLatestTag != 0 && !releaseBuild) {
             "$shelldonVersion+${gitTag.commitsSinceLatestTag}"
         } else {
             shelldonVersion
         }
+    }
+}
+
+// The lambda above reads shelldon.version and shelldon.releaseBuild while the version task runs, so
+// Gradle does not know that they change its output. Without this, a build with the release flag can be
+// handed a "0.1.0-rc.1+3469" version name from the build cache or the up-to-date check, left over from an
+// earlier build of the same commit (this is what stopped the first dry run of the Release workflow).
+// Declaring both as inputs makes them part of the cache key.
+tasks.configureEach {
+    if (name.startsWith("generateAppVersionInfoFor")) {
+        inputs.property("shelldon.version", providers.gradleProperty("shelldon.version").orElse("0.1.0"))
+        inputs.property("shelldon.releaseBuild", providers.gradleProperty("shelldon.releaseBuild").orElse("false"))
     }
 }
 
@@ -141,8 +156,10 @@ android {
     }
 
     signingConfigs {
+        // The internal key (docs/SIGNING.md). It signs the internal build type only; the release build
+        // type is never signed here, the Release workflow signs it with the production key (docs/RELEASING.md).
         if (project.hasProperty("keystorePassword")) {
-            create("release") {
+            create("internal") {
                 storeFile = file(property("keystoreFile") as String)
                 storePassword = property("keystorePassword") as String
                 keyAlias = property("keystoreAlias") as String
@@ -159,12 +176,24 @@ android {
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg")
             testProguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg", "proguard-tests.cfg")
+            // No signing config on purpose: Gradle builds this type unsigned, and only the manual Release
+            // workflow signs it, with the production key. No other key can sign a store build.
+        }
+
+        // The internal build: optimised and signed like the app we ship, but a separate app on the phone
+        // (own application id, own name, orange-red icon in src/internal), so it installs next to the
+        // release app and can never replace it. Every push to main builds it; stores never get it.
+        create("internal") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".internal"
+            // The libraries and the Mosh feature module only have debug and release.
+            matchingFallbacks += listOf("release")
 
             if (project.hasProperty("keystorePassword")) {
-                signingConfig = signingConfigs.getByName("release")
+                signingConfig = signingConfigs.getByName("internal")
             } else if (project.hasProperty("shelldonSignWithDebugKey")) {
-                // CI fallback while no internal signing key is configured: a release-style build
-                // that can be installed, signed with the throw-away debug key.
+                // CI fallback while no internal signing key is configured: an installable build
+                // signed with the throw-away debug key.
                 signingConfig = signingConfigs.getByName("debug")
             }
         }
