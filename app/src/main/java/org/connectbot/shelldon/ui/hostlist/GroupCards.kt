@@ -51,6 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -69,7 +71,7 @@ import org.connectbot.shelldon.ui.messageRes
 import org.connectbot.ui.screens.hostlist.parseColor
 import java.util.UUID
 
-/** A folder in the Hosts list. Tap to open; the menu edits or deletes it. */
+/** A folder in the Hosts list. Tap to open; the menu (three dots or long-press) edits or deletes it. */
 @Composable
 internal fun GroupCard(
     entry: GroupEntry,
@@ -91,13 +93,24 @@ internal fun GroupCard(
         }
     }
 
+    val haptic = LocalHapticFeedback.current
+    val cardShape = RoundedCornerShape(20.dp)
+
     Surface(
-        onClick = onOpen,
-        shape = RoundedCornerShape(20.dp),
+        shape = cardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .testTag("group_${entry.group.id}"),
+            .testTag("group_${entry.group.id}")
+            .tapOrLongPress(
+                shape = cardShape,
+                onClick = onOpen,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    showMenu = true
+                },
+                longClickLabel = stringResource(R.string.shelldon_group_options),
+            ),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),

@@ -12,12 +12,14 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -513,6 +515,56 @@ class ShelldonHostListContentTest {
         composeTestRule.onNodeWithTag("host_files_${web.id}").assertIsEnabled().performClick()
 
         assertEquals(web.id, filesFor?.id)
+    }
+
+    @Test
+    fun hostCard_longPressOpensTheThreeDotsMenuAndDoesNotConnect() {
+        val host = testHost(id = UUID(0, 40), nickname = "prod")
+        val edits = mutableListOf<Host?>()
+        var connected = false
+        setContent(
+            uiState = HostListUiState(hosts = listOf(host)),
+            onNavigateToConsole = { connected = true },
+            onNavigateToEditHost = { edits += it },
+        )
+        val editLabel = composeTestRule.activity.getString(R.string.list_host_edit)
+
+        composeTestRule.onNodeWithTag(HostListTestTags.itemRow(host.id)).performTouchInput { longClick() }
+
+        composeTestRule.onNodeWithText(editLabel).assertIsDisplayed()
+        assertTrue(!connected)
+        composeTestRule.onNodeWithText(editLabel).performClick()
+        assertEquals(listOf<Host?>(host), edits)
+    }
+
+    @Test
+    fun hostCard_inShortcutMode_longPressOpensNoMenu() {
+        val host = testHost(id = UUID(0, 41), nickname = "prod")
+        setContent(uiState = HostListUiState(hosts = listOf(host)), makingShortcut = true)
+
+        composeTestRule.onNodeWithTag(HostListTestTags.itemRow(host.id)).performTouchInput { longClick() }
+
+        composeTestRule
+            .onNodeWithText(composeTestRule.activity.getString(R.string.list_host_edit))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun folderCard_longPressOpensTheMenuAndDoesNotOpenTheFolder() {
+        val work = HostGroup(id = UUID(6, 1), name = "Work")
+        setContent(
+            uiState = HostListUiState(hosts = listOf(testHost(id = UUID(0, 42), nickname = "web"))),
+            groupSnapshot = GroupSnapshot(listOf(work), emptyList(), emptyList(), emptyList()),
+        )
+        val editLabel = composeTestRule.activity.getString(R.string.shelldon_group_edit)
+
+        composeTestRule.onNodeWithTag("group_${work.id}").performTouchInput { longClick() }
+
+        composeTestRule.onNodeWithText(editLabel).assertIsDisplayed()
+        // The folder is still listed, so it was not opened.
+        composeTestRule.onNodeWithTag("group_${work.id}").assertIsDisplayed()
+        composeTestRule.onNodeWithText(editLabel).performClick()
+        composeTestRule.onNodeWithTag("group_name").assertIsDisplayed()
     }
 
     private fun setContent(

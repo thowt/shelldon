@@ -53,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -270,7 +272,7 @@ internal fun SessionCard(
 
 /**
  * A saved host. Tapping the card connects; the status dot explains why a session is not connected;
- * the overflow menu holds the per-host actions.
+ * the overflow menu holds the per-host actions, and a long-press on the card opens the same menu.
  */
 @Composable
 internal fun HostCard(
@@ -326,13 +328,31 @@ internal fun HostCard(
         )
     }
 
+    val haptic = LocalHapticFeedback.current
+    val cardShape = RoundedCornerShape(20.dp)
+    val optionsLabel = stringResource(R.string.button_host_options)
+
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = cardShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .testTag(HostListTestTags.itemRow(host.id)),
+            .testTag(HostListTestTags.itemRow(host.id))
+            .tapOrLongPress(
+                shape = cardShape,
+                onClick = onClick,
+                // Long-press opens the same menu as the three dots (Edit first). Not while a host is
+                // being picked for a shortcut: that screen has no menu.
+                onLongClick = if (makingShortcut) {
+                    null
+                } else {
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showMenu = true
+                    }
+                },
+                longClickLabel = optionsLabel,
+            ),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
