@@ -153,6 +153,11 @@ jobs:
           case "$code" in
             0) echo "No known vulnerabilities in the build tooling." ;;
             1)
+              # The same text also goes to the log, so it can be read and searched there; the run
+              # summary is not reachable from the command line.
+              echo "::group::Build tooling: known vulnerabilities (same text as in the run summary)"
+              cat "$RUNNER_TEMP/tooling.md"
+              echo "::endgroup::"
               {
                 echo "### Build tooling: known vulnerabilities (report only)"
                 echo
