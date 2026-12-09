@@ -89,7 +89,7 @@ and runtime behaviour are unverified.
 | Licence | Apache-2.0 | GPLv3 | AGPL-3.0 | GPLv3 |
 | Size (src files, incl. tests) | 464 / ~97k lines | 276 / ~42k | 1128 / ~300k | 143 / ~31k |
 | Stack | Kotlin, Compose, Room, Hilt | Kotlin, Compose, Room, Hilt | Kotlin, Compose, Room | Kotlin, Compose, Room |
-| SSH engine | own Kotlin lib (sshlib/cbssh 0.6.9, Apache-2.0) | sshj 0.41.2 + BouncyCastle | own/vendored modules | jsch 2.28.8 |
+| SSH engine | own Kotlin lib (sshlib/cbssh 0.6.11, Apache-2.0) | sshj 0.41.2 + BouncyCastle | own/vendored modules | jsch 2.28.8 |
 | Terminal | own lib (termlib 0.3.15) | own `terminal-core` (vendored) | own `terminal-haven` | own |
 | IDs | UUID | auto-increment Long | String UUID | auto-increment Long |
 | Groups | none | flat, coloured | flat, with group-level identity | flat, coloured |
@@ -427,7 +427,8 @@ tests for this (`./gradlew -p build-logic test`) are not run by our CI.
   Conscrypt there, which fits the cause above). The probe test
   `chaCha20Poly1305WorksWithTheProviderOrderTheAppInstalls` stays `@Ignore`d because a JVM cannot pass it;
   it would matter again if a provider that offers ChaCha20 were ever added behind Conscrypt on Android, or
-  if sshlib changes how it picks the parameter style.
+  if sshlib changes how it picks the parameter style. The finding is from 0.6.9; the 0.6.10 and 0.6.11 release notes do not mention
+  the cipher code, but the probe was not run again on 0.6.11.
 - `ShelldonBackup.restore` nests a blocking `runInTransaction` inside `withTransaction`; the Robolectric
   test `ShelldonBackupTest` exercises it and passed in CI (2026-11-16).
 - BouncyCastle on minSdk 24 to 27 could clash with the platform's own `org.bouncycastle`; the target phone
