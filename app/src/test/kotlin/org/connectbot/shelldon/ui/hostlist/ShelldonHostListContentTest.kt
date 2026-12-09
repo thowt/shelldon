@@ -567,6 +567,99 @@ class ShelldonHostListContentTest {
         composeTestRule.onNodeWithTag("group_name").assertIsDisplayed()
     }
 
+    @Test
+    fun lastSessions_savedHostThreeDotsOpenTheHostMenu() {
+        val host = testHost(id = UUID(0, 50), nickname = "prod")
+        val session = LastSession.Saved(host.copy(lastConnect = System.currentTimeMillis() - 60_000))
+        val edits = mutableListOf<Host?>()
+        var opened = false
+        setContent(
+            uiState = HostListUiState(hosts = listOf(host)),
+            lastSessions = listOf(session),
+            onOpenLastSession = { opened = true },
+            onNavigateToEditHost = { edits += it },
+        )
+        val editLabel = composeTestRule.activity.getString(R.string.list_host_edit)
+
+        composeTestRule.onNodeWithTag("shelldon_last_menu_${session.key}").performClick()
+
+        composeTestRule.onNodeWithText(editLabel).assertIsDisplayed()
+        assertTrue(!opened)
+        composeTestRule.onNodeWithText(editLabel).performClick()
+        assertEquals(listOf<Host?>(session.host), edits)
+    }
+
+    @Test
+    fun lastSessions_savedHostLongPressOpensTheHostMenuAndDoesNotConnect() {
+        val host = testHost(id = UUID(0, 51), nickname = "prod")
+        val session = LastSession.Saved(host.copy(lastConnect = System.currentTimeMillis() - 60_000))
+        var opened = false
+        setContent(
+            uiState = HostListUiState(hosts = listOf(host)),
+            lastSessions = listOf(session),
+            onOpenLastSession = { opened = true },
+        )
+
+        composeTestRule.onNodeWithTag("shelldon_last_${session.key}").performTouchInput { longClick() }
+
+        composeTestRule
+            .onNodeWithText(composeTestRule.activity.getString(R.string.list_host_edit))
+            .assertIsDisplayed()
+        assertTrue(!opened)
+    }
+
+    @Test
+    fun lastSessions_savedHostCanBeDeletedFromItsMenuAfterConfirming() {
+        val host = testHost(id = UUID(0, 52), nickname = "prod")
+        val session = LastSession.Saved(host.copy(lastConnect = System.currentTimeMillis() - 60_000))
+        val deleted = mutableListOf<Host>()
+        setContent(
+            uiState = HostListUiState(hosts = listOf(host)),
+            lastSessions = listOf(session),
+            onDeleteHost = { deleted += it },
+        )
+
+        composeTestRule.onNodeWithTag("shelldon_last_menu_${session.key}").performClick()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.list_host_delete)).performClick()
+
+        // Destructive items still ask first, exactly like on the host card.
+        assertTrue(deleted.isEmpty())
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.delete_pos)).assertIsDisplayed()
+    }
+
+    @Test
+    fun lastSessions_unsavedMenuOffersSaveAndRemove() {
+        val unsaved = LastSession.Unsaved(QuickConnectTarget("root", "10.0.0.7", 22), System.currentTimeMillis() - 60_000)
+        val forgotten = mutableListOf<LastSession.Unsaved>()
+        var opened = false
+        setContent(
+            lastSessions = listOf(unsaved),
+            onOpenLastSession = { opened = true },
+            onForgetLastSession = { forgotten += it },
+        )
+
+        composeTestRule.onNodeWithTag("shelldon_last_menu_${unsaved.key}").performClick()
+        composeTestRule
+            .onNodeWithText(composeTestRule.activity.getString(R.string.shelldon_save_session_cd, unsaved.target.nickname))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithTag("shelldon_last_forget_${unsaved.key}").performClick()
+
+        assertEquals(listOf(unsaved), forgotten)
+        assertTrue(!opened)
+    }
+
+    @Test
+    fun lastSessions_unsavedLongPressOpensTheMenu() {
+        val unsaved = LastSession.Unsaved(QuickConnectTarget("root", "10.0.0.8", 22), System.currentTimeMillis() - 60_000)
+        var opened = false
+        setContent(lastSessions = listOf(unsaved), onOpenLastSession = { opened = true })
+
+        composeTestRule.onNodeWithTag("shelldon_last_${unsaved.key}").performTouchInput { longClick() }
+
+        composeTestRule.onNodeWithTag("shelldon_last_forget_${unsaved.key}").assertIsDisplayed()
+        assertTrue(!opened)
+    }
+
     private fun setContent(
         uiState: HostListUiState = HostListUiState(),
         makingShortcut: Boolean = false,
@@ -582,6 +675,8 @@ class ShelldonHostListContentTest {
         onSaveActiveSession: (Host, SaveFolder, (Rejection?) -> Unit) -> Unit = { _, _, done -> done(null) },
         onOpenLastSession: (LastSession) -> Unit = {},
         onSaveLastSession: (LastSession.Unsaved, SaveFolder, (Rejection?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        onForgetLastSession: (LastSession.Unsaved) -> Unit = {},
+        onDeleteHost: (Host) -> Unit = {},
         groupSnapshot: GroupSnapshot = GroupSnapshot(emptyList(), emptyList(), emptyList(), emptyList()),
     ) {
         composeTestRule.setContent {
@@ -596,7 +691,7 @@ class ShelldonHostListContentTest {
                     onNavigateToProfiles = {},
                     onNavigateToHelp = {},
                     onToggleSortOrder = {},
-                    onDeleteHost = {},
+                    onDeleteHost = onDeleteHost,
                     onDuplicateHost = {},
                     onForgetHostKeys = {},
                     onDisconnectHost = {},
@@ -610,6 +705,7 @@ class ShelldonHostListContentTest {
                     onSaveActiveSession = onSaveActiveSession,
                     onOpenLastSession = onOpenLastSession,
                     onSaveLastSession = onSaveLastSession,
+                    onForgetLastSession = onForgetLastSession,
                     groupSnapshot = groupSnapshot,
                 )
             }

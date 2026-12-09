@@ -248,6 +248,7 @@ fun ShelldonHostListScreen(
             }
         },
         onSaveLastSession = { session, folder, onResult -> save(folder, onResult) { recentsViewModel.saveRecent(session) } },
+        onForgetLastSession = { session -> recentsViewModel.forgetRecent(session.target) },
         groupSnapshot = groupSnapshot,
         groupActions = groupActions,
         modifier = modifier,

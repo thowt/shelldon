@@ -293,9 +293,6 @@ internal fun HostCard(
     onFiles: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    var showDisconnectDialog by remember { mutableStateOf(false) }
-    var showForgetHostKeysDialog by remember { mutableStateOf(false) }
     var showStatusDialog by remember { mutableStateOf(false) }
 
     val statusColor = statusColor(connectionState)
@@ -411,60 +408,25 @@ internal fun HostCard(
                             contentDescription = stringResource(R.string.button_host_options),
                         )
                     }
-                    DropdownMenu(
+                    HostActionsMenu(
+                        host = host,
+                        connectionState = connectionState,
                         expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                    ) {
-                        HostMenuItems(
-                            host = host,
-                            connectionState = connectionState,
-                            onDismiss = { showMenu = false },
+                        onDismiss = { showMenu = false },
+                        actions = HostMenuActions(
                             onEdit = onEdit,
                             onPortForwards = onPortForwards,
                             onDuplicate = onDuplicate,
-                            onForgetHostKeys = { showForgetHostKeysDialog = true },
-                            onDisconnect = { showDisconnectDialog = true },
-                            onDelete = { showDeleteDialog = true },
+                            onForgetHostKeys = onForgetHostKeys,
+                            onDisconnect = onDisconnect,
+                            onDelete = onDelete,
                             onMoveToGroup = onMoveToGroup,
                             onFiles = onFiles,
-                        )
-                    }
+                        ),
+                    )
                 }
             }
         }
-    }
-
-    if (showDeleteDialog) {
-        HostDeleteDialog(
-            host = host,
-            onDismiss = { showDeleteDialog = false },
-            onConfirm = {
-                showDeleteDialog = false
-                onDelete()
-            },
-        )
-    }
-
-    if (showDisconnectDialog) {
-        HostDisconnectDialog(
-            host = host,
-            onDismiss = { showDisconnectDialog = false },
-            onConfirm = {
-                showDisconnectDialog = false
-                onDisconnect()
-            },
-        )
-    }
-
-    if (showForgetHostKeysDialog) {
-        ForgetHostKeysDialog(
-            host = host,
-            onDismiss = { showForgetHostKeysDialog = false },
-            onConfirm = {
-                showForgetHostKeysDialog = false
-                onForgetHostKeys()
-            },
-        )
     }
 }
 
@@ -516,6 +478,88 @@ private fun HostTile(
                     .semantics { contentDescription = statusDescription },
             )
         }
+    }
+}
+
+/** What the host menu can do. The host cards and the saved rows of "Last sessions" share it. */
+internal class HostMenuActions(
+    val onEdit: () -> Unit,
+    val onPortForwards: () -> Unit,
+    val onDuplicate: () -> Unit,
+    val onForgetHostKeys: () -> Unit,
+    val onDisconnect: () -> Unit,
+    val onDelete: () -> Unit,
+    val onMoveToGroup: (() -> Unit)? = null,
+    val onFiles: (() -> Unit)? = null,
+)
+
+/**
+ * The host menu and the confirmation dialogs behind its destructive items. Place it next to the
+ * anchor (the three-dots button) inside a `Box`; [expanded] is owned by the caller so a long-press
+ * on the row can open it as well.
+ */
+@Composable
+internal fun HostActionsMenu(
+    host: Host,
+    connectionState: ConnectionState,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    actions: HostMenuActions,
+) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showDisconnectDialog by remember { mutableStateOf(false) }
+    var showForgetHostKeysDialog by remember { mutableStateOf(false) }
+
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+    ) {
+        HostMenuItems(
+            host = host,
+            connectionState = connectionState,
+            onDismiss = onDismiss,
+            onEdit = actions.onEdit,
+            onPortForwards = actions.onPortForwards,
+            onDuplicate = actions.onDuplicate,
+            onForgetHostKeys = { showForgetHostKeysDialog = true },
+            onDisconnect = { showDisconnectDialog = true },
+            onDelete = { showDeleteDialog = true },
+            onMoveToGroup = actions.onMoveToGroup,
+            onFiles = actions.onFiles,
+        )
+    }
+
+    if (showDeleteDialog) {
+        HostDeleteDialog(
+            host = host,
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = {
+                showDeleteDialog = false
+                actions.onDelete()
+            },
+        )
+    }
+
+    if (showDisconnectDialog) {
+        HostDisconnectDialog(
+            host = host,
+            onDismiss = { showDisconnectDialog = false },
+            onConfirm = {
+                showDisconnectDialog = false
+                actions.onDisconnect()
+            },
+        )
+    }
+
+    if (showForgetHostKeysDialog) {
+        ForgetHostKeysDialog(
+            host = host,
+            onDismiss = { showForgetHostKeysDialog = false },
+            onConfirm = {
+                showForgetHostKeysDialog = false
+                actions.onForgetHostKeys()
+            },
+        )
     }
 }
 

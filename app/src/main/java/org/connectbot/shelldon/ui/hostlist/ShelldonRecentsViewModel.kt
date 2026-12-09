@@ -29,6 +29,9 @@ class ShelldonRecentsViewModel @Inject constructor(
     /** Call when a quick-connect session was opened. */
     fun recordQuickConnect(target: QuickConnectTarget) = store.record(target)
 
+    /** Removes a destination from the Last sessions list without saving it. */
+    fun forgetRecent(target: QuickConnectTarget) = store.remove(target)
+
     /** Saves a destination from the Last sessions list as a new host. */
     suspend fun saveRecent(session: LastSession.Unsaved): Host {
         val host = Host
