@@ -13,19 +13,18 @@
 Background colour is `#0C1916` (see `drawable/ic_launcher_background.xml`).
 
 Provenance: the turtle artwork was made with an AI image tool and handed over for this project. The owner
-had the idea and decided how it should look, and reached the result by iterating on it, not in one
-generation (the owner's statement, 2026-12-09). The artwork is not ConnectBot's and is not taken from any
+had the idea and decided how it should look (the owner's statement, 2026-12-09). The artwork is not ConnectBot's and is not taken from any
 existing mascot.
 
 Provenance record (`docs/NAME-AND-ICON.md` explains why each line matters):
 
-- Tool and model: _not recorded yet, the owner adds it_
+- Tool and model: ChatGPT (OpenAI), named by the owner on 2026-12-09; the model is not recorded
 - Date generated: on or before 2026-11-16, when the icon was decided (`docs/PLAN.md`); the exact date is
   not recorded
-- Terms in force that day (URL and saved copy): not saved. Checked on 2026-12-09 for both candidate tools:
-  the OpenAI Terms of Use and Anthropic's Consumer and Commercial Terms say the user owns the output, as
-  between the user and the provider and to the extent the law permits. Add the saved copy for the tool that
-  was used.
+- Terms in force that day (URL and saved copy): no copy saved yet. Read on 2026-12-09 (<https://openai.com/policies/terms-of-use/>,
+  EU version: <https://openai.com/policies/dec-2024-eu-terms/>): the user owns the output, as between the
+  user and OpenAI and to the extent the law permits. The terms bar representing output as human-generated
+  when it was not; this file says plainly that the icon is AI-generated. Save a dated copy of the terms.
 - Prompt or export kept: _not recorded yet_
 - Reverse image search: TinEye, 2026-12-09, no match for the original turtle (done by the owner)
 

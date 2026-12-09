@@ -10,10 +10,10 @@ AI tools: 2026-12-09); re-read the linked sources before relying on them.
   look again before distributing in Brazil or China and when hosted sync opens to the public.
 - Icon, reverse image search: TinEye, 2026-12-09, no match.
 - Icon, licence: **Apache-2.0**, option B below, decided by the owner on 2026-12-09. The owner's reason: the
-  idea and the look came from a person and the result came from many iterations, not one generation.
-  That is the owner's account of how the icon was made; whether it gives copyright protection is not
-  settled by this file.
-- Still open: name the AI tool in `branding/README.md` and keep a copy of its terms (section 6).
+  idea and the look came from a person. That is the owner's account of how the icon was made; whether it
+  gives copyright protection is not settled by this file.
+- Icon, tool: ChatGPT (OpenAI), named by the owner on 2026-12-09. Its terms give the output to the user.
+- Still open: keep a dated copy of the terms and the prompt or export (section 6).
 
 Both points are release blockers (`docs/FDROID.md`, "What F-Droid requires") and the repository has
 been public since 2026-11-25.
@@ -91,7 +91,7 @@ The turtle was made by the owner with an AI image tool. Facts that matter:
   they reach the level of protectable authorship is not something to rely on.
 - **The tool's own terms.** These can be stricter than copyright: some tools limit commercial use on
   free tiers, keep a licence for themselves, or require attribution. They apply no matter what
-  copyright law says. **The tool is not named anywhere in the repository yet.** Name it, read the terms
+  copyright law says. **The tool is ChatGPT (OpenAI), named by the owner on 2026-12-09.** Read the terms
   that applied on the day of generation, and keep a copy.
 - **Look-alike risk.** Image models can produce something close to an existing character. A green cartoon
   turtle is a crowded subject (children's TV, games, emoji sets). From looking at
@@ -139,10 +139,10 @@ say that in the repo, a short policy goes into `branding/README.md`:
 Done: the register and store searches (2026-12-07), the reverse image search (2026-12-09), the licence
 choice (2026-12-09, Apache-2.0), and the rule in section 2 did not trigger.
 
-Left: name the AI tool in `branding/README.md`, keep a dated copy of its terms and the prompt or export
-that produced the turtle (a dated screenshot is enough), and check that the terms allow publishing under
-Apache-2.0. If the terms forbid it, the icon has to be replaced (hand-drawn vector art gives clean
-authorship). The terms of OpenAI and Anthropic, read on 2026-12-09, do not.
+Left: keep a dated copy of OpenAI's terms and the prompt or export that produced the turtle (a dated
+screenshot is enough). The terms, read on 2026-12-09, give the output to the user and do not forbid
+publishing under Apache-2.0. If they ever did, the icon would have to be replaced (hand-drawn vector art
+gives clean authorship).
 
 ## Sources
 
