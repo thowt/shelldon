@@ -6,7 +6,7 @@ of OpenAI's text; the terms belong to OpenAI. Not legal advice.
 
 ## Which terms apply
 
-The owner lives in Slovakia, so the **Europe Terms of Use** (EEA, Switzerland, UK) apply.
+**Europe Terms of Use** (EEA, Switzerland, UK) apply.
 
 | | Europe Terms of Use | Terms of Use (rest of world) |
 |---|---|---|
