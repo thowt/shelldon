@@ -162,6 +162,7 @@ import org.connectbot.service.PromptRequest
 import org.connectbot.service.PromptResponse
 import org.connectbot.service.TerminalBridge
 import org.connectbot.service.descriptionResource
+import org.connectbot.shelldon.terminal.MouseRevealHint
 import org.connectbot.shelldon.terminal.mouseOwnsTaps
 import org.connectbot.shelldon.terminal.terminalMouseReporting
 import org.connectbot.shelldon.ui.shell.shelldonBarHeight
@@ -1352,6 +1353,12 @@ fun ConsoleScreen(
                                 terminalModifier = terminalModifier,
                             )
                         }
+                        // Shelldon: tells that a swipe down from the top edge brings the hidden title bar back.
+                        MouseRevealHint(
+                            bridge = bridge,
+                            visible = titleBarHide && !showTitleBar && mouseReportingActive,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
                         fontSizeNotice?.let { notice ->
                             val dimensions by bridge.terminalDimensions.collectAsState()
                             FontSizeNotice(

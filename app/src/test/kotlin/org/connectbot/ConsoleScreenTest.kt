@@ -76,6 +76,7 @@ import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalEmulatorKeyDispatcher
 import org.connectbot.service.TerminalKeyListener
 import org.connectbot.service.TerminalManager
+import org.connectbot.shelldon.terminal.MouseModeTracker
 import org.connectbot.terminal.DelKeyMode
 import org.connectbot.terminal.ProgressState
 import org.connectbot.terminal.TerminalDimensions
@@ -156,6 +157,7 @@ class ConsoleScreenTest {
         `when`(fido2Manager.signingRequest).thenReturn(MutableStateFlow(null))
         `when`(fido2Manager.nfcSigningTagLost).thenReturn(MutableStateFlow(false))
         `when`(bridge.fido2Manager).thenReturn(fido2Manager)
+        `when`(bridge.mouseModes).thenReturn(MouseModeTracker())
         return bridge
     }
 

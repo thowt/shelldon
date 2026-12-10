@@ -826,6 +826,10 @@ pieces, in `org.connectbot.shelldon.terminal`, and drops them for termlib's vers
   in the top 32 dp of the terminal brings the bar back instead of scrolling; a tap there is still a click. The
   zone is below the status bar, whose swipe-down belongs to the system (notification shade). In fullscreen
   mode the system owns the very top edge, so the drag has to start a little lower. Not checked on Android 17.
+  Because nothing on screen suggests that gesture, a small pull-down handle (a chevron on a pill hanging from
+  the top edge) is drawn at the top centre while the bar is hidden and the program owns the mouse. It takes
+  no touches, and is gone when the bar is shown, while a selection is on screen and in a plain shell, where
+  a tap still brings the bar back. Its size and 60 % opacity are guesses until seen on the phone.
 
 Reports are written in SGR (1006, what tmux asks for) and the original X10 form (cells up to 223). A program
 that asks for UTF-8 (1005) or urxvt (1015) gets no reports and the gestures stay local, because wrong bytes
