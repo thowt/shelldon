@@ -12,10 +12,28 @@
 
 Background colour is `#0C1916` (see `drawable/ic_launcher_background.xml`).
 
-Provenance: the turtle artwork was made by the owner with an AI image tool and handed over for this
-project. Whether and how such images are protected by copyright differs between countries and tool
-terms. The artwork is not ConnectBot's and is not taken from any existing mascot.
+Provenance: the turtle artwork was made with an AI image tool and handed over for this project. The owner
+had the idea and decided how it should look (the owner's statement, 2026-12-09). The artwork is not ConnectBot's and is not taken from any
+existing mascot.
 
-**Licence: not yet decided.** The owner has to settle this before the first public release (see
-`docs/PLAN.md`, "Open items", and `docs/FDROID.md`). Until it is stated here, do not assume the icon
-or the files in this folder may be reused outside this project.
+Provenance record (`docs/NAME-AND-ICON.md` explains why each line matters):
+
+- Tool and model: ChatGPT (OpenAI), named by the owner on 2026-12-09; the model is not recorded
+- Date generated: on or before 2026-11-16, when the icon was decided (`docs/PLAN.md`); the exact date is
+  not recorded
+- Terms in force that day: the OpenAI Europe Terms of Use, last updated 2026-01-16. They give the output to
+  the user, as between the user and OpenAI and to the extent the law permits. The terms bar representing
+  output as human-generated when it was not; this file says plainly that the icon is AI-generated.
+  Version, URLs, read dates and what the terms say are in `branding/provenance/openai-terms-record.md`.
+- Prompt or export kept: _not recorded yet_
+- Reverse image search: TinEye, 2026-12-09, no match for the original turtle (done by the owner)
+
+**Licence: Apache-2.0**, the same as the project (decided by the owner on 2026-12-09). It covers the artwork
+in this folder and the icon resources made from it, to the extent any rights exist in them: how far
+copyright protects AI-assisted artwork differs between countries (`docs/NAME-AND-ICON.md`, section 3).
+Apache-2.0 section 6 gives no right to use the project's name or marks.
+
+Branding policy (takes effect when the owner merges the pull request that adds it): the name "Shelldon SSH"
+and the turtle with the `#` identify this project's own builds. A fork that changes the code should use
+its own name and icon, as F-Droid asks of forks too. Unmodified redistribution may keep them. This is a
+statement of intent, not a trademark registration, and it grants no right to the ConnectBot name or logo.
