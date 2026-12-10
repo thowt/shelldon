@@ -77,6 +77,7 @@ data class SettingsUiState(
     val fullscreen: Boolean = false,
     val pgupdngesture: Boolean = false,
     val swipeSessions: Boolean = false,
+    val mouseReporting: Boolean = true,
     val volumefont: Boolean = true,
     val keepalive: Boolean = true,
     val alwaysvisible: Boolean = true,
@@ -224,6 +225,7 @@ class SettingsViewModel @Inject constructor(
             fullscreen = prefs.getBoolean(PreferenceConstants.FULLSCREEN, false),
             pgupdngesture = prefs.getBoolean(PreferenceConstants.PG_UPDN_GESTURE, false),
             swipeSessions = prefs.getBoolean(PreferenceConstants.SWIPE_SESSIONS, false),
+            mouseReporting = prefs.getBoolean(PreferenceConstants.MOUSE_REPORTING, true),
             volumefont = prefs.getBoolean(PreferenceConstants.VOLUME_FONT, true),
             keepalive = prefs.getBoolean(PreferenceConstants.KEEP_ALIVE, true),
             alwaysvisible = prefs.getBoolean(PreferenceConstants.KEY_ALWAYS_VISIBLE, true),
@@ -366,6 +368,10 @@ class SettingsViewModel @Inject constructor(
 
     fun updateSwipeSessions(value: Boolean) {
         updateBooleanPref(PreferenceConstants.SWIPE_SESSIONS, value) { copy(swipeSessions = value) }
+    }
+
+    fun updateMouseReporting(value: Boolean) {
+        updateBooleanPref(PreferenceConstants.MOUSE_REPORTING, value) { copy(mouseReporting = value) }
     }
 
     fun updateVolumeFont(value: Boolean) {

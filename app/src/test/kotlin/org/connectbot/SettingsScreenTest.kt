@@ -470,6 +470,7 @@ class SettingsScreenTest {
                         onKeepAliveChange = {},
                         onAlwaysVisibleChange = {},
                         onSwipeSessionsChange = {},
+                        onMouseReportingChange = {},
                         onImeToggleKeyChange = {},
                         onImeShortcutInputModeChange = onImeShortcutInputModeChange,
                         onShiftFkeysChange = {},

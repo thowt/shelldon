@@ -609,4 +609,8 @@
     <string name="shelldon_forward_lan_warning_local">Anyone on the same network can open this port and use your SSH connection to reach the destination. There is no login on it.</string>
     <string name="shelldon_forward_lan_warning_dynamic">Anyone on the same network can use this as a SOCKS proxy and reach whatever the server can reach. There is no login on it.</string>
     <string name="shelldon_forward_lan_acknowledge">I understand and want this forward reachable from the network</string>
+
+    <!-- Terminal mouse reporting -->
+    <string name="shelldon_pref_mouse_reporting_title">Mouse in terminal programs</string>
+    <string name="shelldon_pref_mouse_reporting_summary">When a program such as tmux or herdr asks for the mouse, a tap clicks and a vertical swipe scrolls it. Long press still selects text. Turn off to scroll the terminal\'s own history instead.</string>
 </resources>

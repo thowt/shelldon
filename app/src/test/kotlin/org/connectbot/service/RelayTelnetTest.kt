@@ -87,6 +87,7 @@ class RelayTelnetTest {
         transport.connector = { _, _, _, _, _ -> TelnetOutcome.Success(session) }
         `when`(bridge.transport).thenReturn(transport)
         `when`(bridge.terminalEmulator).thenReturn(terminal)
+        `when`(bridge.mouseModes).thenReturn(org.connectbot.shelldon.terminal.MouseModeTracker())
         doAnswer { call ->
             output.write(call.getArgument<ByteArray>(0), call.getArgument<Int>(1), call.getArgument<Int>(2))
             null

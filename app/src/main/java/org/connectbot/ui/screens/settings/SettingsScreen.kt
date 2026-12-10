@@ -209,6 +209,7 @@ fun SettingsScreen(
         onTitleBarHideChange = viewModel::updateTitleBarHide,
         onPgUpDnGestureChange = viewModel::updatePgUpDnGesture,
         onSwipeSessionsChange = viewModel::updateSwipeSessions,
+        onMouseReportingChange = viewModel::updateMouseReporting,
         onVolumeFontChange = viewModel::updateVolumeFont,
         onKeepAliveChange = viewModel::updateKeepAlive,
         onZmodemChange = viewModel::updateZmodem,
@@ -258,6 +259,7 @@ fun SettingsScreenContent(
     onTitleBarHideChange: (Boolean) -> Unit,
     onPgUpDnGestureChange: (Boolean) -> Unit,
     onSwipeSessionsChange: (Boolean) -> Unit,
+    onMouseReportingChange: (Boolean) -> Unit,
     onVolumeFontChange: (Boolean) -> Unit,
     onKeepAliveChange: (Boolean) -> Unit,
     onAlwaysVisibleChange: (Boolean) -> Unit,
@@ -604,6 +606,15 @@ fun SettingsScreenContent(
                     summary = stringResource(R.string.pref_swipe_sessions_summary),
                     checked = uiState.swipeSessions,
                     onCheckedChange = onSwipeSessionsChange,
+                )
+            }
+
+            item {
+                SwitchPreference(
+                    title = stringResource(R.string.shelldon_pref_mouse_reporting_title),
+                    summary = stringResource(R.string.shelldon_pref_mouse_reporting_summary),
+                    checked = uiState.mouseReporting,
+                    onCheckedChange = onMouseReportingChange,
                 )
             }
 
@@ -1616,6 +1627,7 @@ private fun SettingsScreenPreview() {
             onTitleBarHideChange = {},
             onPgUpDnGestureChange = {},
             onSwipeSessionsChange = {},
+            onMouseReportingChange = {},
             onVolumeFontChange = {},
             onKeepAliveChange = {},
             onAlwaysVisibleChange = {},

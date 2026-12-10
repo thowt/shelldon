@@ -36,6 +36,7 @@ internal object BackupSettings {
         PreferenceConstants.TITLEBARHIDE to Kind.BOOLEAN,
         PreferenceConstants.PG_UPDN_GESTURE to Kind.BOOLEAN,
         PreferenceConstants.SWIPE_SESSIONS to Kind.BOOLEAN,
+        PreferenceConstants.MOUSE_REPORTING to Kind.BOOLEAN,
         PreferenceConstants.KEYMODE to Kind.STRING,
         PreferenceConstants.KEY_ALWAYS_VISIBLE to Kind.BOOLEAN,
         PreferenceConstants.IME_SHORTCUT_INPUT_MODE to Kind.STRING,
