@@ -47,12 +47,15 @@ class TerminalMouseGesturesTest {
 
     private fun count(report: String) = sentText.split(report).size - 1
 
-    /** A 400 x 800 px view (density 1 in these tests) showing 80 x 24 cells: 5 x 33.33 px each. */
+    /**
+     * A 300 x 400 px view (density 1 in these tests) showing 80 x 24 cells, 3.75 x 16.67 px each. It
+     * has to fit the 320 x 470 test window: touches outside the window are never delivered.
+     */
     private fun setContent(mode: MouseMode = sgr, enabled: Boolean = true) {
         composeTestRule.setContent {
             Box(
                 Modifier
-                    .size(400.dp, 800.dp)
+                    .size(300.dp, 400.dp)
                     .testTag("terminal")
                     .terminalMouseGestures(
                         key = Unit,
@@ -81,6 +84,12 @@ class TerminalMouseGesturesTest {
 
     private fun view() = composeTestRule.onNodeWithTag("terminal")
 
+    /** Finger moves up 60% of the view's height: 7 whole steps, starting on row 21 of 24. */
+    private fun swipeFingerUp() = view().performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.25f) }
+
+    /** Finger moves down 60% of the view's height: 7 whole steps, starting on row 4 of 24. */
+    private fun swipeFingerDown() = view().performTouchInput { swipeDown(startY = height * 0.15f, endY = height * 0.75f) }
+
     @Test
     fun tap_sendsAClickOnThatCell_andStillReachesTheTerminal() {
         setContent()
@@ -105,11 +114,11 @@ class TerminalMouseGesturesTest {
     @Test
     fun swipeUp_scrollsTheProgramDown_andIsNotPassedOn() {
         setContent()
-        view().performTouchInput { swipeUp(startY = 700f, endY = 250f) }
+        swipeFingerUp()
         composeTestRule.waitForIdle()
 
-        // 450 px at 2 lines (66.7 px) per step is 6 whole steps, on the cell where the finger began.
-        assertEquals(6, count("\u001B[<65;41;22M"))
+        // 60% of 24 rows is 14.4 rows; at 2 rows per step that is 7 whole steps, on the cell where the finger began.
+        assertEquals(7, count("\u001B[<65;41;21M"))
         assertEquals(0, count("\u001B[<64"))
         assertEquals(0f, childScrolled, 0f)
     }
@@ -117,10 +126,10 @@ class TerminalMouseGesturesTest {
     @Test
     fun swipeDown_scrollsTheProgramUp() {
         setContent()
-        view().performTouchInput { swipeDown(startY = 100f, endY = 550f) }
+        swipeFingerDown()
         composeTestRule.waitForIdle()
 
-        assertEquals(6, count("\u001B[<64;41;4M"))
+        assertEquals(7, count("\u001B[<64;41;4M"))
         assertEquals(0, count("\u001B[<65"))
         assertEquals(0f, childScrolled, 0f)
     }
@@ -147,7 +156,7 @@ class TerminalMouseGesturesTest {
     fun programWithoutMouse_getsNothing_andTheTerminalScrollsItself() {
         setContent(MouseMode.OFF)
         view().performTouchInput { click(center) }
-        view().performTouchInput { swipeUp(startY = 700f, endY = 250f) }
+        swipeFingerUp()
         composeTestRule.waitForIdle()
 
         assertTrue(sent.isEmpty())
@@ -159,7 +168,7 @@ class TerminalMouseGesturesTest {
     fun switchedOff_getsNothing_andTheTerminalScrollsItself() {
         setContent(enabled = false)
         view().performTouchInput { click(center) }
-        view().performTouchInput { swipeUp(startY = 700f, endY = 250f) }
+        swipeFingerUp()
         composeTestRule.waitForIdle()
 
         assertTrue(sent.isEmpty())
@@ -171,7 +180,7 @@ class TerminalMouseGesturesTest {
     fun encodingNotWritten_getsNothing() {
         setContent(MouseMode(MouseTracking.CLICK, MouseEncoding.URXVT))
         view().performTouchInput { click(center) }
-        view().performTouchInput { swipeUp(startY = 700f, endY = 250f) }
+        swipeFingerUp()
         composeTestRule.waitForIdle()
 
         assertTrue(sent.isEmpty())
