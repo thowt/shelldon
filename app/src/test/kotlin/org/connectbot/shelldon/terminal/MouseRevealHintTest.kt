@@ -6,12 +6,13 @@
 
 package org.connectbot.shelldon.terminal
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -33,7 +34,8 @@ class MouseRevealHintTest {
     private fun setContent(visible: Boolean) {
         composeTestRule.setContent {
             MaterialTheme {
-                Box(Modifier.fillMaxSize().clickable { clicksBelow++ }) {
+                // Not `clickable`: that would merge the hint's semantics into this box.
+                Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { clicksBelow++ } }) {
                     MouseRevealHandle(visible = visible, modifier = Modifier.align(Alignment.TopCenter))
                 }
             }
