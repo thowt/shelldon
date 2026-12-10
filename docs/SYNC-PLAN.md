@@ -1,6 +1,6 @@
 # Sync (WebDAV first, end-to-end encrypted) and agent alerts: plan
 
-Status 2026-11-27. **Plan only; no code was written for this.** Written by an AI assistant for the
+Status 2026-11-27, facts rechecked against `main` on 2026-12-10. **Plan only; no code was written for this.** Written by an AI assistant for the
 owner. Facts marked "from memory" were not checked in this session. "Reported" means a third-party
 page said it and I did not find it in the vendor's own documentation. Decisions that are the owner's
 are numbered D1 to D10 in section 12.
@@ -8,7 +8,7 @@ are numbered D1 to D10 in section 12.
 ## 1. Short answer
 
 - **You are right that sync is not built.** What exists is the database half that upstream shipped
-  (change tracking tables and triggers), the encrypted backup file, the vault and an SFTP client (the folder picker helper is in an open pull request). There is no sync format, no network client, no merge code and no screen.
+  (change tracking tables and triggers), the encrypted backup file, the vault and an SFTP client (with resume, folder download, chmod and in-place editing, #22 to #25, merged). There is no sync format, no network client, no merge code and no screen.
 - **WebDAV is a good first network backend, with two corrections.** (1) Do not make correctness depend
   on the server: WebDAV servers differ in how they handle conditional writes, so the design detects
   and keeps clashing edits instead of relying on locks. (2) Build the format, encryption and merge
@@ -35,10 +35,10 @@ are numbered D1 to D10 in section 12.
 | Encrypted backup `SHBK` | Done (round 2): own password, whole payload sealed, merge-only restore. |
 | Crypto library | BouncyCastle `bcprov` is already a dependency: HKDF, AES-GCM, ChaCha20-Poly1305 and Argon2 are all in it. |
 | JSON | `org.json` (Android), as the backup uses. |
-| HTTP client | **None.** `HttpURLConnection` cannot send `PROPFIND` or `MKCOL` (from memory: it only accepts the basic methods), so WebDAV needs a new dependency (section 9). |
+| HTTP client | **None.** `HttpURLConnection` cannot send `PROPFIND` or `MKCOL` (from memory: it only accepts the basic methods), so WebDAV needs a new dependency (section 9). Checked 2026-12-10: no HTTP client in `gradle/libs.versions.toml`, none used in app code. `okhttp` 4.12.0 does appear in `gradle/verification-metadata.xml`; where it comes from is unconfirmed (nothing here can run Gradle), so run `./gradlew :app:dependencies` and look for it before S3. |
 | XML | `hostimport/MiniXml` refuses DOCTYPE and entity declarations (safe against XXE) but reports no text content, so it needs a text-aware sibling for WebDAV answers. |
-| SFTP | Client and browser exist. Resume, folder download, chmod and in-place editing are in open pull requests #22 to #25. |
-| Local-network permission | `targetSdk` is 36, so apps keep implicit local-network access. Raising it to 37 means a runtime permission for servers on a LAN address (Android docs, section 14). Not needed for this plan. |
+| SFTP | Client and browser exist, with resume, folder download (`ui/sftp/SafTree.kt`), chmod and in-place editing (#22 to #25, merged 2026-11-28). |
+| Local-network permission | `targetSdk` is 36, so apps keep implicit local-network access. Raising it to 37 means a runtime permission for servers on a LAN address (Android docs, section 14). Not needed for this plan. Android's page calls the implicit grant for apps below 37 temporary, and the same permission will matter for SSH to LAN hosts, not only for sync, when `targetSdk` moves (open item in `docs/PLAN.md`). |
 
 Found while reading, to settle in S2: upstream's triggers treat `hosts.pubkey_id` as a **local** field,
 so "this host uses that key" may not travel between devices unless the link is turned into a portable
@@ -85,7 +85,7 @@ Design rules that follow (these are the "bad features and stupidities to leave o
 
 | Backend | Strengths | Weaknesses | Fit |
 | --- | --- | --- | --- |
-| **Folder (Storage Access Framework)** | No network code. Works with Syncthing (Android app), the Nextcloud app, Dropsync-style tools, USB. Can reuse `SafTree` from the folder-download pull request (#24). No new permission. | Latency and reliability are the other app's. No push. File-sync conflict copies (`.sync-conflict`) must be tolerated, which our layout does. | **First.** Cheapest way to prove the format on real data. |
+| **Folder (Storage Access Framework)** | No network code. Works with Syncthing (Android app), the Nextcloud app, Dropsync-style tools, USB. Can reuse `SafTree` (`ui/sftp/SafTree.kt`, from #24). No new permission. | Latency and reliability are the other app's. No push. File-sync conflict copies (`.sync-conflict`) must be tolerated, which our layout does. | **First.** Cheapest way to prove the format on real data. |
 | **WebDAV** | Reach (Nextcloud, NAS, hosting). HTTPS through proxies. App passwords. Conditional writes on the common servers. | New HTTP dependency. Server quirks. No change feed. | **Second, as you asked.** The main network backend. |
 | **SFTP** | The app already has the client, host-key pinning, keys and passwords. No dependency. Create-exclusive writes exist. You already own SSH servers. | Needs a Unix account on the server. Poor fit for a future public service. No overwrite-if-match (not needed by our design). | **Third, nearly free.** Possibly first if you want zero new dependencies (D1). |
 | **S3-compatible** (Garage, MinIO, Backblaze B2, R2, AWS) | Strong conditional writes: AWS S3 added `If-None-Match` in Aug 2024 and `If-Match` in Nov 2024; MinIO supports both. Per-prefix keys. Cheap. | Needs SigV4 request signing (about 150 lines by hand, or a heavy SDK). Most users do not run S3. | On demand, after WebDAV. |
@@ -218,7 +218,7 @@ One compromised device otherwise becomes a way to point every other device at an
 This is a UX-versus-security trade: background sync needs the sync key while the vault is locked, which
 means keeping it readable without the master password. I recommend against that. The cost is that a change
 made on the tablet shows up on the phone the next time you open Shelldon, not before. For host lists that
-is acceptable. (D6)
+is acceptable. (D6) The vault auto-locks after 300 s away by default (`VaultController`), so in practice sync runs while you use the app and for about five minutes after.
 
 ### 5.8 Mapping to what upstream already has
 
@@ -287,7 +287,7 @@ Agent alerts N1 to N3 (section 10) are independent of S0 to S6 and N1 is small e
 
 | Item | Needed for | Notes |
 | --- | --- | --- |
-| **HTTP client with custom methods: OkHttp** (Apache-2.0, Square, widely used) | WebDAV (S3-backed storage later) | The only new library in this plan. Alternative: Ktor client, heavier and not otherwise used here. Check current release, maintainers and transitive tree at the time (policy in `CLAUDE.md`). Without it, only Folder and SFTP backends are possible. |
+| **HTTP client with custom methods: OkHttp** (Apache-2.0, Square, widely used) | WebDAV (S3-backed storage later) | The only new library in this plan. Alternative: Ktor client, heavier and not otherwise used here. Check current release, maintainers and transitive tree at the time (policy in `CLAUDE.md`). Without it, only Folder and SFTP backends are possible. Since the first draft: adding it also means regenerating `gradle/verification-metadata.xml` with the `Dependency metadata` workflow, and it belongs on the watch list of the weekly dependency check, because it carries TLS and HTTP parsing. `ktor-network` and `ktor-io` are already in the tree through `telnetlib-ktor` (sockets only, no HTTP client). |
 | `androidx.work` | Background sync | **Not needed** as long as D6 holds. |
 | New permissions | none | SAF needs none. Notifications already have `POST_NOTIFICATIONS` in the manifest. If `targetSdk` moves to 37, a LAN server needs `ACCESS_LOCAL_NETWORK` (ask then). |
 | Crypto | HKDF, AES-GCM, Argon2 | Already in BouncyCastle. |
@@ -300,8 +300,11 @@ encrypted keys" also "a server that can make my phone buzz with text I did not w
 later is the **optional Shelldon server's accounts and device registration**, as a separate endpoint.
 
 What the agents offer (Claude Code, from the official hooks reference and guide): the `Notification`
-event (matchers include `permission_prompt`, about six seconds after a permission dialog appears
-without typing, and `idle_prompt`, reported as after roughly a minute of waiting for input), the
+event (matchers include `permission_prompt`, which fires once a prompt has waited about six seconds,
+and `idle_prompt`, about 60 seconds after Claude finished with no typing since; newer ones include
+`elicitation_dialog` for MCP questions and `agent_needs_input` and `agent_completed` for background
+sessions; checked against the hooks guide on 2026-12-10, where `permission_prompt` timing is documented
+to differ in Claude Desktop and the VS Code extension, which does not matter over SSH), the
 `PermissionRequest` event and the `Stop` event (Claude finished responding). Hooks run shell commands, so
 they can ring the terminal bell, print an OSC notification, or call a URL. Codex CLI has a `notify`
 script (reported). Check the current docs when building: hook names change.
@@ -326,7 +329,9 @@ signal; it will have false positives with spinners, so it is opt-in and last.
 
 **N2: ntfy for disconnected sessions (almost no app code).** A documented hook that calls an ntfy topic
 with a long random name on your own ntfy server, and a notification action that opens the host (the app
-already handles `connectbot://` links; verify the exact link form when building). The payload is
+opens `ssh://user@host:port/#nickname` links, also `mosh://`, `telnet://` and `local://`, as `Host.getUri()`
+builds them; there is no `connectbot://` scheme. Opening one reuses a connected session with that nickname,
+or else starts a connection from the link, so the hook should use the same form; try it on the phone when building). The payload is
 **content-free by design**: host label and event type, never agent output. The ntfy Android app is on
 F-Droid and doubles as the UnifiedPush distributor that the task-hub app is already planned to use, so one
 installed app serves both. A "set up agent alerts on this server" wizard that edits the server's Claude
