@@ -17,6 +17,7 @@ description: |
 
   - Save hosts once and connect with one tap, or type user@host. Nested groups, tags and reusable
     identities; a keychain for keys and known hosts.
+  - Mouse in the terminal: tmux, herdr and vim can be clicked and scrolled by touch (can be switched off).
   - A vault behind a master password, with a biometric shortcut and auto-lock.
   - SFTP browser with a built-in text editor, whole-folder download and resumable transfers.
   - Local, remote and SOCKS port forwards; they listen on loopback unless you choose otherwise per
@@ -30,3 +31,7 @@ license: Apache-2.0
 tags: [ssh, terminal, sftp, security]
 website: https://github.com/thowt/shelldon
 icon: branding/shelldon-icon-512.png
+# The notes of the version being published: zsp takes the section of CHANGELOG.md headed
+# "## [<version>] - <date>" (Keep a Changelog) up to the next "## " heading, so the headings must keep that
+# form and the parts of a version use "###". See "Release notes" in docs/RELEASING.md.
+release_notes: ./CHANGELOG.md

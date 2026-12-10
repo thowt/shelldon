@@ -2,9 +2,30 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## Shelldon SSH (unreleased)
+## [Unreleased]
 
-## Shelldon SSH 0.1.0 (2026-12-07)
+## [0.1.1] - 2026-12-10
+
+Mouse support in the terminal: programs such as tmux, herdr and vim can now be clicked and scrolled with
+a finger.
+
+### Added
+- Mouse in terminal programs. When a program asks the terminal for the mouse (tmux, herdr, vim and
+  similar), a tap is a left click and a vertical swipe scrolls, so panes, tabs and menus can be used by
+  touch. A long press still selects text for copying. Programs that do not ask for the mouse behave as
+  before. It can be switched off with "Mouse in terminal programs" in Settings (on by default, and part of
+  a backup)
+- While a program is using the mouse and the terminal title bar is hidden (the default on a wide, unfolded
+  screen), a tap goes to the program and no longer brings the bar up. Swipe down from the top edge of the
+  terminal to show it; a small arrow at the top centre points the way
+- A long press on a host card, a folder card or a row of Last sessions opens its menu, the same one as the
+  three dots. A destination from quick connect that is not saved can be removed from Last sessions
+
+### Changed
+- The terminal engine (termlib) is updated to 0.4.0
+- The SSH library (sshlib) is updated to 0.6.11, Bouncy Castle to 1.87 and Conscrypt to 2.10.0
+
+## [0.1.0] - 2026-12-07
 
 The first release. Everything below the "ConnectBot" history that follows is upstream's; this section
 collects what has been added on top of ConnectBot since the fork.

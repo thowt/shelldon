@@ -89,7 +89,7 @@ jobs:
 
           # 3. The changelog has a section for this version; it becomes the release notes.
           mkdir -p dist
-          awk -v want="## Shelldon SSH $VERSION" '
+          awk -v want="## [$VERSION]" '
             /^## / {
               if (found) exit
               rest = substr($0, length(want) + 1)
@@ -98,7 +98,7 @@ jobs:
             found { print }
           ' CHANGELOG.md > dist/release-notes.md
           if [ ! -s dist/release-notes.md ]; then
-            echo "::error::CHANGELOG.md has no section headed '## Shelldon SSH $VERSION' (or it is empty)."
+            echo "::error::CHANGELOG.md has no section headed '## [$VERSION] - YYYY-MM-DD' (or it is empty)."
             exit 1
           fi
 
