@@ -48,8 +48,9 @@ class TerminalMouseGesturesTest {
     private fun count(report: String) = sentText.split(report).size - 1
 
     /**
-     * A 300 x 400 px view (density 1 in these tests) showing 80 x 24 cells, 3.75 x 16.67 px each. It
-     * has to fit the 320 x 470 test window: touches outside the window are never delivered.
+     * A 300 x 400 dp view showing 80 x 24 cells. It has to fit the test window, because touches outside
+     * the window are never delivered. The tests do not assume a screen density: they place touches
+     * as fractions of the view's size.
      */
     private fun setContent(
         mode: MouseMode = sgr,
@@ -191,10 +192,10 @@ class TerminalMouseGesturesTest {
         var revealed = 0
         setContent(revealBar = { revealed++ })
         view().performTouchInput {
-            down(Offset(centerX, 10f))
-            moveBy(Offset(0f, 40f))
-            moveBy(Offset(0f, 40f))
-            moveBy(Offset(0f, 40f))
+            down(Offset(centerX, 2f))
+            moveBy(Offset(0f, height * 0.1f))
+            moveBy(Offset(0f, height * 0.1f))
+            moveBy(Offset(0f, height * 0.1f))
             up()
         }
         composeTestRule.waitForIdle()
@@ -208,33 +209,34 @@ class TerminalMouseGesturesTest {
     fun dragDownFromBelowTheTopZone_stillScrollsTheProgram() {
         var revealed = 0
         setContent(revealBar = { revealed++ })
-        view().performTouchInput { swipeDown(startY = 100f, endY = 280f) }
+        swipeFingerDown()
         composeTestRule.waitForIdle()
 
         assertEquals(0, revealed)
-        assertEquals(5, count("\u001B[<64;41;7M"))
+        assertEquals(7, count("\u001B[<64;41;4M"))
     }
 
     @Test
     fun dragDownFromTheTopZone_scrollsTheProgram_whenTheBarIsAlreadyShown() {
         setContent(revealBar = null)
         view().performTouchInput {
-            down(Offset(centerX, 10f))
-            moveBy(Offset(0f, 60f))
-            moveBy(Offset(0f, 60f))
-            moveBy(Offset(0f, 60f))
+            down(Offset(centerX, 2f))
+            moveBy(Offset(0f, height * 0.2f))
+            moveBy(Offset(0f, height * 0.2f))
+            moveBy(Offset(0f, height * 0.2f))
             up()
         }
         composeTestRule.waitForIdle()
 
-        assertEquals(5, count("\u001B[<64;41;1M"))
+        // 60% of the height is 7.2 steps of 2 rows.
+        assertEquals(7, count("\u001B[<64;41;1M"))
     }
 
     @Test
     fun tapInTheTopZone_isStillAClick() {
         var revealed = 0
         setContent(revealBar = { revealed++ })
-        view().performTouchInput { click(Offset(centerX, 10f)) }
+        view().performTouchInput { click(Offset(centerX, 2f)) }
 
         assertEquals(0, revealed)
         assertEquals("\u001B[<0;41;1M\u001B[<0;41;1m", sentText)
