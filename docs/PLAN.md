@@ -819,7 +819,13 @@ pieces, in `org.connectbot.shelldon.terminal`, and drops them for termlib's vers
   hook, behind the session swipe). Only while the program has asked for the mouse, the switch in Settings
   is on and no text is selected: a short tap sends a left click on that cell and is still passed on (so it
   also raises the keyboard); a vertical drag sends wheel steps on the cell where it began and is not passed
-  on. Long press (select text), horizontal drag (session swipe) and pinch (zoom) are untouched.
+  on. Long press (select text, and the drag that extends the selection), horizontal drag (session swipe)
+  and pinch (zoom) are untouched.
+- On a wide window the title bar hides itself and a tap used to bring it back. While a program has the mouse
+  that tap is its click, so it no longer shows the bar (the keyboard still opens). A downward drag that starts
+  in the top 32 dp of the terminal brings the bar back instead of scrolling; a tap there is still a click. The
+  zone is below the status bar, whose swipe-down belongs to the system (notification shade). In fullscreen
+  mode the system owns the very top edge, so the drag has to start a little lower. Not checked on Android 17.
 
 Reports are written in SGR (1006, what tmux asks for) and the original X10 form (cells up to 223). A program
 that asks for UTF-8 (1005) or urxvt (1015) gets no reports and the gestures stay local, because wrong bytes

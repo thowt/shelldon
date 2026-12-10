@@ -55,6 +55,7 @@ class TerminalMouseGesturesTest {
         mode: MouseMode = sgr,
         enabled: Boolean = true,
         enabledProvider: () -> Boolean = { enabled },
+        revealBar: (() -> Unit)? = null,
     ) {
         composeTestRule.setContent {
             Box(
@@ -65,6 +66,7 @@ class TerminalMouseGesturesTest {
                         key = Unit,
                         mode = { mode },
                         enabled = enabledProvider,
+                        revealBar = { revealBar },
                         grid = { 80 to 24 },
                         send = { sent += it },
                     ),
@@ -182,6 +184,60 @@ class TerminalMouseGesturesTest {
 
         assertTrue(sent.isEmpty())
         assertTrue(childScrolled != 0f)
+    }
+
+    @Test
+    fun dragDownFromTheTopZone_bringsBackTheBar_andNeitherScrollsNorReachesTheTerminal() {
+        var revealed = 0
+        setContent(revealBar = { revealed++ })
+        view().performTouchInput {
+            down(Offset(centerX, 10f))
+            moveBy(Offset(0f, 40f))
+            moveBy(Offset(0f, 40f))
+            moveBy(Offset(0f, 40f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(1, revealed)
+        assertTrue(sent.isEmpty())
+        assertEquals(0f, childScrolled, 0f)
+    }
+
+    @Test
+    fun dragDownFromBelowTheTopZone_stillScrollsTheProgram() {
+        var revealed = 0
+        setContent(revealBar = { revealed++ })
+        view().performTouchInput { swipeDown(startY = 100f, endY = 280f) }
+        composeTestRule.waitForIdle()
+
+        assertEquals(0, revealed)
+        assertEquals(5, count("\u001B[<64;41;7M"))
+    }
+
+    @Test
+    fun dragDownFromTheTopZone_scrollsTheProgram_whenTheBarIsAlreadyShown() {
+        setContent(revealBar = null)
+        view().performTouchInput {
+            down(Offset(centerX, 10f))
+            moveBy(Offset(0f, 60f))
+            moveBy(Offset(0f, 60f))
+            moveBy(Offset(0f, 60f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(5, count("\u001B[<64;41;1M"))
+    }
+
+    @Test
+    fun tapInTheTopZone_isStillAClick() {
+        var revealed = 0
+        setContent(revealBar = { revealed++ })
+        view().performTouchInput { click(Offset(centerX, 10f)) }
+
+        assertEquals(0, revealed)
+        assertEquals("\u001B[<0;41;1M\u001B[<0;41;1m", sentText)
     }
 
     @Test

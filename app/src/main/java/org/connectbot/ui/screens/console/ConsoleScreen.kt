@@ -162,6 +162,7 @@ import org.connectbot.service.PromptRequest
 import org.connectbot.service.PromptResponse
 import org.connectbot.service.TerminalBridge
 import org.connectbot.service.descriptionResource
+import org.connectbot.shelldon.terminal.mouseOwnsTaps
 import org.connectbot.shelldon.terminal.terminalMouseReporting
 import org.connectbot.shelldon.ui.shell.shelldonBarHeight
 import org.connectbot.shelldon.ui.shell.titleBarHideDefault
@@ -1287,7 +1288,18 @@ fun ConsoleScreen(
                         }
                         // Shelldon: after the session swipe, which takes horizontal drags first.
                         val mouseReportingActive by rememberUpdatedState(mouseReportingEnabled && !terminalSelectionActive)
-                        val terminalModifier = sessionSwipeModifier.terminalMouseReporting(bridge) { mouseReportingActive }
+                        // While a program has the mouse, a tap is its click, so it must not also pop the title
+                        // bar over the program's top row. Swiping down from the top edge brings the bar back.
+                        val revealTitleBar: () -> Unit = {
+                            showTitleBar = true
+                            restartTitleBarTimer()
+                        }
+                        val titleBarRevealAction by rememberUpdatedState(if (titleBarHide && !showTitleBar) revealTitleBar else null)
+                        val terminalModifier = sessionSwipeModifier.terminalMouseReporting(
+                            bridge = bridge,
+                            enabled = { mouseReportingActive },
+                            revealBar = { titleBarRevealAction },
+                        )
 
                         key(bridge.host.id) {
                             ConsoleTerminalPage(
@@ -1309,7 +1321,7 @@ fun ConsoleScreen(
                                 },
                                 onTerminalTap = {
                                     showSoftwareKeyboard = true
-                                    handleTerminalInteraction(isTerminalTap = true)
+                                    handleTerminalInteraction(isTerminalTap = !bridge.mouseOwnsTaps(mouseReportingActive))
                                 },
                                 onShowSoftwareKeyboardChange = { showSoftwareKeyboard = it },
                                 onImeVisibilityChange = { imeVisible = it },
