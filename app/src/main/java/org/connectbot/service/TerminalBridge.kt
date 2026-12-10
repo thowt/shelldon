@@ -66,6 +66,7 @@ import org.connectbot.service.automation.AutomationKeySupport
 import org.connectbot.service.automation.AutomationRunner
 import org.connectbot.service.automation.AutomationSession
 import org.connectbot.service.automation.AutomationState
+import org.connectbot.shelldon.terminal.MouseModeTracker
 import org.connectbot.terminal.DelKeyMode
 import org.connectbot.terminal.ProgressState
 import org.connectbot.terminal.TerminalDimensions
@@ -394,6 +395,9 @@ class TerminalBridge {
 
     // Terminal emulator from ConnectBot Terminal library
     val terminalEmulator: TerminalEmulator
+
+    /** Mouse reporting the program on the other end has asked for (Shelldon); fed by [Relay]. */
+    val mouseModes = MouseModeTracker()
 
     /**
      * Callback invoked to request the text input dialog (e.g., from camera button)
@@ -805,6 +809,7 @@ class TerminalBridge {
             return
         }
         invalidateConfiguredInput()
+        mouseModes.reset()
         connectionJob?.cancel()
         relayJob?.cancel()
         relay = null
@@ -1178,6 +1183,7 @@ class TerminalBridge {
     fun dispatchDisconnect(reason: DisconnectReason) {
         zmodem.disconnected()
         invalidateConfiguredInput()
+        mouseModes.reset()
         cancelAutomation()
         // We don't need to do this multiple times.
         synchronized(this) {

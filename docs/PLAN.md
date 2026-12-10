@@ -803,6 +803,38 @@ Not done, on purpose: a navigation rail instead of the bottom bar on wide window
 items that scroll away, not a fixed bar. **Verified:** unit tests for the width thresholds and a Compose
 test that the bar is 56 dp at 412 dp and 48 dp at 840 dp. **Not verified:** on the Fold itself.
 
+### Mouse in terminal programs: tmux, herdr, vim (2026-12-10)
+
+Programs such as tmux, herdr and vim switch on xterm mouse reporting (DECSET 1000/1002/1003, encoding
+1006) and then expect clicks and wheel steps instead of the terminal scrolling its own history. termlib 0.4.0
+has no mouse API: upstream has only open pull requests for it (connectbot/termlib #253 and #259), and its
+own gestures would scroll an empty scrollback on the alternate screen. So the app does it in two small
+pieces, in `org.connectbot.shelldon.terminal`, and drops them for termlib's version once that is released:
+
+- `MouseModeTracker` reads the same output bytes the emulator gets (one line in `Relay`) and follows
+  `CSI ? Pm h/l`, `ESC c` and `CSI ! p`, across buffer boundaries, skipping OSC/DCS/APC strings. It is reset
+  on connect and on disconnect. Same rule as xterm and libvterm: the last tracking mode wins, and resetting
+  any of them turns tracking off.
+- `terminalMouseReporting` is a pointer layer in front of termlib's gestures (the existing `terminalModifier`
+  hook, behind the session swipe). Only while the program has asked for the mouse, the switch in Settings
+  is on and no text is selected: a short tap sends a left click on that cell and is still passed on (so it
+  also raises the keyboard); a vertical drag sends wheel steps on the cell where it began and is not passed
+  on. Long press (select text), horizontal drag (session swipe) and pinch (zoom) are untouched.
+
+Reports are written in SGR (1006, what tmux asks for) and the original X10 form (cells up to 223). A program
+that asks for UTF-8 (1005) or urxvt (1015) gets no reports and the gestures stay local, because wrong bytes
+would be worse than none.
+
+Decisions that are guesses until tried on the phone: one wheel step per 2 text lines of finger travel
+(`LINES_PER_WHEEL_STEP`; tmux scrolls 5 lines per step, so 1 may be too fast, and the app cannot know),
+at most 8 steps per touch event and 200 per touch, and no momentum after the finger lifts. The setting is
+global and on by default; a per-host switch needs a database change and waits until someone needs it.
+Not done: drag reports (1002/1003: text selection inside tmux by dragging), mouse motion, a right click.
+**Verified:** unit tests for the parser (split sequences, strings, resets, overflow), the encoders, the step
+accumulator and the cell mapping; a Compose test that a tap, a vertical swipe, a long press and a horizontal
+swipe do what is listed above and leave the terminal's own handling alone otherwise. **Not verified:** on a
+real server with herdr or tmux.
+
 ## Security rules and features to drop
 
 - No accept-all host-key mode. A changed host key blocks the connection.

@@ -23,6 +23,9 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.connectbot.di.CoroutineDispatchers
+import org.connectbot.shelldon.terminal.MouseEncoding
+import org.connectbot.shelldon.terminal.MouseModeTracker
+import org.connectbot.shelldon.terminal.MouseTracking
 import org.connectbot.terminal.TerminalEmulatorFactory
 import org.connectbot.transport.AbsTransport
 import org.junit.Assert.assertEquals
@@ -48,6 +51,7 @@ class RelayStreamsTest {
     private val bridge = mock(TerminalBridge::class.java)
     private val transport = mock(AbsTransport::class.java)
     private val terminal = spy(TerminalEmulatorFactory.create())
+    private val mouseModes = MouseModeTracker()
     private val output = ByteArrayOutputStream()
     private val stdout = Channel<ByteArray>(Channel.UNLIMITED)
     private val stderr = Channel<ByteArray>(Channel.UNLIMITED)
@@ -55,6 +59,7 @@ class RelayStreamsTest {
     private fun relay(dispatcher: kotlinx.coroutines.CoroutineDispatcher): Relay {
         `when`(bridge.transport).thenReturn(transport)
         `when`(bridge.terminalEmulator).thenReturn(terminal)
+        `when`(bridge.mouseModes).thenReturn(mouseModes)
         `when`(transport.getOutputStreams()).thenReturn(listOf(stdout, stderr))
         doAnswer { call ->
             output.write(call.getArgument<ByteArray>(0), call.getArgument<Int>(1), call.getArgument<Int>(2))
@@ -88,6 +93,17 @@ class RelayStreamsTest {
         job.join()
         assertEquals("output\nfinal diagnostic\n", output.toString("UTF-8"))
         verify(transport).onOutputComplete()
+    }
+
+    @Test
+    fun mouseModeRequestedByTheProgram_isTrackedFromRelayedOutput() = runTest {
+        stdout.send("\u001b[?1000h\u001b[?10".toByteArray())
+        stdout.send("06h".toByteArray())
+        stdout.close()
+        stderr.close()
+        relay(StandardTestDispatcher(testScheduler)).start()
+        assertEquals(MouseTracking.CLICK, mouseModes.mode.value.tracking)
+        assertEquals(MouseEncoding.SGR, mouseModes.mode.value.encoding)
     }
 
     @Test

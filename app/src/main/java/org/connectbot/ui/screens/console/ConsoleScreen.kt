@@ -162,6 +162,7 @@ import org.connectbot.service.PromptRequest
 import org.connectbot.service.PromptResponse
 import org.connectbot.service.TerminalBridge
 import org.connectbot.service.descriptionResource
+import org.connectbot.shelldon.terminal.terminalMouseReporting
 import org.connectbot.shelldon.ui.shell.shelldonBarHeight
 import org.connectbot.shelldon.ui.shell.titleBarHideDefault
 import org.connectbot.terminal.ComposeController
@@ -760,6 +761,9 @@ fun ConsoleScreen(
     val pgUpDnGestureEnabled = remember {
         prefs.getBoolean(PreferenceConstants.PG_UPDN_GESTURE, false)
     }
+    val mouseReportingEnabled = remember {
+        prefs.getBoolean(PreferenceConstants.MOUSE_REPORTING, true)
+    }
     var fullscreen by remember { mutableStateOf(prefs.getBoolean(PreferenceConstants.FULLSCREEN, false)) }
     // Until the person chooses, the title bar hides itself on a wide window (an unfolded Fold) and stays on a phone.
     val titleBarHideFallback = titleBarHideDefault(LocalConfiguration.current.screenWidthDp)
@@ -1270,7 +1274,7 @@ fun ConsoleScreen(
                             .weight(1f),
                     ) {
                         val bridge = uiState.bridges[uiState.currentBridgeIndex]
-                        val terminalModifier = if (swipeBetweenSessions) {
+                        val sessionSwipeModifier = if (swipeBetweenSessions) {
                             Modifier.sessionSwipeNavigation(
                                 currentIndex = uiState.currentBridgeIndex,
                                 sessionCount = uiState.bridges.size,
@@ -1281,6 +1285,9 @@ fun ConsoleScreen(
                         } else {
                             Modifier
                         }
+                        // Shelldon: after the session swipe, which takes horizontal drags first.
+                        val mouseReportingActive by rememberUpdatedState(mouseReportingEnabled && !terminalSelectionActive)
+                        val terminalModifier = sessionSwipeModifier.terminalMouseReporting(bridge) { mouseReportingActive }
 
                         key(bridge.host.id) {
                             ConsoleTerminalPage(
