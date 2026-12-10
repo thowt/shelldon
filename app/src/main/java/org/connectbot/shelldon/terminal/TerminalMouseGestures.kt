@@ -26,8 +26,8 @@ internal const val LINES_PER_WHEEL_STEP = 2f
  *    keyboard as before;
  *  - a vertical drag sends mouse-wheel steps on the cell where it began, and is not passed on, so
  *    the terminal does not also scroll its own history;
- *  - a long press, a horizontal drag and a pinch are left alone: selecting text, switching
- *    sessions and zooming work as usual.
+ *  - a long press (and the drag that extends the selection after it), a horizontal drag and a
+ *    pinch are left alone: selecting text, switching sessions and zooming work as usual.
  *
  * Nothing is sent unless the program has switched mouse reporting on, so a plain shell behaves
  * exactly as before. [enabled] is asked at every touch: it is the person's switch in Settings, and
@@ -73,14 +73,21 @@ internal fun Modifier.terminalMouseGestures(
             // Someone else (the session swipe) took this gesture.
             if (change.isConsumed && !scrolling) return@awaitEachGesture
 
+            val held = change.uptimeMillis - down.uptimeMillis
+            val longPress = held >= viewConfiguration.longPressTimeoutMillis
+
             if (!change.pressed) {
-                val held = change.uptimeMillis - down.uptimeMillis
-                if (!scrolling && held < viewConfiguration.longPressTimeoutMillis) {
+                if (!scrolling && !longPress) {
                     MouseReports.press(reporting, MouseReports.BUTTON_LEFT, start.column, start.row)?.let(send)
                     MouseReports.release(reporting, MouseReports.BUTTON_LEFT, start.column, start.row)?.let(send)
                 }
                 return@awaitEachGesture
             }
+
+            // The terminal starts selecting text once a press has been held this long, and then
+            // extends the selection as the finger moves. That drag must reach the terminal, so a
+            // long press is left alone, and so is everything once a selection is on screen.
+            if (!scrolling && (longPress || !enabled())) return@awaitEachGesture
 
             val delta = change.positionChange()
             travelX += delta.x

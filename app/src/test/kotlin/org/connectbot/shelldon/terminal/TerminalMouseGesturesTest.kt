@@ -51,7 +51,11 @@ class TerminalMouseGesturesTest {
      * A 300 x 400 px view (density 1 in these tests) showing 80 x 24 cells, 3.75 x 16.67 px each. It
      * has to fit the 320 x 470 test window: touches outside the window are never delivered.
      */
-    private fun setContent(mode: MouseMode = sgr, enabled: Boolean = true) {
+    private fun setContent(
+        mode: MouseMode = sgr,
+        enabled: Boolean = true,
+        enabledProvider: () -> Boolean = { enabled },
+    ) {
         composeTestRule.setContent {
             Box(
                 Modifier
@@ -60,7 +64,7 @@ class TerminalMouseGesturesTest {
                     .terminalMouseGestures(
                         key = Unit,
                         mode = { mode },
-                        enabled = { enabled },
+                        enabled = enabledProvider,
                         grid = { 80 to 24 },
                         send = { sent += it },
                     ),
@@ -141,6 +145,43 @@ class TerminalMouseGesturesTest {
         composeTestRule.waitForIdle()
 
         assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun dragAfterALongPress_extendsTheSelection_soItReachesTheTerminal() {
+        setContent()
+        view().performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            moveBy(Offset(0f, -60f))
+            moveBy(Offset(0f, -60f))
+            moveBy(Offset(0f, -60f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertTrue(sent.isEmpty())
+        assertTrue(childScrolled != 0f)
+    }
+
+    @Test
+    fun selectionStartingMidGesture_stopsTheMouseLayer() {
+        var active = true
+        setContent(enabledProvider = { active })
+        view().performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -2f))
+        }
+        active = false
+        view().performTouchInput {
+            moveBy(Offset(0f, -60f))
+            moveBy(Offset(0f, -60f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        assertTrue(sent.isEmpty())
+        assertTrue(childScrolled != 0f)
     }
 
     @Test
