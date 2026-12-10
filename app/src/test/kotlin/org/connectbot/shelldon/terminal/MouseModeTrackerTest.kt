@@ -156,7 +156,7 @@ class MouseModeTrackerTest {
     @Test
     fun tooManyParameters_areDroppedWithoutFailing() {
         val many = (1..40).joinToString(";") { "9$it" }
-        feed("\u001B[?${many};1000h")
+        feed("\u001B[?$many;1000h")
         assertEquals(MouseMode.OFF, mode)
     }
 
