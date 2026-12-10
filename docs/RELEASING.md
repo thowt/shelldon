@@ -47,9 +47,10 @@ The internal app can never replace the release app.
 ## Cutting a release
 
 1. **Release pull request.** It changes two things: `shelldon.version` in `gradle.properties`, and the
-   heading in `CHANGELOG.md`, from `## Shelldon SSH (unreleased)` to `## Shelldon SSH 0.1.1 (2026-12-01)`
-   with a fresh unreleased section above it. That section's text becomes the release notes, so the intro
-   sentence is rewritten too. Merge it, then wait until the checks on `main` have finished.
+   heading in `CHANGELOG.md`, from `## [Unreleased]` to `## [0.1.1] - 2026-12-01` with a fresh
+   `## [Unreleased]` above it (the form matters, see "Release notes" below). That section's text becomes the
+   release notes, so the intro sentence is rewritten too. Merge it, then wait until the checks on `main`
+   have finished.
 2. **Run the workflow.** Actions, Release, Run workflow, branch `main`, type the version. Leave "Dry run"
    ticked the first time: it does every check and the whole build, then stops. Run it again with the
    box unticked.
@@ -220,6 +221,21 @@ nothing newer needs publishing.
 - The proof expires on **2028-12-08**. It lasts two years. Renew it with the wizard in the 30 days before,
   not later: `zsp publish` renews it only within that window.
 
-**Not verified yet.** A real publish of a new version from the workflow (the first one is the next
-release). Release notes are not set (`zapstore.yaml` has no `release_notes` yet, because it is not known how
-`zsp` reads this changelog's headings); check what the Zapstore page shows after the first publish.
+**Not verified yet.** A real publish of a new version from the workflow (the first one is 0.1.1), and what
+the Zapstore page shows as its notes (read the source of zsp 2.1.0 for how it picks them; nobody has seen the
+result on the page yet).
+
+### Release notes
+
+The same section of `CHANGELOG.md` is used twice: the Release workflow copies it into the draft GitHub
+release, and `zsp` publishes it to Zapstore as the notes of that version (`release_notes: ./CHANGELOG.md` in
+`zapstore.yaml`).
+
+- Headings follow Keep a Changelog: `## [0.1.1] - 2026-12-10`, and `## [Unreleased]` on top. `zsp` looks
+  for the version name of the APK in headings of that form only. The upstream history at the bottom of the
+  file has such headings, so with any other form `zsp` finds no section for our version and publishes no
+  notes at all (with a warning; it does not fall back to the whole file). The Release workflow stops when
+  its section is missing or empty.
+- A section ends at the next `## ` heading. Inside a version use `###` (Added, Changed, Fixed), never `##`.
+- Write for the people who read Zapstore: what they will notice, in plain words. `zsp` refuses a changelog
+  file larger than 2 MiB.
