@@ -32,12 +32,21 @@ import org.connectbot.data.entity.PortForward
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.service.TerminalManager
 import org.connectbot.shelldon.tunnels.ForwardBind
+import org.connectbot.shelldon.tunnels.TunnelBoard
+import org.connectbot.shelldon.tunnels.TunnelHostChoice
 import org.connectbot.util.HostConstants
+import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
 
 data class PortForwardEditorUiState(
     val forwardId: UUID = EntityIds.NONE,
+    /** The host the forward belongs to: the one it was opened from, until another is picked. */
+    val hostId: UUID = EntityIds.NONE,
+    /** The host the forward was opened from. */
+    val originalHostId: UUID = EntityIds.NONE,
+    /** Hosts a forward can be put on; empty until loaded. */
+    val hostChoices: List<TunnelHostChoice> = emptyList(),
     val nickname: String = "",
     val type: String = HostConstants.PORTFORWARD_LOCAL,
     val sourcePort: String = "",
@@ -53,6 +62,9 @@ data class PortForwardEditorUiState(
     val lanAcknowledged: Boolean = false,
 ) {
     val isRemote: Boolean get() = type == HostConstants.PORTFORWARD_REMOTE
+
+    /** A stored forward that is being put on another host. */
+    val movesToAnotherHost: Boolean get() = forwardId != EntityIds.NONE && hostId != originalHostId
     val needsDestination: Boolean get() = type != HostConstants.PORTFORWARD_DYNAMIC5
     val isSourcePortValid: Boolean get() = sourcePort.ifEmpty { "8080" }.toIntOrNull()?.let { it in 1..65535 } == true
     val isDestinationValid: Boolean
@@ -97,10 +109,19 @@ class PortForwardEditorViewModel @Inject constructor(
     private var original: PortForward? = null
     private var terminalManager: TerminalManager? = null
 
-    private val _uiState = MutableStateFlow(PortForwardEditorUiState(forwardId = forwardId))
+    private val _uiState = MutableStateFlow(PortForwardEditorUiState(forwardId = forwardId, hostId = hostId, originalHostId = hostId))
     val uiState = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            try {
+                val hosts = withContext(dispatchers.io) { repository.getHosts() }
+                _uiState.update { it.copy(hostChoices = TunnelBoard.hostChoices(hosts)) }
+            } catch (e: Exception) {
+                // Without the list the host just cannot be changed here.
+                Timber.w(e, "Could not load the hosts a tunnel can be put on")
+            }
+        }
         if (forwardId == EntityIds.NONE) {
             _uiState.update { it.copy(isLoading = false, hasUnsavedChanges = true) }
         } else {
@@ -141,6 +162,7 @@ class PortForwardEditorViewModel @Inject constructor(
         terminalManager = manager
     }
 
+    fun updateHost(value: UUID) = update { it.copy(hostId = value) }
     fun updateNickname(value: String) = update { it.copy(nickname = value) }
     fun updateType(value: String) = update { it.copy(type = value, lanAcknowledged = false) }
     fun updateSourcePort(value: String) = update { it.copy(sourcePort = value) }
@@ -168,7 +190,7 @@ class PortForwardEditorViewModel @Inject constructor(
                     }
                     val portForward = PortForward(
                         id = original?.id ?: UUID.randomUUID(),
-                        hostId = hostId,
+                        hostId = state.hostId,
                         nickname = state.nickname,
                         type = state.type,
                         sourceAddr = sourceAddress,
@@ -177,8 +199,19 @@ class PortForwardEditorViewModel @Inject constructor(
                         destPort = if (state.needsDestination) destination[1].toInt() else 0,
                     )
                     val saved = repository.savePortForward(portForward)
-                    val bridge = terminalManager?.bridgesFlow?.value?.find { it.host.id == hostId }
-                    if (bridge?.transport?.isConnected() == true) {
+                    val bridge = terminalManager?.bridgesFlow?.value?.find { it.host.id == state.hostId }
+                    if (state.movesToAnotherHost) {
+                        // It leaves its old host: take it out of that connection, which stops it there.
+                        val oldBridge = terminalManager?.bridgesFlow?.value?.find { it.host.id == hostId }
+                        val oldForward = original?.let { old -> oldBridge?.portForwards?.find { it.id == old.id } }
+                        val wasEnabled = oldForward?.isEnabled() ?: false
+                        if (oldBridge != null && oldForward != null) oldBridge.transport?.removePortForward(oldForward)
+                        // On the new host it joins the open connection, and runs if it was running.
+                        if (bridge?.transport?.isConnected() == true) {
+                            bridge.transport?.addPortForward(saved)
+                            if (wasEnabled) bridge.transport?.enablePortForward(saved)
+                        }
+                    } else if (bridge?.transport?.isConnected() == true) {
                         val oldForward = original?.let { old -> bridge.portForwards.find { it.id == old.id } }
                         val wasEnabled = oldForward?.isEnabled() ?: false
                         oldForward?.let { bridge.transport?.removePortForward(it) }

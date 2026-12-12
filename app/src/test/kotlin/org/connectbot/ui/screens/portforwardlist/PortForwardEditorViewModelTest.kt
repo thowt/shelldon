@@ -43,6 +43,7 @@ import org.junit.Test
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import java.util.UUID
@@ -165,6 +166,150 @@ class PortForwardEditorViewModelTest {
         verify(transport).removePortForward(bridgeForward)
         verify(transport).addPortForward(updated)
         verify(transport).enablePortForward(updated)
+    }
+
+    private val hostA = Host(id = UUID(0, 5), nickname = "alpha", protocol = "ssh", username = "user", hostname = "a.example.com", port = 22)
+    private val hostB = Host(id = UUID(0, 6), nickname = "beta", protocol = "ssh", username = "user", hostname = "b.example.com", port = 22)
+    private val storedOnA = PortForward(
+        id = UUID(0, 9),
+        hostId = hostA.id,
+        nickname = "socks",
+        type = HostConstants.PORTFORWARD_DYNAMIC5,
+        sourcePort = 9999,
+        destAddr = null,
+        destPort = 0,
+    )
+
+    private fun editorOfStoredForward() = PortForwardEditorViewModel(
+        SavedStateHandle(mapOf("hostId" to hostA.id.toString(), "forwardId" to storedOnA.id.toString())),
+        repository,
+        dispatchers,
+    )
+
+    private fun liveBridge(host: Host, connected: Boolean, forwards: List<PortForward>): Pair<TerminalBridge, AbsTransport> {
+        val transport = mock(AbsTransport::class.java)
+        `when`(transport.isConnected()).thenReturn(connected)
+        val bridge = mock(TerminalBridge::class.java)
+        `when`(bridge.host).thenReturn(host)
+        `when`(bridge.transport).thenReturn(transport)
+        `when`(bridge.portForwards).thenReturn(forwards)
+        return bridge to transport
+    }
+
+    private fun managerOf(vararg bridges: TerminalBridge): TerminalManager {
+        val manager = mock(TerminalManager::class.java)
+        `when`(manager.bridgesFlow).thenReturn(MutableStateFlow(bridges.toList()))
+        return manager
+    }
+
+    @Test
+    fun theHostsAreOfferedAndTheOpenedHostIsSelected() = runTest {
+        `when`(repository.getPortForwardById(storedOnA.id)).thenReturn(storedOnA)
+        `when`(repository.getHosts(false)).thenReturn(listOf(hostB, hostA))
+        val viewModel = editorOfStoredForward()
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf("alpha", "beta"), state.hostChoices.map { it.name })
+        assertEquals(hostA.id, state.hostId)
+        assertFalse(state.movesToAnotherHost)
+        assertFalse(state.hasUnsavedChanges)
+    }
+
+    @Test
+    fun pickingAnotherHostIsAnUnsavedChangeThatMovesTheForward() = runTest {
+        `when`(repository.getPortForwardById(storedOnA.id)).thenReturn(storedOnA)
+        `when`(repository.getHosts(false)).thenReturn(listOf(hostA, hostB))
+        val viewModel = editorOfStoredForward()
+
+        viewModel.updateHost(hostB.id)
+
+        assertEquals(hostB.id, viewModel.uiState.value.hostId)
+        assertTrue(viewModel.uiState.value.movesToAnotherHost)
+        assertTrue(viewModel.uiState.value.hasUnsavedChanges)
+        // Picking the first host again is not a move.
+        viewModel.updateHost(hostA.id)
+        assertFalse(viewModel.uiState.value.movesToAnotherHost)
+    }
+
+    @Test
+    fun savingAfterPickingAnotherHostStoresTheForwardOnThatHost() = runTest {
+        `when`(repository.getPortForwardById(storedOnA.id)).thenReturn(storedOnA)
+        `when`(repository.getHosts(false)).thenReturn(listOf(hostA, hostB))
+        `when`(repository.savePortForward(any(PortForward::class.java) ?: storedOnA)).thenAnswer { it.getArgument<PortForward>(0) }
+        val viewModel = editorOfStoredForward()
+
+        viewModel.updateHost(hostB.id)
+        var navigated = false
+        viewModel.save { navigated = true }
+
+        val captured = ArgumentCaptor.forClass(PortForward::class.java)
+        verify(repository).savePortForward(captured.capture() ?: storedOnA)
+        assertEquals(storedOnA.copy(hostId = hostB.id), captured.value)
+        assertTrue(navigated)
+    }
+
+    @Test
+    fun aRunningForwardLeavesTheOldConnectionAndStartsOnTheNewOne() = runTest {
+        `when`(repository.getPortForwardById(storedOnA.id)).thenReturn(storedOnA)
+        `when`(repository.getHosts(false)).thenReturn(listOf(hostA, hostB))
+        val moved = storedOnA.copy(hostId = hostB.id)
+        `when`(repository.savePortForward(moved)).thenReturn(moved)
+
+        val running = storedOnA.copy()
+        running.setEnabled(true)
+        val (bridgeA, transportA) = liveBridge(hostA, connected = true, forwards = listOf(running))
+        val (bridgeB, transportB) = liveBridge(hostB, connected = true, forwards = emptyList())
+        val viewModel = editorOfStoredForward()
+        viewModel.setTerminalManager(managerOf(bridgeA, bridgeB))
+
+        viewModel.updateHost(hostB.id)
+        viewModel.save {}
+
+        verify(transportA).removePortForward(running)
+        verify(transportA, never()).addPortForward(any(PortForward::class.java) ?: moved)
+        verify(transportB).addPortForward(moved)
+        verify(transportB).enablePortForward(moved)
+    }
+
+    @Test
+    fun aStoppedForwardJoinsTheNewConnectionButDoesNotStart() = runTest {
+        `when`(repository.getPortForwardById(storedOnA.id)).thenReturn(storedOnA)
+        `when`(repository.getHosts(false)).thenReturn(listOf(hostA, hostB))
+        val moved = storedOnA.copy(hostId = hostB.id)
+        `when`(repository.savePortForward(moved)).thenReturn(moved)
+
+        val stopped = storedOnA.copy()
+        val (bridgeA, transportA) = liveBridge(hostA, connected = true, forwards = listOf(stopped))
+        val (bridgeB, transportB) = liveBridge(hostB, connected = true, forwards = emptyList())
+        val viewModel = editorOfStoredForward()
+        viewModel.setTerminalManager(managerOf(bridgeA, bridgeB))
+
+        viewModel.updateHost(hostB.id)
+        viewModel.save {}
+
+        verify(transportA).removePortForward(stopped)
+        verify(transportB).addPortForward(moved)
+        verify(transportB, never()).enablePortForward(any(PortForward::class.java) ?: moved)
+    }
+
+    @Test
+    fun aForwardMovedToAnUnconnectedHostIsOnlyRemovedFromTheOldConnection() = runTest {
+        `when`(repository.getPortForwardById(storedOnA.id)).thenReturn(storedOnA)
+        `when`(repository.getHosts(false)).thenReturn(listOf(hostA, hostB))
+        val moved = storedOnA.copy(hostId = hostB.id)
+        `when`(repository.savePortForward(moved)).thenReturn(moved)
+
+        val running = storedOnA.copy()
+        running.setEnabled(true)
+        val (bridgeA, transportA) = liveBridge(hostA, connected = true, forwards = listOf(running))
+        val viewModel = editorOfStoredForward()
+        viewModel.setTerminalManager(managerOf(bridgeA))
+
+        viewModel.updateHost(hostB.id)
+        viewModel.save {}
+
+        verify(transportA).removePortForward(running)
+        verify(transportA, never()).addPortForward(any(PortForward::class.java) ?: moved)
     }
 
     @Test

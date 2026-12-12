@@ -34,6 +34,9 @@ data class TunnelHost(val host: Host, val connected: Boolean, val items: List<Tu
     val runningCount: Int get() = items.count { it.state == TunnelState.RUNNING }
 }
 
+/** A host a tunnel can belong to, as the editor offers it. */
+data class TunnelHostChoice(val id: UUID, val name: String)
+
 /** Every port forward, grouped by host, with what is running. Pure, so it can be tested without a phone. */
 object TunnelBoard {
     fun hostName(host: Host): String = host.nickname.ifBlank { host.hostname }
@@ -65,6 +68,12 @@ object TunnelBoard {
             }
             .sortedWith(compareBy({ hostName(it.host).lowercase() }, { it.host.id }))
     }
+
+    /** The hosts a tunnel can be put on: saved SSH hosts, by name. Quick-connect hosts and other protocols have no tunnels. */
+    fun hostChoices(hosts: List<Host>): List<TunnelHostChoice> = hosts
+        .filter { !it.isTemporary && it.protocol == "ssh" }
+        .sortedWith(compareBy({ hostName(it).lowercase() }, { it.id }))
+        .map { TunnelHostChoice(it.id, hostName(it)) }
 
     private val ipv4Loopback = Regex("127(\\.\\d{1,3}){3}")
 
