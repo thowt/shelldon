@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Dns
@@ -291,6 +292,7 @@ internal fun HostCard(
     caption: String? = null,
     onMoveToGroup: (() -> Unit)? = null,
     onFiles: (() -> Unit)? = null,
+    onNewSession: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showStatusDialog by remember { mutableStateOf(false) }
@@ -422,6 +424,7 @@ internal fun HostCard(
                             onDelete = onDelete,
                             onMoveToGroup = onMoveToGroup,
                             onFiles = onFiles,
+                            onNewSession = onNewSession,
                         ),
                     )
                 }
@@ -491,6 +494,7 @@ internal class HostMenuActions(
     val onDelete: () -> Unit,
     val onMoveToGroup: (() -> Unit)? = null,
     val onFiles: (() -> Unit)? = null,
+    val onNewSession: (() -> Unit)? = null,
 )
 
 /**
@@ -526,6 +530,7 @@ internal fun HostActionsMenu(
             onDelete = { showDeleteDialog = true },
             onMoveToGroup = actions.onMoveToGroup,
             onFiles = actions.onFiles,
+            onNewSession = actions.onNewSession,
         )
     }
 
@@ -576,6 +581,7 @@ private fun HostMenuItems(
     onDelete: () -> Unit,
     onMoveToGroup: (() -> Unit)?,
     onFiles: (() -> Unit)?,
+    onNewSession: (() -> Unit)?,
 ) {
     Column {
         DropdownMenuItem(
@@ -612,6 +618,18 @@ private fun HostMenuItems(
                 enabled = connectionState == ConnectionState.CONNECTED,
                 leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
                 modifier = Modifier.testTag("host_files_${host.id}"),
+            )
+        }
+        // One more connection to a host that is already connected; a host that is not just connects.
+        if (host.protocol == "ssh" && onNewSession != null && connectionState == ConnectionState.CONNECTED) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.shelldon_host_new_session)) },
+                onClick = {
+                    onDismiss()
+                    onNewSession()
+                },
+                leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
+                modifier = Modifier.testTag("host_new_session_${host.id}"),
             )
         }
         if (onMoveToGroup != null) {
