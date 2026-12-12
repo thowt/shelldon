@@ -538,6 +538,32 @@ class ShelldonHostListContentTest {
     }
 
     @Test
+    fun hostCard_menuOffersANewSession_onlyWhileTheHostIsConnected() {
+        val live = testHost(id = UUID(0, 43), nickname = "live")
+        val idle = testHost(id = UUID(0, 44), nickname = "idle")
+        val opened = mutableListOf<Host>()
+        setContent(
+            uiState = HostListUiState(
+                hosts = listOf(live, idle),
+                connectionStates = mapOf(live.id to ConnectionState.CONNECTED, idle.id to ConnectionState.DISCONNECTED),
+            ),
+            onNewSession = { opened += it },
+        )
+        val label = composeTestRule.activity.getString(R.string.shelldon_host_new_session)
+
+        // A host that is not connected just connects, so there is nothing to add to.
+        composeTestRule.onNodeWithTag(HostListTestTags.itemRow(idle.id)).performTouchInput { longClick() }
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.list_host_edit)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(label).assertDoesNotExist()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.list_host_edit)).performClick()
+
+        composeTestRule.onNodeWithTag(HostListTestTags.itemRow(live.id)).performTouchInput { longClick() }
+        composeTestRule.onNodeWithText(label).assertIsDisplayed()
+        composeTestRule.onNodeWithText(label).performClick()
+        assertEquals(listOf(live), opened)
+    }
+
+    @Test
     fun hostCard_inShortcutMode_longPressOpensNoMenu() {
         val host = testHost(id = UUID(0, 41), nickname = "prod")
         setContent(uiState = HostListUiState(hosts = listOf(host)), makingShortcut = true)
@@ -669,6 +695,7 @@ class ShelldonHostListContentTest {
         onImportSsh: () -> Unit = {},
         onRestoreBackup: () -> Unit = {},
         onNavigateToFiles: (Host) -> Unit = {},
+        onNewSession: (Host) -> Unit = {},
         onNavigateToConsole: (Host) -> Unit = {},
         onSelectShortcut: (Host) -> Unit = {},
         onNavigateToEditHost: (Host?) -> Unit = {},
@@ -703,6 +730,7 @@ class ShelldonHostListContentTest {
                     onImportSsh = onImportSsh,
                     onRestoreBackup = onRestoreBackup,
                     onNavigateToFiles = onNavigateToFiles,
+                    onNewSession = onNewSession,
                     unsavedSessions = unsavedSessions,
                     lastSessions = lastSessions,
                     onSaveActiveSession = onSaveActiveSession,
