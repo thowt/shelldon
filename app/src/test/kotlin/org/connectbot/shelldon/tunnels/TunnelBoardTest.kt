@@ -34,6 +34,15 @@ class TunnelBoardTest {
     private val dbShell = forward(db, "psql", 5432)
 
     @Test
+    fun hostChoicesAreSavedSshHostsByName() {
+        val quick = Host(id = UUID(0, 4), nickname = "quick", hostname = "q.example.com", isTemporary = true)
+        val telnet = Host(id = UUID(0, 5), nickname = "switch", hostname = "sw.example.com", protocol = "telnet")
+        val choices = TunnelBoard.hostChoices(listOf(web, quick, db, telnet, unused))
+        assertThat(choices.map { it.name }).containsExactly("db.example.com", "idle", "web")
+        assertThat(choices.map { it.id }).containsExactly(db.id, unused.id, web.id)
+    }
+
+    @Test
     fun hostsWithoutForwardsAreLeftOut() {
         val board = TunnelBoard.build(listOf(web, db, unused), listOf(webAdmin, dbShell)) { null }
         assertThat(board.map { it.host.id }).containsExactly(db.id, web.id)

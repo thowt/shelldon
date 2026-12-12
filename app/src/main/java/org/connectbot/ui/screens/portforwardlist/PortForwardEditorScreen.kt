@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.connectbot.R
 import org.connectbot.data.EntityIds
+import org.connectbot.shelldon.ui.tunnels.TunnelHostPicker
 import org.connectbot.ui.LocalTerminalManager
 import org.connectbot.ui.components.EditorScaffold
 import org.connectbot.util.HostConstants
@@ -76,6 +77,7 @@ fun PortForwardEditorScreen(
     PortForwardEditorScreenContent(
         uiState = uiState,
         onNavigateBack = onNavigateBack,
+        onHostChange = viewModel::updateHost,
         onNicknameChange = viewModel::updateNickname,
         onTypeChange = viewModel::updateType,
         onSourcePortChange = viewModel::updateSourcePort,
@@ -102,6 +104,7 @@ fun PortForwardEditorScreenContent(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
     onLanAcknowledgedChange: (Boolean) -> Unit = {},
+    onHostChange: (UUID) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var typeMenuExpanded by remember { mutableStateOf(false) }
@@ -144,6 +147,16 @@ fun PortForwardEditorScreenContent(
                     .verticalScroll(rememberScrollState())
                     .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
             ) {
+                // Only when there is another host to pick; the choices are empty until they are loaded.
+                if (uiState.hostChoices.size > 1) {
+                    TunnelHostPicker(
+                        choices = uiState.hostChoices,
+                        selected = uiState.hostId,
+                        moving = uiState.movesToAnotherHost,
+                        onSelect = onHostChange,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
                 OutlinedTextField(
                     value = uiState.nickname,
                     onValueChange = onNicknameChange,

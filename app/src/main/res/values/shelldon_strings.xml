@@ -520,6 +520,8 @@
     <string name="shelldon_tunnels_host_offline">Not connected</string>
     <string name="shelldon_tunnels_connect">Connect</string>
     <string name="shelldon_tunnel_new">New tunnel</string>
+    <string name="shelldon_tunnel_host">Host</string>
+    <string name="shelldon_tunnel_host_moves">Moves the tunnel to this host. A running tunnel stops on the old host and starts on this one if it is connected.</string>
     <string name="shelldon_tunnel_pick_host">Add a tunnel to which host?</string>
     <string name="shelldon_tunnel_exposed">Open to the network: %1$s</string>
     <string name="shelldon_tunnel_start_failed">Could not start %1$s</string>
