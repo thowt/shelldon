@@ -514,17 +514,23 @@
     <string name="shelldon_tunnels_no_hosts_title">No SSH hosts yet</string>
     <string name="shelldon_tunnels_empty">A tunnel sends a port through an SSH connection: reach a database on a server, or start a SOCKS proxy. Add one to a host.</string>
     <string name="shelldon_tunnels_no_hosts">Port forwards belong to SSH hosts. Add a host first.</string>
-    <string name="shelldon_tunnels_hint">A tunnel runs inside its host’s SSH session. It stops when that session ends.</string>
+    <string name="shelldon_tunnels_hint">A tunnel runs inside its host’s SSH session. It stops when that session ends. Press and hold a tunnel to start, stop, edit or delete it.</string>
     <!-- The wording is the same for every count. -->
     <string name="shelldon_tunnels_host_connected" tools:ignore="PluralsCandidate">Connected, %1$d of %2$d running</string>
     <string name="shelldon_tunnels_host_offline">Not connected</string>
     <string name="shelldon_tunnels_connect">Connect</string>
-    <string name="shelldon_tunnels_manage">Manage</string>
     <string name="shelldon_tunnel_new">New tunnel</string>
     <string name="shelldon_tunnel_pick_host">Add a tunnel to which host?</string>
     <string name="shelldon_tunnel_exposed">Open to the network: %1$s</string>
     <string name="shelldon_tunnel_start_failed">Could not start %1$s</string>
     <string name="shelldon_tunnel_stop_failed">Could not stop %1$s</string>
+    <string name="shelldon_tunnel_delete_failed">Could not delete %1$s</string>
+    <string name="shelldon_tunnel_options">Tunnel options</string>
+    <string name="shelldon_tunnel_start">Start</string>
+    <string name="shelldon_tunnel_stop">Stop</string>
+    <string name="shelldon_tunnel_edit">Edit</string>
+    <string name="shelldon_tunnel_delete_title">Delete tunnel?</string>
+    <string name="shelldon_tunnel_delete_body">\u201c%1$s\u201d is removed from the host. If it is running, it stops.</string>
     <string name="shelldon_tunnel_not_connected">%1$s: the host is not connected</string>
 
     <!-- Files (SFTP) -->

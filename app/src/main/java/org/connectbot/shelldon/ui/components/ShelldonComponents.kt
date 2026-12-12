@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.connectbot.R
+import org.connectbot.shelldon.ui.hostlist.tapOrLongPress
 import java.util.UUID
 
 /*
@@ -109,13 +110,16 @@ internal fun ShelldonQuietTile(
 
 /**
  * A card with a [tile] on the left, the lines of [content] in the middle and an optional [trailing]
- * control on the right. Clickable when [onClick] is given.
+ * control on the right. Clickable when [onClick] is given; [onLongClick] adds a long press (the card
+ * must be clickable too), and [longClickLabel] is what TalkBack offers for it.
  */
 @Composable
 internal fun ShelldonRowCard(
     tile: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -132,7 +136,18 @@ internal fun ShelldonRowCard(
             }
         }
     }
-    if (onClick != null) {
+    if (onClick != null && onLongClick != null) {
+        // Surface(onClick) has no long press, so the gestures go on a plain Surface.
+        val shape = RoundedCornerShape(20.dp)
+        Surface(
+            shape = shape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = modifier
+                .fillMaxWidth()
+                .tapOrLongPress(shape, onClick, onLongClick, longClickLabel),
+            content = body,
+        )
+    } else if (onClick != null) {
         Surface(
             onClick = onClick,
             shape = RoundedCornerShape(20.dp),

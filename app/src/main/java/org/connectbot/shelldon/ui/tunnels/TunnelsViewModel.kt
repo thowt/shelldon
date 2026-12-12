@@ -39,7 +39,7 @@ data class TunnelsUiState(
 
 /** Something the screen should tell the user once. [serial] makes two equal notices distinct. */
 data class TunnelNotice(val serial: Long, val kind: Kind, val name: String) {
-    enum class Kind { START_FAILED, STOP_FAILED, NOT_CONNECTED }
+    enum class Kind { START_FAILED, STOP_FAILED, NOT_CONNECTED, DELETE_FAILED }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -116,6 +116,28 @@ class TunnelsViewModel @Inject constructor(
                 false
             }
             if (!done) notify(if (run) TunnelNotice.Kind.START_FAILED else TunnelNotice.Kind.STOP_FAILED, name)
+            refresh.value += 1
+        }
+    }
+
+    /**
+     * Deletes one forward for good. If its host is connected, the forward is taken out of that
+     * connection too, which also stops it.
+     */
+    fun delete(item: TunnelItem) {
+        viewModelScope.launch {
+            val forward = item.forward
+            try {
+                withContext(dispatchers.io) {
+                    repository.deletePortForward(forward)
+                    val bridge = manager.value?.bridgesFlow?.value?.find { it.host.id == forward.hostId }
+                    val live = bridge?.portForwards?.find { it.id == forward.id }
+                    if (bridge != null && live != null) bridge.transport?.removePortForward(live)
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Tunnel %s could not be deleted", forward.nickname)
+                notify(TunnelNotice.Kind.DELETE_FAILED, forward.nickname)
+            }
             refresh.value += 1
         }
     }
