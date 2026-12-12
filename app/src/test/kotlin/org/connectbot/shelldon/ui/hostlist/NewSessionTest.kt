@@ -48,10 +48,14 @@ class NewSessionTest {
 
     @Test
     fun aNewSessionIsACopyOfTheHostWithAnIdAndNicknameOfItsOwn() = runTest {
+        // Everything a stub returns is built before the stubbing starts: creating a mock while another
+        // one is half stubbed makes Mockito fail.
         val opened = bridgeOf(host.copy(id = UUID(0, 2), nickname = "alpha (2)"))
+        val running = MutableStateFlow(listOf(bridgeOf(host)))
+        val withLogin = host.copy(username = "inherited")
         val manager = mock<TerminalManager> {
-            onBlocking { withEffectiveLogin(host) } doReturn host.copy(username = "inherited")
-            on { bridgesFlow } doReturn MutableStateFlow(listOf(bridgeOf(host)))
+            onBlocking { withEffectiveLogin(host) } doReturn withLogin
+            on { bridgesFlow } doReturn running
             on { openTemporaryConnection(any()) } doReturn opened
         }
 
@@ -72,11 +76,12 @@ class NewSessionTest {
 
     @Test
     fun aThirdSessionGetsTheNextNumber() = runTest {
-        val running = listOf(bridgeOf(host), bridgeOf(host.copy(id = UUID(0, 2), nickname = "alpha (2)")))
+        val running = MutableStateFlow(listOf(bridgeOf(host), bridgeOf(host.copy(id = UUID(0, 2), nickname = "alpha (2)"))))
+        val opened = bridgeOf(host.copy(id = UUID(0, 3), nickname = "alpha (3)"))
         val manager = mock<TerminalManager> {
             onBlocking { withEffectiveLogin(host) } doReturn host
-            on { bridgesFlow } doReturn MutableStateFlow(running)
-            on { openTemporaryConnection(any()) } doReturn bridgeOf(host)
+            on { bridgesFlow } doReturn running
+            on { openTemporaryConnection(any()) } doReturn opened
         }
 
         manager.openNewSession(host)
