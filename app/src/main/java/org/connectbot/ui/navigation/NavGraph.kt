@@ -191,9 +191,6 @@ fun ConnectBotNavHost(
                     onEditForward = { hostId, forwardId ->
                         navController.navigateSafely("${NavDestinations.PORT_FORWARD_EDITOR}/$hostId/${forwardId ?: EntityIds.NONE}")
                     },
-                    onManageHost = { hostId ->
-                        navController.navigateSafely("${NavDestinations.PORT_FORWARD_LIST}/$hostId")
-                    },
                 )
             }
 

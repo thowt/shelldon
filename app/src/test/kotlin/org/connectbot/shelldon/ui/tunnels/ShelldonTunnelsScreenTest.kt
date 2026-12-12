@@ -10,9 +10,11 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +31,12 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.timeout
+import org.mockito.kotlin.verifyBlocking
 import java.util.UUID
 
 /** The Tunnels tab, driven through its real view model over a stand-in repository. */
@@ -65,17 +71,16 @@ class ShelldonTunnelsScreenTest {
 
     private class Calls {
         var connected: Host? = null
-        var managedHost: UUID? = null
         var editedHost: UUID? = null
         var editedForward: UUID? = null
         var editCalls = 0
-        var manageCalls = 0
     }
 
     private val calls = Calls()
+    private lateinit var repository: HostRepository
 
     private fun setContent(hosts: List<Host>, forwards: List<PortForward>) {
-        val repository = mock<HostRepository> {
+        repository = mock<HostRepository> {
             on { observeHosts() } doReturn flowOf(hosts)
             on { observeAllPortForwards() } doReturn flowOf(forwards)
         }
@@ -89,10 +94,6 @@ class ShelldonTunnelsScreenTest {
                         calls.editCalls++
                         calls.editedHost = hostId
                         calls.editedForward = forwardId
-                    },
-                    onManageHost = {
-                        calls.manageCalls++
-                        calls.managedHost = it
                     },
                     viewModel = viewModel,
                 )
@@ -134,18 +135,75 @@ class ShelldonTunnelsScreenTest {
     }
 
     @Test
-    fun aTunnelOfAnUnconnectedHost_canBeConnectedManagedAndOpened() {
+    fun aTunnelOfAnUnconnectedHost_canBeConnectedAndOpened() {
         setContent(listOf(host), listOf(forward))
 
         composeTestRule.onNodeWithTag("tunnel_connect_bastion").performClick()
         assertEquals(host.id, calls.connected?.id)
 
-        composeTestRule.onNodeWithTag("tunnel_manage_bastion").performClick()
-        assertEquals(host.id, calls.managedHost)
-
         composeTestRule.onNodeWithTag("tunnel_row_postgres").performClick()
         assertEquals(host.id, calls.editedHost)
         assertEquals(forward.id, calls.editedForward)
+    }
+
+    @Test
+    fun thereIsNoManageButton_theTunnelsAreManagedOnTheTab() {
+        setContent(listOf(host), listOf(forward))
+
+        composeTestRule.onNodeWithTag("tunnel_manage_bastion").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Manage").assertDoesNotExist()
+    }
+
+    @Test
+    fun aLongPressOpensTheMenu_withoutStartOrStopWhileTheHostIsNotConnected() {
+        setContent(listOf(host), listOf(forward))
+
+        composeTestRule.onNodeWithTag("tunnel_row_postgres").performTouchInput { longClick() }
+
+        composeTestRule.onNodeWithText(string(R.string.shelldon_tunnel_edit)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(string(R.string.shelldon_delete)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(string(R.string.shelldon_tunnel_start)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(string(R.string.shelldon_tunnel_stop)).assertDoesNotExist()
+        // The long press did not also count as a tap.
+        assertEquals(0, calls.editCalls)
+    }
+
+    @Test
+    fun editInTheMenu_opensTheEditorOfThatTunnel() {
+        setContent(listOf(host), listOf(forward))
+
+        composeTestRule.onNodeWithTag("tunnel_row_postgres").performTouchInput { longClick() }
+        composeTestRule.onNodeWithText(string(R.string.shelldon_tunnel_edit)).performClick()
+
+        assertEquals(1, calls.editCalls)
+        assertEquals(host.id, calls.editedHost)
+        assertEquals(forward.id, calls.editedForward)
+    }
+
+    @Test
+    fun deleteInTheMenu_asksFirst_andCancelKeepsTheTunnel() {
+        setContent(listOf(host), listOf(forward))
+
+        composeTestRule.onNodeWithTag("tunnel_row_postgres").performTouchInput { longClick() }
+        composeTestRule.onNodeWithText(string(R.string.shelldon_delete)).performClick()
+
+        composeTestRule.onNodeWithText(string(R.string.shelldon_tunnel_delete_title)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(string(R.string.shelldon_cancel)).performClick()
+
+        composeTestRule.onNodeWithText(string(R.string.shelldon_tunnel_delete_title)).assertDoesNotExist()
+        verifyBlocking(repository, never()) { deletePortForward(any()) }
+    }
+
+    @Test
+    fun deleteInTheMenu_removesTheTunnelOnceConfirmed() {
+        setContent(listOf(host), listOf(forward))
+
+        composeTestRule.onNodeWithTag("tunnel_row_postgres").performTouchInput { longClick() }
+        composeTestRule.onNodeWithText(string(R.string.shelldon_delete)).performClick()
+        composeTestRule.onNodeWithTag("tunnel_delete_confirm").performClick()
+
+        // The view model deletes on the IO dispatcher, so give it a moment.
+        verifyBlocking(repository, timeout(5_000)) { deletePortForward(forward) }
     }
 
     @Test
