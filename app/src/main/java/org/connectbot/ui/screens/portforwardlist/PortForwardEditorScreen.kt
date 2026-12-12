@@ -153,7 +153,7 @@ fun PortForwardEditorScreenContent(
                         choices = uiState.hostChoices,
                         selected = uiState.hostId,
                         moving = uiState.movesToAnotherHost,
-                        onSelected = onHostChange,
+                        onSelect = onHostChange,
                     )
                     Spacer(Modifier.height(8.dp))
                 }

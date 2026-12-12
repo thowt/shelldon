@@ -37,7 +37,7 @@ internal fun TunnelHostPicker(
     choices: List<TunnelHostChoice>,
     selected: UUID,
     moving: Boolean,
-    onSelected: (UUID) -> Unit,
+    onSelect: (UUID) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -69,7 +69,7 @@ internal fun TunnelHostPicker(
                     text = { Text(choice.name) },
                     onClick = {
                         expanded = false
-                        onSelected(choice.id)
+                        onSelect(choice.id)
                     },
                     modifier = Modifier.testTag(TunnelHostPickerTags.option(choice.id)),
                 )
