@@ -38,7 +38,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -189,9 +188,10 @@ private fun VaultUnlockScreen(
         if (refreshBiometric()) launchBiometric()
     }
 
-    // Ask for the fingerprint straight away, as when coming back to a locked app. What is set up is
-    // read afresh each time: the view model outlives many lock screens and may be out of date.
-    LaunchedEffect(Unit) {
+    // Ask for the fingerprint as soon as the app is in front, as when coming back to a locked app (see
+    // [ForegroundEffect] for why not from the first composition). What is set up is read afresh each
+    // time: the view model outlives many lock screens and may be out of date.
+    ForegroundEffect {
         refreshAndLaunchBiometric()
     }
 
