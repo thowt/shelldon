@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for dependency_freshness.py. Run: python3 -m unittest discover -s .github/scripts -p 'test_dependency_freshness.py'"""
 
+import os
 import tomllib
 import unittest
 
@@ -68,8 +69,24 @@ class LatestTest(unittest.TestCase):
     def test_pre_release_in_use_may_move_to_final(self):
         self.assertEqual("1.5.0", df.latest("1.5.0-rc01", ["1.4.0", "1.5.0-rc01", "1.5.0"]))
 
+    def test_pre_release_prefers_the_final_over_a_newer_line_s_alpha(self):
+        versions = ["1.4.0", "1.5.0-rc01", "1.5.0", "1.6.0-alpha02"]
+        self.assertEqual("1.5.0", df.latest("1.5.0-rc01", versions))
+
+    def test_pre_release_with_no_newer_final_follows_the_pre_releases(self):
+        self.assertEqual("1.4.0-alpha03", df.latest("1.4.0-alpha02", ["1.3.0", "1.4.0-alpha02", "1.4.0-alpha03"]))
+
     def test_nothing_stable_gives_none(self):
         self.assertIsNone(df.latest("1.0.0", ["1.1.0-beta1"]))
+
+
+class WatchListTest(unittest.TestCase):
+    def test_every_watched_key_exists_in_the_catalog(self):
+        # A renamed version key would otherwise drop its library from the watch list without a word.
+        catalog_path = os.path.join(os.path.dirname(__file__), "..", "..", "gradle", "libs.versions.toml")
+        with open(catalog_path, "rb") as handle:
+            keys = set(tomllib.load(handle)["versions"])
+        self.assertEqual(set(), df.WATCH - keys)
 
 
 class CatalogTest(unittest.TestCase):
