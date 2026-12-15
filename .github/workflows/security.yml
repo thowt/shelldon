@@ -9,7 +9,8 @@ name: Security
 #               tooling : everything in gradle/verification-metadata.xml, which also holds the Android
 #                         Gradle plugin, lint, test and formatting tools. Shown in the run summary and
 #                         as a warning, never fails the check, because those versions are chosen by
-#                         the tools and not by this repository
+#                         the tools and not by this repository. A last step then says which tool
+#                         brings each flagged library in
 # gitleaks and OSV-Scanner are downloaded as release binaries and checked against a SHA-256 written here, so a
 # replaced release asset fails the run instead of being executed. No third-party action runs, no
 # secret is read, the token is read-only. To update a tool: change the version and the checksum
@@ -169,3 +170,29 @@ jobs:
               ;;
             *) echo "::error::OSV-Scanner failed with exit code $code"; exit "$code" ;;
           esac
+
+      - name: Find which build tool brings in the flagged libraries (report only)
+        # OSV-Scanner names the flagged library but not the tool that needs it, and the tool is what has
+        # to be updated. This reads the Gradle dependency trees (buildscript classpaths and every
+        # configuration of the app and the modules) and prints, for each flagged library, the chain from
+        # the top-level dependency down to it. Report only: nothing here can fail the run.
+        if: always()
+        continue-on-error: true
+        run: |
+          set -u
+          if [ ! -s "$RUNNER_TEMP/tooling.md" ]; then
+            echo "Nothing flagged in the build tooling."
+            exit 0
+          fi
+          ./gradlew --console=plain --max-workers=2 --no-configuration-cache --continue \
+            buildEnvironment :app:dependencies :ctap2:dependencies :ctap2-android:dependencies \
+            :mosh:dependencies :translations:dependencies > "$RUNNER_TEMP/trees.txt" 2>&1 || true
+          ./gradlew --console=plain --max-workers=2 --no-configuration-cache \
+            :build-logic:buildEnvironment > "$RUNNER_TEMP/trees-logic.txt" 2>&1 || true
+          echo "Dependency trees read: $(wc -l < "$RUNNER_TEMP/trees.txt") + $(wc -l < "$RUNNER_TEMP/trees-logic.txt") lines"
+          python3 -I .github/scripts/tooling_parents.py "$RUNNER_TEMP/tooling.md" \
+            "$RUNNER_TEMP/trees.txt" "$RUNNER_TEMP/trees-logic.txt" > "$RUNNER_TEMP/parents.md"
+          echo "::group::Who brings in the flagged build-tool libraries"
+          cat "$RUNNER_TEMP/parents.md"
+          echo "::endgroup::"
+          cat "$RUNNER_TEMP/parents.md" >> "$GITHUB_STEP_SUMMARY"
