@@ -47,8 +47,8 @@ that can later be offered to the public.
 - **Icon (decided 2026-11-16):** a 3D-style green turtle with a cream `#` on its shell, drawn by the
   owner with an AI image tool (the first vector drawings were rejected as crude). Adaptive icon
   with a safe-zone-fitted foreground, dark background `#0C1916` and a monochrome layer for themed
-  icons. Source and build script are in `branding/`. Open point: confirm the licence position of
-  AI-generated artwork before a public release.
+  icons. Source and build script are in `branding/`. Licence: Apache-2.0 (2026-12-09); made with ChatGPT, see
+  `branding/README.md`.
 
 - **Findings from the CI APK listing (2026-11-16):** the `oss` debug APK bundles Mosh
   (`libmoshexec.so` for arm64-v8a, armeabi-v7a, x86, x86_64, plus the terminfo asset); whether a
@@ -990,9 +990,8 @@ ConnectBot's text with ConnectBot's links), SECURITY.md, THIRD_PARTY.md, CHANGEL
 branding note.
 
 **Open, the owner's call:**
-1. **Icon licence.** AI-generated artwork; the repo has to say what licence it is under (options: CC0
-   dedication, the same Apache-2.0, or all rights reserved for the artwork only). `branding/README.md` says
-   "not yet decided".
+1. **Icon licence.** Decided 2026-12-09: Apache-2.0, like the code (`branding/README.md`). Tool: ChatGPT, terms recorded in
+   `branding/provenance/`.
 2. **Mosh is GPL-3.0-or-later (OpenSSL exception).** It ships inside an Apache-2.0 app, as ConnectBot
    does. `THIRD_PARTY.md` states the facts and the source pointer. Needs a position before release; the
    fallback is a build without the Mosh module.
@@ -1138,7 +1137,7 @@ Each milestone is a branch and a pull request into `main`. The user merges after
   likely to get a polite request than a dispute, but a rename after `0.1.0` costs the application id.
   Look again before distributing in Brazil or China, and when the hosted sync service opens to the
   public (class 42, and 38 if it carries accounts).
-- Icon provenance: AI-generated artwork. Check the tool's terms and the copyright position before release.
+- Icon provenance: AI-generated artwork, reverse image search found no match (2026-12-09), licence Apache-2.0. Made with ChatGPT; its terms are recorded in `branding/provenance/openai-terms-record.md`.
 - **SFTP folder download** (fine-tuning, branch `sftp-folder-download`, 2026-11-27). Row menu "Download
   folder" on a folder: the app first looks through it (parallel listings, at most 20 000 entries, depth cap
   as for delete), then asks, with counts, total size and what is left out, before anything is copied. The
