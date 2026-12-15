@@ -66,6 +66,12 @@ jobs:
           echo "::group::Where guava 32.1.3 or 33.6.0 is asked for"
           grep -rlE "(32\.1\.3|33\.6\.0)-jre" "$cache" --include='*.pom' --include='*.module' | sed "s#$cache/##" | sort
           echo "::endgroup::"
+          for lib in 'coverage-report' 'intellij-coverage-reporter' 'kover' 'google-java-format' ; do
+            echo "::group::Files that mention $lib (artifact id)"
+            grep -rlE "<artifactId>$lib</artifactId>|\"module\": *\"$lib\"" "$cache" --include='*.pom' --include='*.module' \
+              | sed "s#$cache/##" | sort | head -40
+            echo "::endgroup::"
+          done
           echo "::group::Every version of guava in the cache"
           ls "$cache/com.google.guava/guava" 2>/dev/null
           echo "::endgroup::"
