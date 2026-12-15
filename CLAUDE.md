@@ -64,10 +64,16 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
   behind: sshlib, termlib, telnetlib, zmodemlib, Bouncy Castle, Conscrypt, YubiKit (protocol, crypto and
   terminal code), androidx.biometric (vault unlock), json5 and re2j (they read imported files and terminal
   text). At the start of a session, look at its latest run and bump what it lists, watch list
-  first. One branch and one pull request per bump: change the version, run `Dependency metadata` on the
-  branch, read the diff of `gradle/verification-metadata.xml` and commit it. Read the release notes before
-  bumping and say in the pull request what changed. A new major version, or a change that touches the
-  behaviour of `transport/` or crypto code, needs tests and the owner's decision.
+  first. Bump everything that is behind together (owner's rule, 2026-12-15, to save time, handling and
+  pipeline runs): one branch and one pull request, one `Dependency metadata` run for the whole branch.
+  Change all the versions, run `Dependency metadata` on the branch, read the diff of
+  `gradle/verification-metadata.xml` (no changed checksum for an unchanged version, and every added or
+  removed component belongs to a library that was bumped) and commit it, then tune on that branch until
+  every check is green. A bump that cannot be made to work (Kotlin 2.5.0 and Hilt 2.61 was one) stays out,
+  and the pull request says why; do not hold the rest back for it. Read the release notes before bumping
+  and say in the pull request, library by library, what changed. A new major version, or a change that
+  touches the behaviour of `transport/` or crypto code, needs tests and the owner's decision: name those
+  bumps at the top of the pull request so the owner decides at merge.
 - Upstream sync: remote `upstream` is `connectbot/connectbot`. Merge, do not rebase. Keep our code
   in separate packages or modules where possible. Ask before merging upstream into `main`.
 - Android lint fails on every finding that is not in `app/lint-baseline.xml`, warnings included. The
