@@ -7,7 +7,8 @@ buildscript {
 
     // group:name:minimum version. Advisories: Bouncy Castle GHSA-9pwp-9qqc-pr26 and GHSA-qp49-qgx5-5m26
     // (1.85), GHSA-wg6q-6289-32hp (1.84); jose4j GHSA-3677-xxcr-wjqv; jdom2 GHSA-2363-cqg2-863c;
-    // commons-lang3 GHSA-j288-q9x7-2f5v; httpclient GHSA-7r82-7xv7-xcpj; guava GHSA-xxph-c9ww-hj94.
+    // commons-lang3 GHSA-j288-q9x7-2f5v; httpclient GHSA-7r82-7xv7-xcpj; guava GHSA-xxph-c9ww-hj94;
+    // freemarker GHSA-27j2-h3m2-8237 (the Kover coverage plugin brings it in).
     val toolingFloors = listOf(
         "org.bouncycastle:bcprov-jdk18on:1.87",
         "org.bouncycastle:bcpkix-jdk18on:1.87",
@@ -17,6 +18,7 @@ buildscript {
         "org.apache.commons:commons-lang3:3.18.0",
         "org.apache.httpcomponents:httpclient:4.5.14",
         "com.google.guava:guava:33.7.2-jre",
+        "org.freemarker:freemarker:2.3.35",
     )
     extra.set("toolingFloors", toolingFloors)
     extra.set("TRANSLATIONS_ONLY", System.getenv("TRANSLATIONS_ONLY")?.trim())
@@ -44,6 +46,8 @@ plugins {
     alias(libs.plugins.android.dynamic.feature) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt.android) apply false
+    // Loaded here (and applied in :app) so that the constraints above also reach the plugin's own libraries.
+    alias(libs.plugins.kover) apply false
     alias(libs.plugins.spotless)
 }
 
@@ -74,10 +78,27 @@ subprojects {
         .matching {
             it.name == "androidLintTool" ||
                 it.name.contains("kspClasspath", ignoreCase = true) ||
+                (it.name.startsWith("ksp") && it.name.endsWith("ProcessorClasspath")) ||
                 it.name.contains("AnnotationProcessor", ignoreCase = true)
         }.configureEach {
             toolingFloors.forEach { floor -> project.dependencies.constraints.add(name, floor) }
         }
+}
+
+// Spotless downloads google-java-format into a configuration of its own, which the constraints above do
+// not reach. Version 1.28.0 asks for guava 32.1.3-jre (GHSA-xxph-c9ww-hj94), so say here which guava it
+// gets. Only the formatter changes; guava is not in the APK.
+dependencies {
+    components {
+        withModule("com.google.googlejavaformat:google-java-format") {
+            allVariants {
+                withDependencies {
+                    filter { it.group == "com.google.guava" && it.name == "guava" }
+                        .forEach { it.version { require("33.7.2-jre") } }
+                }
+            }
+        }
+    }
 }
 
 // Shelldon-written files that sit in an upstream package because they test an upstream class.
