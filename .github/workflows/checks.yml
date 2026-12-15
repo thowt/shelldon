@@ -65,7 +65,7 @@ jobs:
       - name: Spotless check
         id: spotless
         run: |
-          ./gradlew --console=plain --max-workers=2 \
+          bash .github/scripts/retry-on-429.sh ./gradlew --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             -PspotlessFull spotlessCheck
@@ -158,7 +158,7 @@ jobs:
       - name: Run Android lint (oss debug)
         id: lint
         run: |
-          ./gradlew --stacktrace --console=plain --max-workers=2 \
+          bash .github/scripts/retry-on-429.sh ./gradlew --stacktrace --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             :app:lintOssDebug

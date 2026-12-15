@@ -143,7 +143,7 @@ jobs:
         if: steps.plan.outputs.variant == 'debug'
         # Command-line properties override gradle.properties (lower heap, no separate Kotlin daemon).
         run: |
-          ./gradlew --stacktrace --console=plain --max-workers=2 \
+          bash .github/scripts/retry-on-429.sh ./gradlew --stacktrace --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             :app:assembleOssDebug
@@ -183,6 +183,18 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Restore Robolectric's Android jars
+        if: steps.plan.outputs.variant == 'debug'
+        # Robolectric downloads the Android jars it tests against (android-all-instrumented, 50 to 150 MB
+        # each) from Maven Central into ~/.m2 while the tests run, outside Gradle. Maven Central rate-limits
+        # the shared addresses of GitHub's runners (HTTP 429), which failed test classes whose only fault
+        # was the download. The jars of one Robolectric version never change, so keep them between runs.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-android-all-
+
       - name: Release Gradle memory before the tests
         if: steps.plan.outputs.variant == 'debug'
         run: |
@@ -201,7 +213,7 @@ jobs:
           SHELLDON_CONTAINER_TESTS: '1'
           SHELLDON_TEST_BASE_IMAGE: mirror.gcr.io/library/debian:trixie-slim
         run: |
-          ./gradlew --stacktrace --console=plain --max-workers=2 \
+          bash .github/scripts/retry-on-429.sh ./gradlew --stacktrace --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             :app:testOssDebugUnitTest
@@ -293,7 +305,7 @@ jobs:
           else
             extra="-PshelldonSignWithDebugKey=true"
           fi
-          ./gradlew --stacktrace --console=plain --max-workers=2 \
+          bash .github/scripts/retry-on-429.sh ./gradlew --stacktrace --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             $extra :app:assembleOssInternal
