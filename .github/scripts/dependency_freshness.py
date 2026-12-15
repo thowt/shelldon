@@ -12,12 +12,13 @@ The table also goes to $GITHUB_STEP_SUMMARY when that variable is set.
 
 Exit status: 1 when a library on the WATCH list is behind, or cannot be checked, and the run was
 started by a schedule or by hand. Pull request runs only report. The watch list is the code that
-speaks the network protocol, does crypto or draws the terminal: a stale one is a security problem,
+speaks the network protocol, does crypto, draws the terminal, unlocks the vault or parses data from
+outside (imported files, terminal text): a stale one is a security problem,
 so it should turn the weekly run red (which is what makes GitHub send the owner a notification;
 CI has a read-only token and cannot open an issue). Everything else is listed but never fails.
 
-A pre-release version in the catalog is compared against all releases, so it can move to the final
-one; a stable version is compared against stable releases only.
+A pre-release version in the catalog moves to the newest final release when one is newer, and
+otherwise to the newest pre-release; a stable version is compared against stable releases only.
 """
 
 import os
@@ -39,6 +40,12 @@ WATCH = {
     "conscrypt",
     "conscryptOpenJdk",
     "yubikit",
+    # Unlocks the vault and the keys.
+    "biometric",
+    # Read data that comes from outside: an imported configuration file, and the terminal text that
+    # automation rules match with a regular expression.
+    "json5",
+    "re2j",
 }
 
 CENTRAL = "https://repo1.maven.org/maven2"
@@ -110,7 +117,16 @@ def released_versions(coordinate, is_plugin, fetcher=fetch):
 
 
 def latest(current, versions):
-    pool = versions if is_pre_release(current) else [v for v in versions if not is_pre_release(v)]
+    stable = [v for v in versions if not is_pre_release(v)]
+    if is_pre_release(current):
+        # Move to the final release as soon as one is newer than the pre-release in use, even when a
+        # pre-release of the next line exists (1.5.0-rc01 -> 1.5.0, not 1.6.0-alpha02).
+        newest_stable = max(stable, key=version_key) if stable else None
+        if newest_stable and version_key(newest_stable) > version_key(current):
+            return newest_stable
+        pool = versions
+    else:
+        pool = stable
     return max(pool, key=version_key) if pool else None
 
 
@@ -182,7 +198,8 @@ def render(results):
         lines.append("Not checkable (no metadata found): " + ", ".join(f"`{r['key']}`" for r in unknown))
         lines.append("")
     lines.append(
-        "Watch = network protocol, crypto and terminal code: behind means the weekly run fails. "
+        "Watch = network protocol, crypto, terminal, vault unlock and input parsing: "
+        "behind means the weekly run fails. "
         "How to update: CLAUDE.md, rule \"Keep direct dependencies current\"."
     )
     return "\n".join(lines) + "\n"
