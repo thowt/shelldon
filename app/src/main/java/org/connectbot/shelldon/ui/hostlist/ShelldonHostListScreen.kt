@@ -108,6 +108,29 @@ fun ShelldonHostListScreen(
         }
     }
 
+    /** One more session of a host that is already connected, opened as a copy of it. */
+    fun newSession(host: Host) {
+        scope.launch {
+            val manager = terminalManager
+            if (manager == null) {
+                Toast.makeText(context, R.string.shelldon_quick_connect_unavailable, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            try {
+                val bridge = manager.openNewSession(host)
+                onNavigateToConsole(bridge.host)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    e.message ?: resources.getString(R.string.shelldon_new_session_failed),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
+
     /**
      * Saves a session as a host in the folder the user chose, creating the folder first when asked.
      * [onResult] gets null when it is done (or failed with a message of its own, shown as a toast), or the
@@ -228,6 +251,7 @@ fun ShelldonHostListScreen(
         onNavigateToProfiles = onNavigateToProfiles,
         onNavigateToHelp = onNavigateToHelp,
         onNavigateToFiles = onNavigateToFiles,
+        onNewSession = ::newSession,
         onImportSsh = onNavigateToSshImport,
         onToggleSortOrder = viewModel::toggleSortOrder,
         onDeleteHost = viewModel::deleteHost,

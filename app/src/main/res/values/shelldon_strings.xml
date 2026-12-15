@@ -287,6 +287,8 @@
     <string name="shelldon_security_section_backup">Encrypted backup</string>
     <string name="shelldon_security_section_import">Import</string>
     <string name="shelldon_host_files">Files</string>
+    <string name="shelldon_host_new_session">New session</string>
+    <string name="shelldon_new_session_failed">Could not open a new session</string>
     <string name="shelldon_host_files_connect_first">Files (connect first)</string>
     <string name="shelldon_sshimport_title">Import hosts</string>
     <string name="shelldon_sshimport_summary">From a ~/.ssh folder (config, known_hosts, private keys), or from another app: CSV, MobaXterm, PuTTY, mRemoteNG. You see a preview first.</string>

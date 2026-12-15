@@ -136,6 +136,7 @@ fun ShelldonHostListContent(
     onRestoreBackup: () -> Unit = {},
     onImportSsh: () -> Unit = {},
     onNavigateToFiles: (Host) -> Unit = {},
+    onNewSession: (Host) -> Unit = {},
     onQuickConnect: (QuickConnectTarget) -> Unit = {},
     unsavedSessions: List<Host> = emptyList(),
     lastSessions: List<LastSession> = emptyList(),
@@ -449,6 +450,7 @@ fun ShelldonHostListContent(
                                         null
                                     },
                                     onFiles = { onNavigateToFiles(host) },
+                                    onNewSession = { onNewSession(host) },
                                 )
                             },
                         )
@@ -537,6 +539,7 @@ fun ShelldonHostListContent(
                             onDisconnect = { onDisconnectHost(host) },
                             onDelete = { onDeleteHost(host) },
                             onFiles = { onNavigateToFiles(host) },
+                            onNewSession = { onNewSession(host) },
                             caption = hostCaption(host, groupSnapshot, showPath = browse.isFlat),
                             onMoveToGroup = if (hasGroups) {
                                 { movingHost = host }
