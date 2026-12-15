@@ -183,6 +183,18 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Restore Robolectric's Android jars
+        if: steps.plan.outputs.variant == 'debug'
+        # Robolectric downloads the Android jars it tests against (android-all-instrumented, 50 to 150 MB
+        # each) from Maven Central into ~/.m2 while the tests run, outside Gradle. Maven Central rate-limits
+        # the shared addresses of GitHub's runners (HTTP 429), which failed test classes whose only fault
+        # was the download. The jars of one Robolectric version never change, so keep them between runs.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-android-all-
+
       - name: Release Gradle memory before the tests
         if: steps.plan.outputs.variant == 'debug'
         run: |
