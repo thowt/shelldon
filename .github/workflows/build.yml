@@ -143,7 +143,7 @@ jobs:
         if: steps.plan.outputs.variant == 'debug'
         # Command-line properties override gradle.properties (lower heap, no separate Kotlin daemon).
         run: |
-          ./gradlew --stacktrace --console=plain --max-workers=2 \
+          bash .github/scripts/retry-on-429.sh ./gradlew --stacktrace --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             :app:assembleOssDebug
@@ -201,7 +201,7 @@ jobs:
           SHELLDON_CONTAINER_TESTS: '1'
           SHELLDON_TEST_BASE_IMAGE: mirror.gcr.io/library/debian:trixie-slim
         run: |
-          ./gradlew --stacktrace --console=plain --max-workers=2 \
+          bash .github/scripts/retry-on-429.sh ./gradlew --stacktrace --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             :app:testOssDebugUnitTest
@@ -293,7 +293,7 @@ jobs:
           else
             extra="-PshelldonSignWithDebugKey=true"
           fi
-          ./gradlew --stacktrace --console=plain --max-workers=2 \
+          bash .github/scripts/retry-on-429.sh ./gradlew --stacktrace --console=plain --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -Pkotlin.compiler.execution.strategy=in-process \
             $extra :app:assembleOssInternal

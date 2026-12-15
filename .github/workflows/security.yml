@@ -114,7 +114,7 @@ jobs:
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/shipped"
-          SHIPPED_DEPS_OUT="$RUNNER_TEMP/shipped/libs.txt" ./gradlew --console=plain --max-workers=2 \
+          SHIPPED_DEPS_OUT="$RUNNER_TEMP/shipped/libs.txt" bash .github/scripts/retry-on-429.sh ./gradlew --console=plain --max-workers=2 \
             --no-configuration-cache \
             --init-script .github/scripts/shipped-deps.init.gradle :app:shippedDependencies
           {
