@@ -62,7 +62,8 @@ reachable through explicit per-host or per-group choices. Post-quantum key excha
   because nothing reported it). The weekly `Dependency freshness` workflow lists every library in
   `gradle/libs.versions.toml` that has a newer stable release and fails when one on its watch list is
   behind: sshlib, termlib, telnetlib, zmodemlib, Bouncy Castle, Conscrypt, YubiKit (protocol, crypto and
-  terminal code). At the start of a session, look at its latest run and bump what it lists, watch list
+  terminal code), androidx.biometric (vault unlock), json5 and re2j (they read imported files and terminal
+  text). At the start of a session, look at its latest run and bump what it lists, watch list
   first. One branch and one pull request per bump: change the version, run `Dependency metadata` on the
   branch, read the diff of `gradle/verification-metadata.xml` and commit it. Read the release notes before
   bumping and say in the pull request what changed. A new major version, or a change that touches the
