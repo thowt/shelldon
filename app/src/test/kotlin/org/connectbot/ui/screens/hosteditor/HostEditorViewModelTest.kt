@@ -56,6 +56,7 @@ import org.connectbot.util.SecurePasswordStorage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -120,8 +121,9 @@ class HostEditorViewModelTest {
         }
     }
 
-    private fun createViewModel(hostId: UUID = EntityIds.NONE): HostEditorViewModel {
+    private fun createViewModel(hostId: UUID = EntityIds.NONE, groupId: UUID? = null): HostEditorViewModel {
         savedStateHandle["hostId"] = hostId.toString()
+        if (groupId != null) savedStateHandle["groupId"] = groupId.toString()
         return HostEditorViewModel(
             context = context,
             savedStateHandle = savedStateHandle,
@@ -895,5 +897,45 @@ class HostEditorViewModelTest {
         assertEquals(folder.id, captor.value.groupId)
         assertEquals(identity.id, captor.value.identityId)
         verify(groupRepository).setHostTags(captor.value.id, setOf(tag.id))
+    }
+
+    @Test
+    fun newHostFromAnOpenFolderStartsInThatFolder() = runTest {
+        val folder = HostGroup(name = "Lab")
+        stubGroupSnapshot(GroupSnapshot(listOf(folder), emptyList(), emptyList(), emptyList()))
+        `when`(repository.saveHost(any(Host::class.java) ?: Host())).thenAnswer { it.arguments[0] as Host }
+        val viewModel = createViewModel(groupId = folder.id)
+        advanceUntilIdle()
+
+        assertEquals(folder.id, viewModel.uiState.value.groupId)
+        // Starting in a folder is not an edit, so leaving the screen does not ask about unsaved changes.
+        assertFalse(viewModel.uiState.value.hasUnsavedChanges)
+
+        viewModel.updateHostname("pi.local")
+        assertTrue(viewModel.saveHost())
+        val captor = ArgumentCaptor.forClass(Host::class.java)
+        verify(repository).saveHost(captor.capture() ?: Host())
+        assertEquals(folder.id, captor.value.groupId)
+    }
+
+    @Test
+    fun newHostFromAFolderThatIsGoneStartsAtTheTopLevel() = runTest {
+        // The folder was deleted between the tap and the editor opening.
+        val viewModel = createViewModel(groupId = UUID(7, 7))
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.groupId)
+    }
+
+    @Test
+    fun editingAHostIgnoresTheFolderArgument() = runTest {
+        val hostId = UUID(8, 8)
+        val other = HostGroup(name = "Other")
+        stubGroupSnapshot(GroupSnapshot(listOf(other), emptyList(), emptyList(), emptyList()))
+        `when`(repository.findHostById(hostId)).thenReturn(Host(id = hostId, hostname = "example.com", groupId = null))
+        val viewModel = createViewModel(hostId, groupId = other.id)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.groupId)
     }
 }

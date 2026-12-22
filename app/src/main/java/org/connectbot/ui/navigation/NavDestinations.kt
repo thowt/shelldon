@@ -51,6 +51,7 @@ object NavDestinations {
 
 object NavArgs {
     const val HOST_ID = "hostId"
+    const val GROUP_ID = "groupId"
     const val BRIDGE_NAME = "bridgeName"
     const val PUBKEY_ID = "pubkeyId"
     const val SCHEME_ID = "schemeId"

@@ -43,7 +43,8 @@ import java.util.UUID
 @Composable
 fun ShelldonHostListScreen(
     onNavigateToConsole: (Host) -> Unit,
-    onNavigateToEditHost: (Host?) -> Unit,
+    onNavigateToEditHost: (Host) -> Unit,
+    onNavigateToNewHost: (folderId: UUID?) -> Unit,
     onNavigateToPortForwards: (Host) -> Unit,
     onNavigateToProfiles: () -> Unit,
     onNavigateToHelp: () -> Unit,
@@ -247,6 +248,7 @@ fun ShelldonHostListScreen(
         onNavigateToConsole = onNavigateToConsole,
         onSelectShortcut = { host -> shortcutHost = host },
         onNavigateToEditHost = onNavigateToEditHost,
+        onNavigateToNewHost = onNavigateToNewHost,
         onNavigateToPortForwards = onNavigateToPortForwards,
         onNavigateToProfiles = onNavigateToProfiles,
         onNavigateToHelp = onNavigateToHelp,
