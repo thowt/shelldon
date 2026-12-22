@@ -137,7 +137,17 @@ class HostEditorViewModel @Inject constructor(
 
     private val hostId: UUID = EntityIds.parse(savedStateHandle.get<String>("hostId"))
     private val restoredForm = savedStateHandle.get<HostEditorUiState>("formDraft")
-    private val _uiState = MutableStateFlow(restoredForm ?: HostEditorUiState(hostId = hostId, isLoading = hostId != EntityIds.NONE))
+
+    // Shelldon: "New host" inside an open folder starts with that folder chosen. Only for a new host, and a
+    // restored draft keeps whatever the person had picked.
+    private val initialGroupId: UUID? = if (hostId == EntityIds.NONE) {
+        EntityIds.parse(savedStateHandle.get<String>("groupId")).takeIf { it != EntityIds.NONE }
+    } else {
+        null
+    }
+    private val _uiState = MutableStateFlow(
+        restoredForm ?: HostEditorUiState(hostId = hostId, groupId = initialGroupId, isLoading = hostId != EntityIds.NONE),
+    )
     val uiState: StateFlow<HostEditorUiState> = _uiState.asStateFlow()
     val keyboardDraft = savedStateHandle.getStateFlow<KeyboardDraft?>("pendingKeyboard", null)
 
@@ -204,6 +214,7 @@ class HostEditorViewModel @Inject constructor(
         observePubkeys()
         observeJumpHosts()
         observeProfiles()
+        if (restoredForm == null && initialGroupId != null) dropInitialFolderIfGone(initialGroupId)
         if (hostId != EntityIds.NONE) {
             if (restoredForm == null || !restoredForm.hasUnsavedChanges) loadHost()
             viewModelScope.launch {
@@ -254,6 +265,15 @@ class HostEditorViewModel @Inject constructor(
     }
 
     private fun getDefaultPort(protocol: String): String = (Transport.fromProtocol(protocol)?.defaultPort ?: 0).toString()
+
+    /** The folder may have been deleted between the tap and the editor opening; then the host starts at the top level. */
+    private fun dropInitialFolderIfGone(folderId: UUID) {
+        viewModelScope.launch {
+            if (folderId !in groupRepository.snapshot().groupsById) {
+                _uiState.update { if (it.groupId == folderId) it.copy(groupId = null) else it }
+            }
+        }
+    }
 
     private fun loadHost() {
         viewModelScope.launch {

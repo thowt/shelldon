@@ -96,8 +96,12 @@ fun ConnectBotNavHost(
                     onNavigateToConsole = onNavigateToConsole,
                     onSelectShortcut = onSelectShortcut,
                     onNavigateToEditHost = { host ->
-                        if (host != null) {
-                            navController.navigateSafely("${NavDestinations.HOST_EDITOR}?${NavArgs.HOST_ID}=${host.id}")
+                        navController.navigateSafely("${NavDestinations.HOST_EDITOR}?${NavArgs.HOST_ID}=${host.id}")
+                    },
+                    onNavigateToNewHost = { folderId ->
+                        // The folder that is open in the list becomes the new host's folder.
+                        if (folderId != null) {
+                            navController.navigateSafely("${NavDestinations.HOST_EDITOR}?${NavArgs.GROUP_ID}=$folderId")
                         } else {
                             navController.navigateSafely(NavDestinations.HOST_EDITOR)
                         }
@@ -144,9 +148,13 @@ fun ConnectBotNavHost(
             }
 
             composable(
-                route = "${NavDestinations.HOST_EDITOR}?${NavArgs.HOST_ID}={${NavArgs.HOST_ID}}",
+                route = "${NavDestinations.HOST_EDITOR}?${NavArgs.HOST_ID}={${NavArgs.HOST_ID}}&${NavArgs.GROUP_ID}={${NavArgs.GROUP_ID}}",
                 arguments = listOf(
                     navArgument(NavArgs.HOST_ID) {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument(NavArgs.GROUP_ID) {
                         type = NavType.StringType
                         defaultValue = ""
                     },

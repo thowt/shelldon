@@ -58,11 +58,11 @@ class ShelldonHostListContentTest {
 
     @Test
     fun emptyState_addButtonOpensTheEditor() {
-        var editedHost: Host? = Host(nickname = "sentinel", hostname = "sentinel")
+        val newHosts = mutableListOf<UUID?>()
 
         setContent(
             uiState = HostListUiState(hosts = emptyList()),
-            onNavigateToEditHost = { editedHost = it },
+            onNavigateToNewHost = { newHosts += it },
         )
 
         composeTestRule
@@ -72,7 +72,8 @@ class ShelldonHostListContentTest {
             .onNodeWithText(composeTestRule.activity.getString(R.string.shelldon_empty_add))
             .performClick()
 
-        assertNull(editedHost)
+        // A new host at the top level: no folder is open.
+        assertEquals(listOf<UUID?>(null), newHosts)
     }
 
     @Test
@@ -354,21 +355,41 @@ class ShelldonHostListContentTest {
     @Test
     fun newButton_asksWhetherToCreateAHostOrAFolder() {
         val edits = mutableListOf<Host?>()
+        val newHosts = mutableListOf<UUID?>()
         setContent(
             uiState = HostListUiState(hosts = listOf(testHost(id = UUID(0, 30), nickname = "web"))),
             onNavigateToEditHost = { edits += it },
+            onNavigateToNewHost = { newHosts += it },
         )
 
         composeTestRule.onNodeWithTag("host_new").performClick()
         // Nothing opens yet: the button only offers the two choices.
         composeTestRule.onNodeWithTag("host_new_host").assertIsDisplayed()
         composeTestRule.onNodeWithTag("host_new_folder").assertIsDisplayed()
-        assertTrue(edits.isEmpty())
+        assertTrue(edits.isEmpty() && newHosts.isEmpty())
 
         composeTestRule.onNodeWithTag("host_new_host").performClick()
 
-        // A new host is the editor with no host.
-        assertEquals(listOf<Host?>(null), edits)
+        // A new host is the editor with no host, and no folder is open here.
+        assertTrue(edits.isEmpty())
+        assertEquals(listOf<UUID?>(null), newHosts)
+    }
+
+    @Test
+    fun newButton_insideAnOpenFolderStartsTheHostInThatFolder() {
+        val work = HostGroup(id = UUID(5, 11), name = "Work")
+        val newHosts = mutableListOf<UUID?>()
+        setContent(
+            uiState = HostListUiState(hosts = listOf(testHost(id = UUID(0, 32), nickname = "web"))),
+            groupSnapshot = GroupSnapshot(listOf(work), emptyList(), emptyList(), emptyList()),
+            onNavigateToNewHost = { newHosts += it },
+        )
+
+        composeTestRule.onNodeWithTag("group_${work.id}").performClick()
+        composeTestRule.onNodeWithTag("host_new").performClick()
+        composeTestRule.onNodeWithTag("host_new_host").performClick()
+
+        assertEquals(listOf<UUID?>(work.id), newHosts)
     }
 
     @Test
@@ -698,7 +719,8 @@ class ShelldonHostListContentTest {
         onNewSession: (Host) -> Unit = {},
         onNavigateToConsole: (Host) -> Unit = {},
         onSelectShortcut: (Host) -> Unit = {},
-        onNavigateToEditHost: (Host?) -> Unit = {},
+        onNavigateToEditHost: (Host) -> Unit = {},
+        onNavigateToNewHost: (UUID?) -> Unit = {},
         onQuickConnect: (QuickConnectTarget) -> Unit = {},
         unsavedSessions: List<Host> = emptyList(),
         lastSessions: List<LastSession> = emptyList(),
@@ -717,6 +739,7 @@ class ShelldonHostListContentTest {
                     onNavigateToConsole = onNavigateToConsole,
                     onSelectShortcut = onSelectShortcut,
                     onNavigateToEditHost = onNavigateToEditHost,
+                    onNavigateToNewHost = onNavigateToNewHost,
                     onNavigateToPortForwards = {},
                     onNavigateToProfiles = {},
                     onNavigateToHelp = {},

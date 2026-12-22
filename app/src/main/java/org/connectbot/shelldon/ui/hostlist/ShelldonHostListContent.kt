@@ -119,7 +119,8 @@ internal fun Host.matchesQuery(query: String): Boolean {
 fun ShelldonHostListContent(
     uiState: HostListUiState,
     onNavigateToConsole: (Host) -> Unit,
-    onNavigateToEditHost: (Host?) -> Unit,
+    onNavigateToEditHost: (Host) -> Unit,
+    onNavigateToNewHost: (folderId: UUID?) -> Unit,
     onNavigateToPortForwards: (Host) -> Unit,
     onNavigateToProfiles: () -> Unit,
     onNavigateToHelp: () -> Unit,
@@ -215,7 +216,7 @@ fun ShelldonHostListContent(
                             text = { Text(stringResource(R.string.shelldon_new_host)) },
                             onClick = {
                                 showNewMenu = false
-                                onNavigateToEditHost(null)
+                                onNavigateToNewHost(currentGroupId)
                             },
                             leadingIcon = { Icon(Icons.Default.Terminal, contentDescription = null) },
                             modifier = Modifier.testTag("host_new_host"),
@@ -490,7 +491,7 @@ fun ShelldonHostListContent(
                 if (hosts.isEmpty() && !hasGroups) {
                     item(key = "empty") {
                         EmptyHosts(
-                            onAdd = { onNavigateToEditHost(null) },
+                            onAdd = { onNavigateToNewHost(currentGroupId) },
                             onImportSsh = onImportSsh,
                             onRestoreBackup = onRestoreBackup,
                         )
