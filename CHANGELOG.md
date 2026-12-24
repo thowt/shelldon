@@ -4,7 +4,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-24
+## [0.2.0] - 2026-12-25
 
 A second session to the same host, tunnels that can move to another host, a long-press menu on the Tunnels
 tab, and a newer SSH library with a list of login and tunnel fixes.
