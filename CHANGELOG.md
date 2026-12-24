@@ -4,6 +4,40 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
+A second session to the same host, tunnels that can move to another host, a long-press menu on the Tunnels
+tab, and a newer SSH library with a list of login and tunnel fixes.
+
+### Added
+- **New session** in the host menu (long press or the three dots) for a host that is connected: it opens a
+  second connection to the same server, listed under Active sessions, with a numbered name such as
+  `alpha (2)`. It is not saved and not added to Last sessions unless you save it, and it has no tunnels of
+  its own, so a local port is never bound twice. Tapping the host still reopens the first session
+- A tunnel can be moved to another host. The tunnel editor has a Host field (shown when you have more than
+  one saved SSH host). A running tunnel stops on the old host and starts on the new one if that is connected
+
+### Changed
+- Tunnels tab: press and hold a tunnel for Start / Stop, Edit and Delete. Delete asks first and also takes
+  the tunnel out of a live connection. The Manage button is gone, the tab does everything it did
+- The SSH library (sshlib) is updated from 0.6.11 to 0.6.16. Besides the fixes below, OpenSSH keys of the
+  types ML-DSA-87 and P-384 are supported, and sockets and tunnel relays are released properly after a network
+  failure
+- The security key library (YubiKit) is updated to 3.4.0: over USB, a key that waits for a touch is
+  reported as waiting, and errors show their real code
+- Jetpack Compose 1.13, Material 3 1.5.0 and other libraries are updated
+- Known vulnerabilities in the build tools (none of them was ever in the app) are cleared: the Gradle
+  build tool is 9.9.4 and the formatter's logging library is raised to a fixed version
+
+### Fixed
+- The fingerprint prompt appears by itself again when you come back to the locked app
+- A new host started inside an open folder starts in that folder instead of at the top level
+- Login after a failed attempt: the password prompt is back after a server rejects a key, the server's list
+  of accepted methods is kept, and failures in keyboard-interactive login (2FA prompts) are contained
+- Software Ed25519 keys work for login again, and Ed25519 keys can be exported on older Android versions
+- SOCKS (`-D`) tunnels tell the browser "connected" only once the SSH channel is really open, and report a
+  failure otherwise. Firefox works through a `-D` tunnel
+
 ## [0.1.1] - 2026-12-10
 
 Mouse support in the terminal: programs such as tmux, herdr and vim can now be clicked and scrolled with
