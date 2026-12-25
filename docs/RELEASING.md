@@ -3,7 +3,7 @@
 How a version gets from `main` to a store. Status 2026-12-07: `0.1.0` is published (tag `v0.1.0`, commit
 `22690aa2`, APK SHA-256 `5339029009a0a90905148204903053eab42e172e32caf72307fc3b1723c339a1`). Before it,
 `0.1.0-rc.1` came out as a draft, was tried and was never published. The production certificate is
-pinned (see "One-time setup", step 4).
+pinned (see "One-time setup", step 4). `0.1.1` followed on 2026-12-10 (tag `v0.1.1`).
 
 ## Two kinds of APK
 

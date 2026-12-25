@@ -98,6 +98,20 @@ dependencies {
                 }
             }
         }
+
+        // The same for logback, which only ktlint's CLI module asks for (ktlint 1.8.0 pins logback-classic
+        // 1.3.16, the Java 8 line, which has no fixes). Spotless resolves that module but never runs the CLI, and
+        // the build JDK is 17, so the 1.5 line is safe. Advisories, all in logback-core: GHSA-qqpg-mvqg-649v
+        // (fixed in 1.5.25), GHSA-p47f-322f-whfh (1.5.33), GHSA-jhq6-gfmj-v8fx (1.5.34). Drop this once a ktlint
+        // release asks for logback 1.5.34 or later itself. Only the formatter changes; logback is not in the APK.
+        withModule("com.pinterest.ktlint:ktlint-cli") {
+            allVariants {
+                withDependencies {
+                    filter { it.group == "ch.qos.logback" }
+                        .forEach { it.version { require("1.5.34") } }
+                }
+            }
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 [![Build](https://github.com/thowt/shelldon/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/thowt/shelldon/actions/workflows/build.yml)
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84.svg)
-![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange.svg)
+![Status: early releases](https://img.shields.io/badge/status-early%20releases-orange.svg)
 ![Telemetry: none](https://img.shields.io/badge/telemetry-none-brightgreen.svg)
 
 A free, open-source SSH client for Android that aims to match what Termius offers for managing
@@ -12,9 +12,9 @@ reusable identities, a key vault, and later end-to-end-encrypted sync that you h
 
 ## Status
 
-**Pre-alpha.** There is no release and no store listing yet. The code builds and the tests pass in
-CI, but so far it has been tried on a phone only by its author, against a handful of servers. Expect
-rough edges, and do not rely on it for anything you cannot afford to lose.
+**Early releases (0.x).** Signed releases are published on GitHub and on Zapstore. The code builds and
+the tests pass in CI, but so far it has been tried on a phone mostly by its author, against a handful of
+servers. Expect rough edges, and do not rely on it for anything you cannot afford to lose.
 
 | Area | State |
 | --- | --- |
@@ -22,11 +22,13 @@ rough edges, and do not rely on it for anything you cannot afford to lose.
 | Identities and a keychain (keys, known hosts) | Built |
 | Vault: master password (Argon2id), biometric unlock, auto-lock | Built |
 | Encrypted backup, export and import | Built |
-| Import from `~/.ssh` (`config`, `known_hosts`, keys) with a preview; algorithm lists become per-host crypto settings | In review |
+| Import from `~/.ssh` (`config`, `known_hosts`, keys) with a preview; algorithm lists become per-host crypto settings | Built |
+| Import from CSV, MobaXterm, PuTTY and mRemoteNG (passwords are never imported) | Built |
 | SFTP browser, snippets, port forwarding (`-L`, `-R`, `-D`) with a Tunnels tab | Built |
+| A second session to a connected host; mouse in tmux, herdr and vim | Built |
 | Install a public key on a server (`ssh-copy-id`) from the keychain or the console | Built |
 | Legacy servers (old Cisco IOS, old Debian, BSD, Telnet) through explicit per-host or per-group choices | Built, tested against OpenSSH containers; real old devices are untested |
-| Post-quantum key exchange (ML-KEM and sntrup hybrids) where the server supports it | In the SSH engine; not yet verified against a real server on a phone |
+| Post-quantum key exchange (ML-KEM and sntrup hybrids) where the server supports it | Built and preferred by default; tried on a phone against an OpenSSH 10 server (`mlkem768x25519-sha256`) on 2026-12-24 |
 | Sync through your own storage (WebDAV first), end-to-end encrypted | Planned |
 | Passwords stored in identities | Planned (keys only for now) |
 | Tools section: ping and nslookup first, more network checks later | Planned |
@@ -61,9 +63,13 @@ are not an audit result. How to report a vulnerability: [SECURITY.md](SECURITY.m
 
 ## Getting it
 
-Nothing is released yet. Until the first release, the only builds are the debug APKs that CI
-attaches to its runs (Actions, pick a run, Artifacts), which need a GitHub login to download. Debug
-builds from CI are signed with a throw-away key and cannot be installed over each other.
+Download the APK from the [Releases](https://github.com/thowt/shelldon/releases) page, or install it from
+Zapstore. Compare the APK's signing certificate with the one in [docs/SIGNING.md](docs/SIGNING.md) before
+you install it. A release installs over the one before it.
+
+The builds that CI attaches to its runs (Actions, pick a run, Artifacts) are for testing and need a GitHub
+login to download. The "(internal)" build from `main` is a separate app that installs next to the release.
+Debug builds from CI are signed with a throw-away key and cannot be installed over each other.
 
 ## Building
 
