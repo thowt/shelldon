@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +43,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,13 +55,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +76,7 @@ import org.connectbot.R
 import org.connectbot.data.entity.Host
 import org.connectbot.service.DisconnectReason
 import org.connectbot.service.descriptionResource
+import org.connectbot.shelldon.ui.sftp.HostTransfers
 import org.connectbot.shelldon.ui.theme.BadgeColors
 import org.connectbot.shelldon.ui.theme.LocalShelldonExtraColors
 import org.connectbot.ui.screens.hostlist.ConnectionState
@@ -204,7 +210,8 @@ private fun HostBadges(
  * Card for a session that is connected or has unread output. Tapping opens the session; a long-press
  * opens a menu: for a saved host the same one as its host card, for a quick-connect session that is
  * not saved Save and Disconnect. [keyExchange] adds the post-quantum badge (or the quiet classical
- * marker) once the handshake has finished.
+ * marker) once the handshake has finished. [files] adds a line about the host's file transfers, which
+ * opens the file screen ([onFiles]).
  */
 @Composable
 internal fun SessionCard(
@@ -216,6 +223,8 @@ internal fun SessionCard(
     onSave: (() -> Unit)? = null,
     hostActions: HostMenuActions? = null,
     onDisconnect: (() -> Unit)? = null,
+    files: HostTransfers? = null,
+    onFiles: () -> Unit = {},
 ) {
     val extras = LocalShelldonExtraColors.current
     val unread = connectionState == ConnectionState.UNREAD_OUTPUT
@@ -305,6 +314,13 @@ internal fun SessionCard(
                         )
                     }
                 }
+                if (files != null) {
+                    SessionFilesLine(
+                        files = files,
+                        onClick = onFiles,
+                        modifier = Modifier.testTag("shelldon_session_files_${host.id}"),
+                    )
+                }
             }
         }
         if (hostActions != null) {
@@ -323,6 +339,37 @@ internal fun SessionCard(
                 onSave = onSave,
                 onDisconnect = onDisconnect,
             )
+        }
+    }
+}
+
+/** How the file transfers of a session are doing: how many run and how far they are, or how many wait to be resumed. */
+@Composable
+private fun SessionFilesLine(files: HostTransfers, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val percent = files.percent
+    val text = when {
+        files.active == 0 -> pluralStringResource(R.plurals.shelldon_session_files_unfinished, files.unfinished, files.unfinished)
+        percent == null -> stringResource(R.string.shelldon_session_files, files.active)
+        else -> stringResource(R.string.shelldon_session_files_percent, files.active, percent)
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            // Tall enough to hit without opening the terminal by mistake.
+            .heightIn(min = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (files.active > 0 && percent != null) {
+            LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
         }
     }
 }

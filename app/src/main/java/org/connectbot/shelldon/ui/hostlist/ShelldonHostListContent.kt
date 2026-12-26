@@ -81,6 +81,7 @@ import org.connectbot.shelldon.alerts.AlertSettings
 import org.connectbot.shelldon.data.groups.GroupSnapshot
 import org.connectbot.shelldon.data.groups.HostGroup
 import org.connectbot.shelldon.data.groups.Rejection
+import org.connectbot.shelldon.ui.sftp.HostTransfers
 import org.connectbot.ui.components.DisconnectAllDialog
 import org.connectbot.ui.screens.hostlist.ConnectionState
 import org.connectbot.ui.screens.hostlist.HostListUiState
@@ -145,6 +146,7 @@ fun ShelldonHostListContent(
     onQuickConnect: (QuickConnectTarget) -> Unit = {},
     unsavedSessions: List<Host> = emptyList(),
     keyExchanges: Map<UUID, SessionKeyExchange> = emptyMap(),
+    sessionFiles: Map<UUID, HostTransfers> = emptyMap(),
     lastSessions: List<LastSession> = emptyList(),
     onSaveActiveSession: (Host, SaveFolder, onResult: (Rejection?) -> Unit) -> Unit = { _, _, onResult -> onResult(null) },
     onOpenLastSession: (LastSession) -> Unit = {},
@@ -428,6 +430,8 @@ fun ShelldonHostListContent(
                                     onClick = { onNavigateToConsole(host) },
                                     keyExchange = keyExchanges[host.id],
                                     hostActions = hostActionsFor(host),
+                                    files = sessionFiles[host.id],
+                                    onFiles = { onNavigateToFiles(host) },
                                 )
                             }
                             activeUnsaved.forEach { host ->
@@ -436,6 +440,8 @@ fun ShelldonHostListContent(
                                     connectionState = ConnectionState.CONNECTED,
                                     onClick = { onNavigateToConsole(host) },
                                     keyExchange = keyExchanges[host.id],
+                                    files = sessionFiles[host.id],
+                                    onFiles = { onNavigateToFiles(host) },
                                     onDisconnect = { onDisconnectHost(host) },
                                     onSave = {
                                         saveError = null

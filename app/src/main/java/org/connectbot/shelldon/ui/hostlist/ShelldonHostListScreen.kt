@@ -58,6 +58,7 @@ fun ShelldonHostListScreen(
     recentsViewModel: ShelldonRecentsViewModel = hiltViewModel(),
     groupsViewModel: ShelldonGroupsViewModel = hiltViewModel(),
     alertsViewModel: AlertSettingsViewModel = hiltViewModel(),
+    filesViewModel: SessionFilesViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -79,6 +80,7 @@ fun ShelldonHostListScreen(
     }
     val bridges by bridgesFlow.collectAsState()
     val keyExchanges = rememberSessionKeyExchanges(bridges)
+    val sessionFiles by filesViewModel.files.collectAsState()
     val savedIds = uiState.hosts.map { it.id }.toSet()
     // Running sessions that are not in the host list (quick connect), and everything that is running.
     val unsavedSessions = bridges.map { it.host }.filter { it.isTemporary && it.id !in savedIds }
@@ -268,6 +270,7 @@ fun ShelldonHostListScreen(
         onQuickConnect = ::connectQuick,
         unsavedSessions = unsavedSessions,
         keyExchanges = keyExchanges,
+        sessionFiles = sessionFiles,
         lastSessions = lastSessions,
         onSaveActiveSession = { host, folder, onResult -> save(folder, onResult) { recentsViewModel.saveActive(host) } },
         onOpenLastSession = { session ->
