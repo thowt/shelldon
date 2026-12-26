@@ -27,6 +27,7 @@ servers. Expect rough edges, and do not rely on it for anything you cannot affor
 | SFTP browser, snippets, port forwarding (`-L`, `-R`, `-D`) with a Tunnels tab | Built |
 | A second session to a connected host; mouse in tmux, herdr and vim | Built |
 | Install a public key on a server (`ssh-copy-id`) from the keychain or the console | Built |
+| Notifications when a program in a session asks for one (OSC 9, 777, 99), for example an AI coding agent that is waiting; off until switched on per host or folder ([docs/AGENT-ALERTS.md](docs/AGENT-ALERTS.md)) | Built and unit-tested; not yet tried on a phone |
 | Legacy servers (old Cisco IOS, old Debian, BSD, Telnet) through explicit per-host or per-group choices | Built, tested against OpenSSH containers; real old devices are untested |
 | Post-quantum key exchange (ML-KEM and sntrup hybrids) where the server supports it | Built and preferred by default; tried on a phone against an OpenSSH 10 server (`mlkem768x25519-sha256`) on 2026-12-24 |
 | Sync through your own storage (WebDAV first), end-to-end encrypted | Planned |

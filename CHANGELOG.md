@@ -4,6 +4,17 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Terminal alerts**: when a program in a session asks for a notification (OSC 9, OSC 777 `notify` or
+  kitty's OSC 99), for example an AI coding agent that is waiting for you, the phone shows one. It is off
+  until you switch it on for a host or a folder (host editor, Edit folder; a host follows its folder unless
+  it chooses itself) and stored on this phone only. The title is always the host's name; the text is one
+  cleaned line (no control characters, no links, 160 characters at most), hidden on the lock screen, at most
+  3 in a burst per session and then one every 10 seconds, and not shown while you are looking at that
+  session. Urgent messages (kitty `u=2`) use their own Android channel, "Terminal: waiting for you". tmux
+  needs `allow-passthrough`. No new permission and no new library. See `docs/AGENT-ALERTS.md`, which also
+  has Claude Code hook recipes that have not been run yet
+
 ## [0.2.0] - 2026-12-25
 
 A second session to the same host, tunnels that can move to another host, a long-press menu on the Tunnels
