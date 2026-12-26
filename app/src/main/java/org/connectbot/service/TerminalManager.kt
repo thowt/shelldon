@@ -64,6 +64,8 @@ import org.connectbot.data.entity.Host
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.fido2.Fido2Manager
+import org.connectbot.shelldon.alerts.TerminalAlert
+import org.connectbot.shelldon.alerts.TerminalAlertCenter
 import org.connectbot.shelldon.data.groups.ShelldonGroupRepository
 import org.connectbot.sshlib.SshSigning
 import org.connectbot.transport.TransportFactory
@@ -168,6 +170,9 @@ class TerminalManager :
     @Inject
     internal lateinit var groupRepository: ShelldonGroupRepository
 
+    @Inject
+    internal lateinit var alertCenter: TerminalAlertCenter
+
     private val binder: IBinder = TerminalBinder()
 
     internal lateinit var connectivityMonitor: ConnectivityMonitor
@@ -231,6 +236,24 @@ class TerminalManager :
             } else {
                 sendActivityNotification(bridge)
             }
+        }
+    }
+
+    /**
+     * A session asked for a desktop notification (OSC 9, 777 or 99, see `docs/AGENT-ALERTS.md`). Like a
+     * bell it is dropped when the user is looking at that session; otherwise it becomes a notification
+     * only if the host, or a folder around it, has alerts switched on, and then only the cleaned text
+     * and at a limited rate ([TerminalAlertCenter]).
+     */
+    fun onTerminalAlert(bridge: TerminalBridge, alert: TerminalAlert) {
+        val sessionId = bridge.notificationSessionId
+        scope.launch(dispatchers.main) {
+            if (bridge.notificationSessionId != sessionId) return@launch
+            if (isUiVisible && visibleBridge === bridge) return@launch
+            if (!prefs.getBoolean(PreferenceConstants.CONNECTION_ALERTS, true)) return@launch
+            val text = alertCenter.admit(bridge.host, sessionId, alert) ?: return@launch
+            if (bridge.notificationSessionId != sessionId) return@launch
+            connectionNotifier.showTerminalAlert(this@TerminalManager, bridge.notificationSession(), text, alert.urgent)
         }
     }
 
@@ -982,6 +1005,7 @@ class TerminalManager :
 
     fun onSessionEnded(bridge: TerminalBridge, reason: DisconnectReason) {
         val session = bridge.notificationSession()
+        if (::alertCenter.isInitialized) alertCenter.sessionEnded(session.id)
         scope.launch(dispatchers.main) {
             if (bridge.notificationSessionId != session.id) return@launch
             val alert = isNotificationEnabled(PreferenceConstants.CONNECTION_LOST_NOTIFICATION) &&

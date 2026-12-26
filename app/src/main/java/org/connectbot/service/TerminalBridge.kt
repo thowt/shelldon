@@ -66,6 +66,7 @@ import org.connectbot.service.automation.AutomationKeySupport
 import org.connectbot.service.automation.AutomationRunner
 import org.connectbot.service.automation.AutomationSession
 import org.connectbot.service.automation.AutomationState
+import org.connectbot.shelldon.alerts.TerminalAlertScanner
 import org.connectbot.shelldon.terminal.MouseModeTracker
 import org.connectbot.terminal.DelKeyMode
 import org.connectbot.terminal.ProgressState
@@ -398,6 +399,9 @@ class TerminalBridge {
 
     /** Mouse reporting the program on the other end has asked for (Shelldon); fed by [Relay]. */
     val mouseModes = MouseModeTracker()
+
+    /** Finds notification requests (OSC 9, 777, 99) in the output (Shelldon); fed by [Relay]. */
+    val terminalAlerts = TerminalAlertScanner { manager.onTerminalAlert(this, it) }
 
     /**
      * Callback invoked to request the text input dialog (e.g., from camera button)
@@ -810,6 +814,7 @@ class TerminalBridge {
         }
         invalidateConfiguredInput()
         mouseModes.reset()
+        terminalAlerts.reset()
         connectionJob?.cancel()
         relayJob?.cancel()
         relay = null
@@ -1184,6 +1189,7 @@ class TerminalBridge {
         zmodem.disconnected()
         invalidateConfiguredInput()
         mouseModes.reset()
+        terminalAlerts.reset()
         cancelAutomation()
         // We don't need to do this multiple times.
         synchronized(this) {

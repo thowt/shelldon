@@ -219,7 +219,7 @@ private fun LoginPreview(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickerField(
+internal fun PickerField(
     label: String,
     value: String,
     tag: String,

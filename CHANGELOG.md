@@ -10,6 +10,15 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   get no badge, and neither does a session whose handshake is not finished yet
 - Long-press a session card for a menu: a saved host gets the same menu as its host card, a quick-connect
   session gets Save and Disconnect (Disconnect asks first)
+- **Terminal alerts**: when a program in a session asks for a notification (OSC 9, OSC 777 `notify` or
+  kitty's OSC 99), for example an AI coding agent that is waiting for you, the phone shows one. It is off
+  until you switch it on for a host or a folder (host editor, Edit folder; a host follows its folder unless
+  it chooses itself) and stored on this phone only. The title is always the host's name; the text is one
+  cleaned line (no control characters, no links, 160 characters at most), hidden on the lock screen, at most
+  3 in a burst per session and then one every 10 seconds, and not shown while you are looking at that
+  session. Urgent messages (kitty `u=2`) use their own Android channel, "Terminal: waiting for you". tmux
+  needs `allow-passthrough`. No new permission and no new library. See `docs/AGENT-ALERTS.md`, which also
+  has Claude Code hook recipes that have not been run yet
 
 ### Changed
 - The old per-host port-forward list is gone. Tunnels are on the Tunnels tab, which already did everything

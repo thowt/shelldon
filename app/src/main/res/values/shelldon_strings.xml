@@ -628,4 +628,17 @@
     <!-- Terminal mouse reporting -->
     <string name="shelldon_pref_mouse_reporting_title">Mouse in terminal programs</string>
     <string name="shelldon_pref_mouse_reporting_summary">When a program such as tmux or herdr asks for the mouse, a tap clicks and a vertical swipe scrolls it. Long press still selects text. Turn off to scroll the terminal\'s own history instead.</string>
+
+    <!-- Terminal alerts: notifications a program in the session asks for (OSC 9, 777, 99) -->
+    <string name="shelldon_notification_channel_needs_input">Terminal: waiting for you</string>
+    <string name="shelldon_notification_channel_terminal_message">Terminal: messages</string>
+    <string name="shelldon_alerts_label">Terminal alerts</string>
+    <string name="shelldon_alerts_on">On</string>
+    <string name="shelldon_alerts_off">Off</string>
+    <string name="shelldon_alerts_inherit_on">Inherit: on</string>
+    <string name="shelldon_alerts_inherit_off">Inherit: off</string>
+    <string name="shelldon_alerts_inherit_on_from">Inherit: on (from %1$s)</string>
+    <string name="shelldon_alerts_inherit_off_from">Inherit: off (from %1$s)</string>
+    <string name="shelldon_alerts_hint_host">Shows a notification when a program on this host asks for one, for example an AI coding agent that is waiting for you. It repeats text the host sent, so turn it on only for hosts you trust. Applies at once and stays on this device.</string>
+    <string name="shelldon_alerts_hint_group">Hosts and folders inside follow this unless they choose themselves. Stays on this device.</string>
 </resources>

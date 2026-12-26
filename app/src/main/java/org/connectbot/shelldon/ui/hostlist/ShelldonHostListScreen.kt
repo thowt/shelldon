@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import org.connectbot.R
 import org.connectbot.data.entity.Host
 import org.connectbot.service.TerminalBridge
+import org.connectbot.shelldon.alerts.AlertSettingsViewModel
 import org.connectbot.shelldon.data.groups.Outcome
 import org.connectbot.shelldon.data.groups.Rejection
 import org.connectbot.ui.LocalTerminalManager
@@ -56,6 +57,7 @@ fun ShelldonHostListScreen(
     viewModel: HostListViewModel = hiltViewModel(),
     recentsViewModel: ShelldonRecentsViewModel = hiltViewModel(),
     groupsViewModel: ShelldonGroupsViewModel = hiltViewModel(),
+    alertsViewModel: AlertSettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -67,6 +69,7 @@ fun ShelldonHostListScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val groupSnapshot by groupsViewModel.snapshot.collectAsState()
+    val alertChoices by alertsViewModel.choices.collectAsState()
     val groupActions = remember(groupsViewModel) { groupsViewModel.actions() }
     val scope = rememberCoroutineScope()
 
@@ -277,6 +280,8 @@ fun ShelldonHostListScreen(
         onForgetLastSession = { session -> recentsViewModel.forgetRecent(session.target) },
         groupSnapshot = groupSnapshot,
         groupActions = groupActions,
+        alertChoices = alertChoices,
+        onAlertChoice = alertsViewModel::setGroup,
         modifier = modifier,
     )
 }

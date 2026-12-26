@@ -62,11 +62,14 @@ import androidx.compose.ui.unit.dp
 import org.connectbot.R
 import org.connectbot.data.EntityIds
 import org.connectbot.data.entity.Host
+import org.connectbot.shelldon.alerts.AlertChoice
+import org.connectbot.shelldon.alerts.ResolvedAlerts
 import org.connectbot.shelldon.data.groups.GroupSnapshot
 import org.connectbot.shelldon.data.groups.GroupTree
 import org.connectbot.shelldon.data.groups.HostGroup
 import org.connectbot.shelldon.data.groups.Identity
 import org.connectbot.shelldon.data.groups.Rejection
+import org.connectbot.shelldon.ui.alerts.AlertChoiceField
 import org.connectbot.shelldon.ui.messageRes
 import org.connectbot.ui.screens.hostlist.parseColor
 import java.util.UUID
@@ -221,8 +224,20 @@ internal fun GroupBreadcrumb(
 }
 
 /**
+ * A folder's choice about terminal alerts and what it inherits from the folders above, shown in
+ * [GroupEditorDialog]. [onChange] is called when the dialog is saved with a different choice.
+ */
+internal class GroupAlertSetting(
+    val choice: AlertChoice,
+    val inherited: ResolvedAlerts,
+    val inheritedFrom: String?,
+    val onChange: (AlertChoice) -> Unit,
+)
+
+/**
  * Create or rename a folder and choose its default identity. "Inherit" takes the parent folder's
- * identity, "No identity" stops inheriting here, so hosts below ask for credentials.
+ * identity, "No identity" stops inheriting here, so hosts below ask for credentials. A folder
+ * that exists also gets the terminal alerts choice ([alertSetting]); a new one has nothing to keep it under yet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -232,9 +247,11 @@ internal fun GroupEditorDialog(
     error: Rejection?,
     onDismiss: () -> Unit,
     onSave: (name: String, identityId: UUID?) -> Unit,
+    alertSetting: GroupAlertSetting? = null,
 ) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var identityText by rememberSaveable { mutableStateOf(existing?.identityId?.toString()) }
+    var alertChoice by rememberSaveable { mutableStateOf(alertSetting?.choice ?: AlertChoice.INHERIT) }
     var expanded by remember { mutableStateOf(false) }
 
     val identityId = identityText?.let(UUID::fromString)
@@ -250,7 +267,10 @@ internal fun GroupEditorDialog(
             Text(stringResource(if (existing == null) R.string.shelldon_group_new else R.string.shelldon_group_edit))
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -313,6 +333,16 @@ internal fun GroupEditorDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (existing != null && alertSetting != null) {
+                    AlertChoiceField(
+                        choice = alertChoice,
+                        inherited = alertSetting.inherited,
+                        inheritedFrom = alertSetting.inheritedFrom,
+                        hint = stringResource(R.string.shelldon_alerts_hint_group),
+                        tag = "group_alerts",
+                        onChange = { alertChoice = it },
+                    )
+                }
                 if (error != null) {
                     Text(
                         text = stringResource(error.messageRes()),
@@ -324,7 +354,10 @@ internal fun GroupEditorDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(name, identityId) },
+                onClick = {
+                    if (existing != null && alertSetting != null && alertChoice != alertSetting.choice) alertSetting.onChange(alertChoice)
+                    onSave(name, identityId)
+                },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.testTag("group_save"),
             ) {

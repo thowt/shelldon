@@ -88,6 +88,7 @@ import org.connectbot.data.entity.TelnetNegotiationMode
 import org.connectbot.data.entity.TelnetNewlinePolicy
 import org.connectbot.data.entity.TelnetNonBinaryPolicy
 import org.connectbot.data.keyboard.KeyboardDraft
+import org.connectbot.shelldon.ui.hosteditor.HostAlertsField
 import org.connectbot.shelldon.ui.hosteditor.HostOrganizationSection
 import org.connectbot.sshlib.SshCryptoPolicy
 import org.connectbot.ui.PreviewScreen
@@ -190,6 +191,9 @@ fun HostEditorScreen(
                 onTagsChange = viewModel::updateTagIds,
                 onCreateTag = viewModel::createTagAndSelect,
             )
+            if (uiState.hostId != EntityIds.NONE) {
+                HostAlertsField(hostId = uiState.hostId, groupId = uiState.groupId, snapshot = groupSnapshot)
+            }
         },
         onJumpHostChange = viewModel::updateJumpHostId,
         onIpVersionChange = viewModel::updateIpVersion,

@@ -75,6 +75,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.connectbot.R
 import org.connectbot.data.entity.Host
+import org.connectbot.shelldon.alerts.AlertChoice
+import org.connectbot.shelldon.alerts.AlertResolver
+import org.connectbot.shelldon.alerts.AlertSettings
 import org.connectbot.shelldon.data.groups.GroupSnapshot
 import org.connectbot.shelldon.data.groups.HostGroup
 import org.connectbot.shelldon.data.groups.Rejection
@@ -149,6 +152,8 @@ fun ShelldonHostListContent(
     onForgetLastSession: (LastSession.Unsaved) -> Unit = {},
     groupSnapshot: GroupSnapshot = GroupSnapshot(emptyList(), emptyList(), emptyList(), emptyList()),
     groupActions: HostGroupActions = HostGroupActions(),
+    alertChoices: Map<String, AlertChoice> = emptyMap(),
+    onAlertChoice: (groupId: UUID, AlertChoice) -> Unit = { _, _ -> },
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filterIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -588,6 +593,15 @@ fun ShelldonHostListContent(
                     groupError = rejection
                     if (rejection == null) editingGroup = null
                 }
+            },
+            alertSetting = run {
+                val inherited = AlertResolver.inherited(group.parentId, groupSnapshot.groupsById, alertChoices)
+                GroupAlertSetting(
+                    choice = alertChoices[AlertSettings.groupKey(group.id)] ?: AlertChoice.INHERIT,
+                    inherited = inherited,
+                    inheritedFrom = inherited.groupId?.let { groupSnapshot.groupsById[it]?.name },
+                    onChange = { onAlertChoice(group.id, it) },
+                )
             },
         )
     }
