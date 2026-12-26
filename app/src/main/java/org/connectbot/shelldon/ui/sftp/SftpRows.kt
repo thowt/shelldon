@@ -35,6 +35,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -191,17 +192,23 @@ internal fun SftpRow(
     }
 }
 
-/** One line per transfer: name, progress, and a button to cancel it or to dismiss the result. */
+/**
+ * One line per transfer: name, progress, and a button to cancel it or to dismiss the result. An unfinished
+ * one that can be started again has a Resume button when there is a connection to do it on ([onResume]).
+ */
 @Composable
 internal fun TransferCard(
     transfer: TransferUi,
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onResume: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val active = transfer.status == TransferStatus.RUNNING || transfer.status == TransferStatus.QUEUED
+    val active = transfer.active
+    // Said only when there is no button that says it.
+    val hint = transfer.resumable && transfer.savedKey == null
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -256,7 +263,7 @@ internal fun TransferCard(
                     )
 
                     TransferStatus.CANCELLED -> Text(
-                        text = stringResource(R.string.shelldon_sftp_cancelled) + if (transfer.resumable) " · " + stringResource(R.string.shelldon_sftp_resume_hint) else "",
+                        text = stringResource(R.string.shelldon_sftp_cancelled) + if (hint) " · " + stringResource(R.string.shelldon_sftp_resume_hint) else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -265,13 +272,24 @@ internal fun TransferCard(
                         text = buildString {
                             append(transfer.problem?.let { resources.getString(it) } ?: resources.getString(R.string.shelldon_sftp_problem_other))
                             if (transfer.problemDetail.isNotEmpty()) append(" (").append(transfer.problemDetail).append(')')
-                            if (transfer.resumable) append(". ").append(resources.getString(R.string.shelldon_sftp_resume_hint))
+                            if (hint) append(". ").append(resources.getString(R.string.shelldon_sftp_resume_hint))
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
+
+                    TransferStatus.INTERRUPTED -> Text(
+                        text = stringResource(R.string.shelldon_sftp_interrupted),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (onResume != null) {
+                TextButton(onClick = onResume, modifier = Modifier.testTag("sftp_transfer_resume_${transfer.name}")) {
+                    Text(stringResource(R.string.shelldon_sftp_resume))
                 }
             }
             IconButton(onClick = if (active) onCancel else onDismiss, modifier = Modifier.testTag("sftp_transfer_close_${transfer.name}")) {

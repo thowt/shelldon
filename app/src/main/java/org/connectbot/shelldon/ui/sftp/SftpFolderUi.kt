@@ -115,6 +115,7 @@ internal fun FolderCard(
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onResume: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -217,7 +218,18 @@ internal fun FolderCard(
                         overflow = TextOverflow.Ellipsis,
                     )
 
+                    FolderPhase.INTERRUPTED -> Text(
+                        text = stringResource(R.string.shelldon_sftp_interrupted),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
                     FolderPhase.CONFIRM -> Unit
+                }
+            }
+            if (onResume != null) {
+                TextButton(onClick = onResume, modifier = Modifier.testTag("sftp_folder_resume")) {
+                    Text(stringResource(R.string.shelldon_sftp_resume))
                 }
             }
             IconButton(onClick = if (job.active) onCancel else onDismiss, modifier = Modifier.testTag("sftp_folder_close")) {

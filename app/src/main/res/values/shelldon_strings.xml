@@ -572,7 +572,19 @@
     <string name="shelldon_sftp_done">Done</string>
     <string name="shelldon_sftp_cancelled">Cancelled</string>
     <string name="shelldon_sftp_dismiss">Dismiss</string>
-    <string name="shelldon_sftp_transfer_hint">Transfers go on if you leave this screen. They stop if the connection ends.</string>
+    <string name="shelldon_sftp_transfer_hint">Transfers go on if you leave this screen. If the connection ends, they wait here to be resumed.</string>
+    <string name="shelldon_sftp_interrupted">Not finished</string>
+    <string name="shelldon_sftp_resume">Resume</string>
+    <string name="shelldon_sftp_resume_all">Resume all</string>
+    <string name="shelldon_sftp_connect_to_resume">Connect to this host again to resume.</string>
+    <string name="shelldon_transfers_stop">Stop</string>
+    <string name="shelldon_transfers_stop_all">Stop all</string>
+    <string name="shelldon_session_files">Files: %1$d</string>
+    <string name="shelldon_session_files_percent">Files: %1$d · %2$d%%</string>
+    <plurals name="shelldon_session_files_unfinished">
+        <item quantity="one">Files: %1$d to resume</item>
+        <item quantity="other">Files: %1$d to resume</item>
+    </plurals>
     <string name="shelldon_transfers_channel">File transfers</string>
     <string name="shelldon_transfers_title_upload">Uploading %1$s</string>
     <string name="shelldon_transfers_title_download">Downloading %1$s</string>

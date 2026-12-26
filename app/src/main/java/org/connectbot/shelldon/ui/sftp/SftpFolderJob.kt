@@ -10,7 +10,17 @@ import androidx.annotation.StringRes
 import org.connectbot.shelldon.sftp.FolderResult
 import org.connectbot.shelldon.sftp.RemoteTree
 
-enum class FolderPhase { SCANNING, CONFIRM, DOWNLOADING, DONE, FAILED, CANCELLED }
+enum class FolderPhase {
+    SCANNING,
+    CONFIRM,
+    DOWNLOADING,
+    DONE,
+    FAILED,
+    CANCELLED,
+
+    /** Saved from before the app was closed, and not started again yet. */
+    INTERRUPTED,
+}
 
 /** What a scan found, in numbers; the screen shows it before anything is copied. */
 data class FolderSummary(
@@ -55,6 +65,10 @@ data class FolderJobUi(
     val firstFailure: FolderFailureUi? = null,
     @param:StringRes val problem: Int? = null,
     val problemDetail: String = "",
+    /** Under which key it is saved, so it can be started again; null if it cannot, or has nothing left to do. */
+    val savedKey: String? = null,
 ) {
     val active: Boolean get() = phase == FolderPhase.SCANNING || phase == FolderPhase.DOWNLOADING
+
+    val canBeStartedAgain: Boolean get() = savedKey != null && !active
 }
