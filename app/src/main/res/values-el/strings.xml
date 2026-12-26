@@ -3,7 +3,6 @@
   <string name="app_desc">Απλή, ισχυρή και ανοιχτού κώδικα εφαρμογή σύνδεσης SSH</string>
   <string name="service_desc">Διατηρεί τις συνδέσεις SSH και τα δημόσια κλειδιά</string>
   <string name="title_pubkey_list">Δημόσια κλειδιά</string>
-  <string name="title_port_forwards_list">Προώθηση θύρας</string>
   <string name="title_help">Βοήθεια</string>
   <string name="title_color_picker">Επιλογή ενός χρώματος</string>
   <string name="title_settings">Ρυθμίσεις</string>
@@ -29,7 +28,6 @@
   <string name="pubkey_load_on_start">Φόρτηση δημόσιου κλειδιού κατά την εκκίνηση</string>
   <string name="pubkey_confirm_use">Επιβεβαιώστε το δημόσιο κλειδί πριν το χρησιμοποιήσετε</string>
   <string name="portforward_edit">Επεξεργασία προώθησης θύρας.</string>
-  <string name="portforward_delete">Διαγραφή προώθησης θύρας.</string>
   <string name="prompt_nickname">Ψευδώνυμο:</string>
   <string name="prompt_source_port">Πηγαία θύρα</string>
   <string name="prompt_destination">Προορισμός:</string>
@@ -115,7 +113,6 @@
   <string name="hostpref_port_title">Θύρα</string>
   <string name="console_menu_close">Κλείσιμο</string>
   <string name="console_menu_paste">Επικόλληση</string>
-  <string name="console_menu_portforwards">Προωθήσεις θυρών</string>
   <string name="console_menu_resize">Επιβολή μεγέθους</string>
   <string name="console_menu_urlscan">Εύρεση διεύθυνσης URL</string>
   <string name="button_yes">Ναι</string>
@@ -395,7 +392,6 @@
   <string name="host_duplicate_nickname" tools:machine_translated="true">%1$s (αντίγραφο)</string>
   <string name="empty_hosts_message" tools:machine_translated="true">Δεν έχουν διαμορφωθεί ακόμα κεντρικοί υπολογιστές.</string>
   <string name="empty_pubkeys_message" tools:machine_translated="true">Δεν βρέθηκαν κλειδιά.</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">Δεν έχουν διαμορφωθεί προωθήσεις θυρών.</string>
   <string name="empty_urls_message" tools:machine_translated="true">Δεν βρέθηκαν διευθύνσεις URL στην προσωρινή μνήμη του τερματικού.</string>
   <string name="console_default_title" tools:machine_translated="true">Κονσόλα</string>
   <string name="host_editor_show_advanced" tools:machine_translated="true">Εμφάνιση προηγμένων επιλογών</string>
@@ -430,11 +426,6 @@
   <string name="portforward_source_addr_all_ipv6" tools:machine_translated="true">Όλες οι διευθύνσεις IPv6</string>
   <string name="portforward_source_addr_specific" tools:machine_translated="true">Συγκεκριμένη διεύθυνση</string>
   <string name="portforward_source_addr_specific_placeholder" tools:machine_translated="true">192.168.1.1</string>
-  <string name="portforward_type_label" tools:machine_translated="true">Τύπος: %s</string>
-  <string name="portforward_enable" tools:machine_translated="true">Ενεργοποίηση</string>
-  <string name="portforward_disable" tools:machine_translated="true">Απενεργοποίηση</string>
-  <string name="portforward_enabled" tools:machine_translated="true">Η λειτουργία προώθησης θυρών είναι ενεργοποιημένη.</string>
-  <string name="portforward_disabled" tools:machine_translated="true">Η λειτουργία προώθησης θυρών έχει απενεργοποιηθεί.</string>
   <string name="hostpref_setting_title" tools:machine_translated="true">Ρυθμίσεις κεντρικού διακομιστή</string>
   <string name="pubkey_import_from_clipboard" tools:machine_translated="true">Εισαγωγή από το πρόχειρο</string>
   <string name="pubkey_import_clipboard_key_label" tools:machine_translated="true">Περιεχόμενο του ιδιωτικού κλειδιού</string>

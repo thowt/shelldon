@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- A session card shows how its key exchange was negotiated: a **PQ** badge when it is post-quantum (for
+  example `mlkem768x25519-sha256`), a quiet **Classical** marker otherwise. Telnet, Mosh and local shells
+  get no badge, and neither does a session whose handshake is not finished yet
+- Long-press a session card for a menu: a saved host gets the same menu as its host card, a quick-connect
+  session gets Save and Disconnect (Disconnect asks first)
 - **Terminal alerts**: when a program in a session asks for a notification (OSC 9, OSC 777 `notify` or
   kitty's OSC 99), for example an AI coding agent that is waiting for you, the phone shows one. It is off
   until you switch it on for a host or a folder (host editor, Edit folder; a host follows its folder unless
@@ -14,6 +19,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   session. Urgent messages (kitty `u=2`) use their own Android channel, "Terminal: waiting for you". tmux
   needs `allow-passthrough`. No new permission and no new library. See `docs/AGENT-ALERTS.md`, which also
   has Claude Code hook recipes that have not been run yet
+
+### Changed
+- The old per-host port-forward list is gone. Tunnels are on the Tunnels tab, which already did everything
+  it did. The host menu no longer has "Port forwards", and in a session the menu item is now "Tunnels" and
+  opens the tab; back returns to the session
 
 ## [0.2.0] - 2026-12-25
 

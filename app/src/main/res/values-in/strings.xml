@@ -4,7 +4,6 @@
   <string name="service_desc">Menjaga koneksi SSH dan kunci publik yang dimuat</string>
   <string name="app_copyright">Hak Cipta © Kenny Root</string>
   <string name="title_pubkey_list">Kunci Publik</string>
-  <string name="title_port_forwards_list">Penerusan port</string>
   <string name="title_help">Bantuan</string>
   <string name="title_eula">Lisensi</string>
   <string name="title_color_picker">Pilih warna</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">Muat kunci saat aplikasi dimulai</string>
   <string name="pubkey_confirm_use">Konfirmasi sebelum digunakan</string>
   <string name="portforward_edit">Ubah port forward</string>
-  <string name="portforward_delete">Hapus port forward</string>
   <string name="prompt_nickname">Nama panggilan:</string>
   <string name="prompt_source_port">Port asal</string>
   <string name="prompt_destination">Tujuan:</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">Hubungkan kembali</string>
   <string name="console_menu_close">Tutup</string>
   <string name="console_menu_paste">Tempel</string>
-  <string name="console_menu_portforwards">Penerusan port</string>
   <string name="console_menu_resize">Paksakan ukuran</string>
   <string name="console_menu_urlscan">Pindai URL</string>
   <string name="console_url_no_handler">Tidak ada aplikasi yang tersedia untuk membuka URL ini</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s (salinan)</string>
   <string name="empty_hosts_message">Tidak ada host yang dikonfigurasi</string>
   <string name="empty_pubkeys_message">Tidak ada kunci yang ditemukan.</string>
-  <string name="empty_port_forwards_message">Tidak ada pengalihan port yang dikonfigurasi.</string>
   <string name="empty_urls_message">Tidak ada URL yang ditemukan di buffer terminal</string>
   <string name="console_default_title">Konsol</string>
   <string name="host_editor_show_advanced">Tampilkan opsi lanjutan</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">Nomor port harus antara 1 dan 65535</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">Formatnya adalah host:port (misalnya, localhost:80)</string>
-  <string name="portforward_type_label">Jenis: %s</string>
-  <string name="portforward_enable">Aktifkan</string>
-  <string name="portforward_disable">Nonaktifkan</string>
-  <string name="portforward_enabled">Penerusan port diaktifkan</string>
-  <string name="portforward_disabled">Penerusan port dinonaktifkan</string>
   <string name="protocol_spinner_label">Protokol</string>
   <string name="expand">Perluas</string>
   <string name="hostpref_authagent_with_confirmation">memerlukan konfirmasi</string>

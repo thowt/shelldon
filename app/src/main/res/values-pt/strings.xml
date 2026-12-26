@@ -4,7 +4,6 @@
   <string name="service_desc">Mantém ligações SSH e de Chaves Públicas</string>
   <string name="app_copyright">Direitos autorais © Kenny Root</string>
   <string name="title_pubkey_list">Chaves Públicas</string>
-  <string name="title_port_forwards_list">Redirecionamento de portas</string>
   <string name="title_help">Ajuda</string>
   <string name="title_eula">Licença</string>
   <string name="title_color_picker">Selecione uma cor</string>
@@ -51,7 +50,6 @@
   <string name="pubkey_load_on_start">Carregar chave ao iniciar</string>
   <string name="pubkey_confirm_use">Confirmar antes de usar</string>
   <string name="portforward_edit">Editar encaminhamento de porta</string>
-  <string name="portforward_delete">Apagar encaminhamento de porta</string>
   <string name="prompt_nickname">Apelido:</string>
   <string name="prompt_source_port">Porta de origem:</string>
   <string name="prompt_destination">Destino:</string>
@@ -233,7 +231,6 @@
   <string name="console_menu_reconnect">Reconectar</string>
   <string name="console_menu_close">Fechar</string>
   <string name="console_menu_paste">Colar</string>
-  <string name="console_menu_portforwards">Redirecionamento de portas</string>
   <string name="console_menu_resize">Forçar Tamanho</string>
   <string name="console_menu_urlscan">Detecção de URL</string>
   <string name="console_url_no_handler">Nenhum aplicativo disponível para abrir este URL</string>
@@ -371,7 +368,6 @@
   <string name="host_duplicate_nickname">%1$s (cópia)</string>
   <string name="empty_hosts_message">Nenhum host configurado</string>
   <string name="empty_pubkeys_message">Nenhuma chave encontrada.</string>
-  <string name="empty_port_forwards_message">Nenhum encaminhamento de porta configurado.</string>
   <string name="empty_urls_message">Nenhuma URL encontrada no buffer do terminal</string>
   <string name="host_editor_show_advanced">Mostrar opções avançadas</string>
   <string name="host_editor_hide_advanced">Ocultar opções avançadas</string>
@@ -395,11 +391,6 @@
   <string name="portforward_nickname_placeholder">Servidor Web interno</string>
   <string name="portforward_port_range_error">A porta deve estar entre 1 e 65535</string>
   <string name="portforward_destination_format_error">O formato deve ser: host:porta (por exemplo, localhost:80)</string>
-  <string name="portforward_type_label">Tipo: %s</string>
-  <string name="portforward_enable">Ativar</string>
-  <string name="portforward_disable">Desativar</string>
-  <string name="portforward_enabled">Redirecionamento de porta ativado</string>
-  <string name="portforward_disabled">Redirecionamento de porta desativado</string>
   <string name="protocol_spinner_label">Protocolo</string>
   <string name="expand">Expandir</string>
   <string name="hostpref_authagent_with_confirmation">requer confirmação</string>

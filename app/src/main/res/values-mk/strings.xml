@@ -3,7 +3,6 @@
   <string name="app_desc">Едноставен но моќен SSH клиент со отворен код.</string>
   <string name="service_desc">Ги одржува SSH конекциите и вчитаните pub клучеви</string>
   <string name="title_pubkey_list">Pub клучеви</string>
-  <string name="title_port_forwards_list">Проследување на порти</string>
   <string name="title_help">Помош</string>
   <string name="title_color_picker">Одбери боја</string>
   <string name="title_settings">Подесувања</string>
@@ -29,7 +28,6 @@
   <string name="pubkey_load_on_start">Вчитај клуч при вклучување</string>
   <string name="pubkey_confirm_use">Побарај потврда пред користење</string>
   <string name="portforward_edit">Промени проследување на порта</string>
-  <string name="portforward_delete">Избриши проследување на порта</string>
   <string name="prompt_nickname">Прекар:</string>
   <string name="prompt_source_port">Изворна порта:</string>
   <string name="prompt_destination">Дестинација:</string>
@@ -236,7 +234,6 @@
   <string name="console_menu_reconnect" tools:machine_translated="true">Повторно се поврзете</string>
   <string name="console_menu_close" tools:machine_translated="true">Затвори</string>
   <string name="console_menu_paste" tools:machine_translated="true">Залепи</string>
-  <string name="console_menu_portforwards" tools:machine_translated="true">Пренасочување на порти</string>
   <string name="console_menu_resize" tools:machine_translated="true">Наметнете големина</string>
   <string name="console_menu_urlscan" tools:machine_translated="true">Преглед на URL-адреси</string>
   <string name="console_url_no_handler" tools:machine_translated="true">Нема апликација која може да го отвори ова URL-от.</string>
@@ -389,7 +386,6 @@
   <string name="host_duplicate_nickname" tools:machine_translated="true">%1$s (копија)</string>
   <string name="empty_hosts_message" tools:machine_translated="true">Не се конфигурирани хостови.</string>
   <string name="empty_pubkeys_message" tools:machine_translated="true">Не се пронајдени клучови.</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">Не се конфигурирани пренасочувања на порти.</string>
   <string name="empty_urls_message" tools:machine_translated="true">Не се пронајдени URL-адреси во мемориската област на терминалот.</string>
   <string name="console_default_title" tools:machine_translated="true">Конзола</string>
   <string name="host_editor_show_advanced" tools:machine_translated="true">Прикажи напредни опции</string>
@@ -424,11 +420,6 @@
   <string name="portforward_source_addr_all_ipv6" tools:machine_translated="true">Сите IPv6 адреси</string>
   <string name="portforward_source_addr_specific" tools:machine_translated="true">Конкретна адреса</string>
   <string name="portforward_source_addr_specific_placeholder" tools:machine_translated="true">192.168.1.1</string>
-  <string name="portforward_type_label" tools:machine_translated="true">Тип: %s</string>
-  <string name="portforward_enable" tools:machine_translated="true">Овозможи</string>
-  <string name="portforward_disable" tools:machine_translated="true">Исклучи</string>
-  <string name="portforward_enabled" tools:machine_translated="true">Овозможено пренасочување на порта</string>
-  <string name="portforward_disabled" tools:machine_translated="true">Пренасочување на портата е деактивирано.</string>
   <string name="protocol_spinner_label" tools:machine_translated="true">Протокол</string>
   <string name="expand" tools:machine_translated="true">Прошири</string>
   <string name="hostpref_authagent_with_confirmation" tools:machine_translated="true">бара потврда</string>

@@ -4,7 +4,6 @@
   <string name="service_desc">Onderhoud SSH verbindingen en geladen pubkeys</string>
   <string name="app_copyright">Copyright © Kenny Root</string>
   <string name="title_pubkey_list">Pubkeys</string>
-  <string name="title_port_forwards_list">Port forwards</string>
   <string name="title_help">Help</string>
   <string name="title_eula">Licentie</string>
   <string name="title_color_picker">Kies een kleur</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">Laad sleutel op start</string>
   <string name="pubkey_confirm_use">Bevestig voor gebruik</string>
   <string name="portforward_edit">Bewerk port forward</string>
-  <string name="portforward_delete">Verwijder port forward</string>
   <string name="prompt_nickname">Bijnaam:</string>
   <string name="prompt_source_port">Bron poort:</string>
   <string name="prompt_destination">Bestemming:</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">Opnieuw verbinden</string>
   <string name="console_menu_close">Sluit</string>
   <string name="console_menu_paste">Plak</string>
-  <string name="console_menu_portforwards">Port Forwards</string>
   <string name="console_menu_resize">Forceer grootte</string>
   <string name="console_menu_urlscan">URK Scan</string>
   <string name="console_url_no_handler">Er is geen app beschikbaar om deze URL te openen.</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s (kopie)</string>
   <string name="empty_hosts_message">Er zijn geen hosts geconfigureerd</string>
   <string name="empty_pubkeys_message">Geen sleutels gevonden.</string>
-  <string name="empty_port_forwards_message">Er zijn geen poortdoorstuurregels geconfigureerd.</string>
   <string name="empty_urls_message">Geen URL\'s gevonden in de terminalbuffer</string>
   <string name="console_default_title">Console</string>
   <string name="host_editor_show_advanced">Toon geavanceerde opties</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">De poort moet een waarde tussen 1 en 65535 hebben.</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">Het formaat moet zijn: host:poort (bijv. localhost:80)</string>
-  <string name="portforward_type_label">Type: %s</string>
-  <string name="portforward_enable">Inschakelen</string>
-  <string name="portforward_disable">Uitschakelen</string>
-  <string name="portforward_enabled">Poortdoorvoer ingeschakeld</string>
-  <string name="portforward_disabled">Poortdoorvoer uitgeschakeld</string>
   <string name="protocol_spinner_label">Protocol</string>
   <string name="expand">Uitbreiden</string>
   <string name="hostpref_authagent_with_confirmation">vereist bevestiging</string>

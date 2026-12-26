@@ -4,7 +4,6 @@
   <string name="service_desc">SSH 연결을 유지하고 로드된 공개 키를 관리합니다</string>
   <string name="app_copyright">Copyright © Kenny Root</string>
   <string name="title_pubkey_list">공개키</string>
-  <string name="title_port_forwards_list">포트 포워딩</string>
   <string name="title_help">도움말</string>
   <string name="title_eula">라이선스</string>
   <string name="title_color_picker">색상 선택</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">시작할 때 키를 올리기</string>
   <string name="pubkey_confirm_use">사용 전에 확인</string>
   <string name="portforward_edit">포트 포워딩 편집</string>
-  <string name="portforward_delete">포트 포워딩을 삭제</string>
   <string name="prompt_nickname">대화명:</string>
   <string name="prompt_source_port">원본 포트:</string>
   <string name="prompt_destination">설명:</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">다시 연결</string>
   <string name="console_menu_close">닫기</string>
   <string name="console_menu_paste">붙여넣기</string>
-  <string name="console_menu_portforwards">포트 포워드</string>
   <string name="console_menu_resize">크기 고정</string>
   <string name="console_menu_urlscan">URL 검색</string>
   <string name="console_url_no_handler">이 URL을 열 수 있는 앱이 없습니다.</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s (복사본)</string>
   <string name="empty_hosts_message">호스트가 구성되지 않음</string>
   <string name="empty_pubkeys_message">키가 발견되지 않았습니다.</string>
-  <string name="empty_port_forwards_message">포트 전달 설정이 구성되지 않음</string>
   <string name="empty_urls_message">터미널 버퍼에서 URL을 찾을 수 없습니다</string>
   <string name="console_default_title">콘솔</string>
   <string name="host_editor_show_advanced">고급 옵션 표시</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">포트는 1과 65535 사이여야 합니다</string>
   <string name="portforward_destination_placeholder">localhost80</string>
   <string name="portforward_destination_format_error">서식은 호스트:포트로 지정하세요 예를 들어 localhost:80</string>
-  <string name="portforward_type_label">종류: %s</string>
-  <string name="portforward_enable">활성화</string>
-  <string name="portforward_disable">비활성화</string>
-  <string name="portforward_enabled">포트 포워딩 활성화됨</string>
-  <string name="portforward_disabled">포트 포워딩 비활성화됨</string>
   <string name="protocol_spinner_label">프로토콜</string>
   <string name="expand">Expand</string>
   <string name="hostpref_authagent_with_confirmation">확인 필요</string>
