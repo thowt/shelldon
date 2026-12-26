@@ -21,6 +21,7 @@ import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.ui.screens.portforwardlist.PortForwardEditorViewModel
 import org.connectbot.ui.screens.portforwardlist.SourceAddressOption
 import org.connectbot.util.HostConstants
+import org.connectbot.util.SecurePasswordStorage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,9 +30,9 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.`when`
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
 import java.util.UUID
 
 /**
@@ -61,6 +62,7 @@ class PortForwardLanBindTest {
             SavedStateHandle(mapOf("hostId" to hostId.toString(), "forwardId" to EntityIds.NONE.toString())),
             repository,
             dispatchers,
+            mock(SecurePasswordStorage::class.java),
         )
         viewModel.updateNickname("web")
         viewModel.updateType(type)
@@ -207,6 +209,7 @@ class PortForwardLanBindTest {
             SavedStateHandle(mapOf("hostId" to hostId.toString(), "forwardId" to existing.id.toString())),
             repository,
             dispatchers,
+            mock(SecurePasswordStorage::class.java),
         )
         viewModel.updateNickname("lan2")
         assertTrue(viewModel.uiState.value.exposesLan)

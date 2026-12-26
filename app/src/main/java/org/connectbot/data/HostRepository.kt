@@ -92,7 +92,11 @@ class HostRepository @Inject constructor(
     suspend fun duplicateHostSettings(sourceId: UUID, newHost: Host): Host = database.withTransaction {
         val savedHost = saveHost(newHost.copy(id = UUID.randomUUID(), postLogin = null))
         val forwardIds = getPortForwardsForHost(sourceId).associate { forward ->
-            forward.id to savePortForward(forward.copy(id = UUID.randomUUID(), hostId = savedHost.id)).id
+            val copy = savePortForward(forward.copy(id = UUID.randomUUID(), hostId = savedHost.id))
+            // A proxy login goes with its forward. With the vault locked nothing is read and the
+            // copy stays without a password, so it will not start until one is set.
+            securePasswordStorage.getPassword(forward.id)?.let { securePasswordStorage.savePassword(copy.id, it) }
+            forward.id to copy.id
         }
         saveAutomation(
             savedHost.id,
@@ -208,9 +212,12 @@ class HostRepository @Inject constructor(
      * @param host The host to delete
      */
     suspend fun deleteHost(host: Host) {
+        // Read first: the forwards go with the host.
+        val forwards = getPortForwardsForHost(host.id)
         hostDao.delete(host)
-        // Also clean up any saved password for this host
+        // Also clean up any saved password for this host and for the logins of its forwards
         securePasswordStorage.deletePassword(host.id)
+        forwards.forEach { securePasswordStorage.deletePassword(it.id) }
     }
 
     /**
@@ -265,6 +272,9 @@ class HostRepository @Inject constructor(
         return saved
     }
 
+    /** True when the proxy login password of this forward can be read, which needs the vault unlocked. */
+    fun hasForwardPassword(portForward: PortForward): Boolean = securePasswordStorage.getPassword(portForward.id) != null
+
     /**
      * Delete a port forward.
      *
@@ -272,6 +282,7 @@ class HostRepository @Inject constructor(
      */
     suspend fun deletePortForward(portForward: PortForward) {
         portForwardDao.delete(portForward)
+        securePasswordStorage.deletePassword(portForward.id)
     }
 
     // ============================================================================

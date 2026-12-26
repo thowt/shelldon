@@ -28,6 +28,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -36,10 +39,14 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,14 +57,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.connectbot.R
 import org.connectbot.data.EntityIds
+import org.connectbot.shelldon.tunnels.SocksLogin
 import org.connectbot.shelldon.ui.tunnels.TunnelHostPicker
 import org.connectbot.ui.LocalTerminalManager
 import org.connectbot.ui.components.EditorScaffold
@@ -87,6 +98,10 @@ fun PortForwardEditorScreen(
         onSave = { viewModel.save(onNavigateBack) },
         modifier = modifier,
         onLanAcknowledgedChange = viewModel::updateLanAcknowledged,
+        onLoginEnabledChange = viewModel::updateLoginEnabled,
+        onLoginUserChange = viewModel::updateLoginUser,
+        onLoginPasswordChange = viewModel::updateLoginPassword,
+        onGeneratePassword = viewModel::generateLoginPassword,
     )
 }
 
@@ -105,6 +120,10 @@ fun PortForwardEditorScreenContent(
     modifier: Modifier = Modifier,
     onLanAcknowledgedChange: (Boolean) -> Unit = {},
     onHostChange: (UUID) -> Unit = {},
+    onLoginEnabledChange: (Boolean) -> Unit = {},
+    onLoginUserChange: (String) -> Unit = {},
+    onLoginPasswordChange: (String) -> Unit = {},
+    onGeneratePassword: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var typeMenuExpanded by remember { mutableStateOf(false) }
@@ -237,7 +256,8 @@ fun PortForwardEditorScreenContent(
                     }
                     if (uiState.exposesLan) {
                         LanWarning(
-                            dynamic = uiState.type == HostConstants.PORTFORWARD_DYNAMIC5,
+                            dynamic = uiState.isDynamic,
+                            login = uiState.asksForLogin,
                             acknowledged = uiState.lanAcknowledged,
                             onAcknowledgedChange = onLanAcknowledgedChange,
                         )
@@ -277,6 +297,17 @@ fun PortForwardEditorScreenContent(
                         null
                     },
                 )
+
+                if (uiState.isDynamic) {
+                    Spacer(Modifier.height(8.dp))
+                    ProxyLoginFields(
+                        uiState = uiState,
+                        onEnabledChange = onLoginEnabledChange,
+                        onUserChange = onLoginUserChange,
+                        onPasswordChange = onLoginPasswordChange,
+                        onGenerate = onGeneratePassword,
+                    )
+                }
             }
         }
     }
@@ -286,13 +317,20 @@ fun PortForwardEditorScreenContent(
 @Composable
 private fun LanWarning(
     dynamic: Boolean,
+    login: Boolean,
     acknowledged: Boolean,
     onAcknowledgedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text(
-            text = stringResource(if (dynamic) R.string.shelldon_forward_lan_warning_dynamic else R.string.shelldon_forward_lan_warning_local),
+            text = stringResource(
+                when {
+                    login -> R.string.shelldon_forward_lan_warning_dynamic_login
+                    dynamic -> R.string.shelldon_forward_lan_warning_dynamic
+                    else -> R.string.shelldon_forward_lan_warning_local
+                },
+            ),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.testTag(PortForwardEditorTestTags.LAN_WARNING),
@@ -307,6 +345,103 @@ private fun LanWarning(
         ) {
             Checkbox(checked = acknowledged, onCheckedChange = null)
             Text(stringResource(R.string.shelldon_forward_lan_acknowledge), modifier = Modifier.padding(start = 12.dp))
+        }
+    }
+}
+
+/** The optional user name and password of a SOCKS proxy. */
+@Composable
+private fun ProxyLoginFields(
+    uiState: PortForwardEditorUiState,
+    onEnabledChange: (Boolean) -> Unit,
+    onUserChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onGenerate: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var visible by remember { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = uiState.loginEnabled, role = Role.Switch, onValueChange = onEnabledChange)
+                .padding(vertical = 8.dp)
+                .testTag(PortForwardEditorTestTags.LOGIN_SWITCH),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.shelldon_forward_login_switch))
+                Text(
+                    text = stringResource(R.string.shelldon_forward_login_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = uiState.loginEnabled, onCheckedChange = null)
+        }
+        if (uiState.loginEnabled) {
+            val userMissing = uiState.hasEdited && !uiState.isLoginUserValid
+            OutlinedTextField(
+                value = uiState.loginUser,
+                onValueChange = onUserChange,
+                label = { Text(stringResource(R.string.shelldon_forward_login_user)) },
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
+                modifier = Modifier.fillMaxWidth().testTag(PortForwardEditorTestTags.LOGIN_USER_FIELD),
+                singleLine = true,
+                isError = userMissing,
+                supportingText = if (userMissing) {
+                    { Text(stringResource(R.string.shelldon_forward_login_user_error)) }
+                } else {
+                    null
+                },
+            )
+            Spacer(Modifier.height(8.dp))
+            val tooShort = uiState.loginPassword.isNotEmpty() && !uiState.isLoginPasswordValid
+            OutlinedTextField(
+                value = uiState.loginPassword,
+                onValueChange = onPasswordChange,
+                label = { Text(stringResource(R.string.shelldon_forward_login_password)) },
+                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    IconButton(onClick = { visible = !visible }) {
+                        Icon(
+                            imageVector = if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = stringResource(if (visible) R.string.shelldon_vault_hide_password else R.string.shelldon_vault_show_password),
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().testTag(PortForwardEditorTestTags.LOGIN_PASSWORD_FIELD),
+                singleLine = true,
+                isError = tooShort,
+                supportingText = when {
+                    tooShort -> {
+                        {
+                            Text(
+                                pluralStringResource(
+                                    R.plurals.shelldon_forward_login_password_short,
+                                    SocksLogin.MIN_PASSWORD_LENGTH,
+                                    SocksLogin.MIN_PASSWORD_LENGTH,
+                                ),
+                            )
+                        }
+                    }
+
+                    uiState.hasStoredPassword && uiState.loginPassword.isEmpty() -> {
+                        { Text(stringResource(R.string.shelldon_forward_login_keep)) }
+                    }
+
+                    else -> null
+                },
+            )
+            TextButton(
+                onClick = {
+                    onGenerate()
+                    // It has to be typed into the app that uses the proxy, so show it.
+                    visible = true
+                },
+                modifier = Modifier.testTag(PortForwardEditorTestTags.LOGIN_GENERATE),
+            ) { Text(stringResource(R.string.shelldon_forward_login_generate)) }
         }
     }
 }

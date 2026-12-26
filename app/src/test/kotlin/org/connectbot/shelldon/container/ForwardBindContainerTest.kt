@@ -12,10 +12,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.assertj.core.api.Assertions.assertThat
 import org.connectbot.shelldon.tunnels.ForwardBind
+import org.connectbot.shelldon.tunnels.SocksLogin
 import org.connectbot.sshlib.PortForwarder
 import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
+import java.io.DataInputStream
 import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -141,6 +143,64 @@ class ForwardBindContainerTest {
         server.dynamic("").use { forward ->
             assertThat(socksReply(lan, forward.boundPort)).describedAs("network address of a proxy on every interface").isEqualTo(listOf(5, 0))
             assertThat(socksReply(InetAddress.getLoopbackAddress(), forward.boundPort)).describedAs("loopback").isEqualTo(listOf(5, 0))
+        }
+    }
+
+    /**
+     * A whole SOCKS5 conversation with username and password, as a browser would hold it: returns the
+     * method the proxy chose, its verdict on the login, and the banner of the SSH server reached
+     * through it.
+     */
+    private suspend fun socksLogin(port: Int, user: String, password: String): Triple<Int, Int?, String?> = withContext(Dispatchers.IO) {
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), port), 5_000)
+            socket.soTimeout = 10_000
+            val input = DataInputStream(socket.getInputStream())
+            val output = socket.getOutputStream()
+            fun send(vararg bytes: Int) {
+                output.write(ByteArray(bytes.size) { bytes[it].toByte() })
+                output.flush()
+            }
+            fun take(count: Int) = ByteArray(count).also { input.readFully(it) }.map { it.toInt() and 0xFF }
+
+            // Offer both "no login" and "user name and password".
+            send(5, 2, 0, 2)
+            val method = take(2)[1]
+            if (method != 2) return@use Triple(method, null, null)
+            val name = user.toByteArray()
+            val secret = password.toByteArray()
+            output.write(byteArrayOf(1, name.size.toByte()) + name + byteArrayOf(secret.size.toByte()) + secret)
+            output.flush()
+            val verdict = take(2)[1]
+            if (verdict != 0) return@use Triple(method, verdict, null)
+            // CONNECT 127.0.0.1:22, as seen from the server.
+            send(5, 1, 0, 1, 127, 0, 0, 1, 0, 22)
+            check(take(10)[1] == 0) { "the proxy refused the connection" }
+            val line = StringBuilder()
+            while (line.length < 255) {
+                val next = input.read()
+                if (next < 0 || next == '\n'.code) break
+                line.append(next.toChar())
+            }
+            Triple(method, verdict, line.toString().trimEnd('\r'))
+        }
+    }
+
+    @Test
+    fun aSocksProxyWithALoginServesOnlyWhoKnowsIt() = LiveServer.withConnection { server ->
+        val authenticator = SocksLogin.authenticator("alice", "correct horse")
+        checkNotNull(server.client.dynamicPortForward(bind("localhost"), authenticator)).use { forward ->
+            val port = forward.boundPort
+            // A client that cannot log in is turned away at the greeting.
+            assertThat(socksReply(InetAddress.getLoopbackAddress(), port)).isEqualTo(listOf(5, 0xFF))
+
+            val wrong = socksLogin(port, "alice", "wrong horse!!")
+            assertThat(wrong.first).isEqualTo(2)
+            assertThat(wrong.second).isNotEqualTo(0)
+
+            val right = socksLogin(port, "alice", "correct horse")
+            assertThat(right.second).isEqualTo(0)
+            assertThat(isSshBanner(right.third)).describedAs("through the proxy: %s", right.third).isTrue()
         }
     }
 

@@ -51,4 +51,8 @@ internal object PortForwardEditorTestTags {
     const val SPECIFIC_SOURCE_ADDRESS_FIELD = "port_forward_specific_source_address_field"
     const val LAN_WARNING = "port_forward_lan_warning"
     const val LAN_ACKNOWLEDGE = "port_forward_lan_acknowledge"
+    const val LOGIN_SWITCH = "port_forward_login_switch"
+    const val LOGIN_USER_FIELD = "port_forward_login_user_field"
+    const val LOGIN_PASSWORD_FIELD = "port_forward_login_password_field"
+    const val LOGIN_GENERATE = "port_forward_login_generate"
 }

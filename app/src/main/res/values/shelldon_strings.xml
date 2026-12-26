@@ -532,6 +532,8 @@
     <string name="shelldon_tunnel_pick_host">Add a tunnel to which host?</string>
     <string name="shelldon_tunnel_exposed">Open to the network: %1$s</string>
     <string name="shelldon_tunnel_start_failed">Could not start %1$s</string>
+    <string name="shelldon_tunnel_login_needed">%1$s needs its proxy password again. Edit the tunnel and set it.</string>
+    <string name="shelldon_tunnel_login_badge">Login</string>
     <string name="shelldon_tunnel_stop_failed">Could not stop %1$s</string>
     <string name="shelldon_tunnel_delete_failed">Could not delete %1$s</string>
     <string name="shelldon_tunnel_options">Tunnel options</string>
@@ -636,6 +638,19 @@
     <string name="shelldon_forward_lan_warning_local">Anyone on the same network can open this port and use your SSH connection to reach the destination. There is no login on it.</string>
     <string name="shelldon_forward_lan_warning_dynamic">Anyone on the same network can use this as a SOCKS proxy and reach whatever the server can reach. There is no login on it.</string>
     <string name="shelldon_forward_lan_acknowledge">I understand and want this forward reachable from the network</string>
+    <string name="shelldon_forward_lan_warning_dynamic_login">Others on the same network need the user name and password to use this proxy. SOCKS5 sends them unencrypted, so someone who can read the network traffic could learn them.</string>
+    <string name="shelldon_forward_login_switch">Ask for a user name and password</string>
+    <string name="shelldon_forward_login_help">Only apps that can log in to a SOCKS5 proxy will work with it then.</string>
+    <string name="shelldon_forward_login_user">User name</string>
+    <string name="shelldon_forward_login_user_error">Enter a user name</string>
+    <string name="shelldon_forward_login_password">Password</string>
+    <string name="shelldon_forward_login_keep">Leave empty to keep the saved password</string>
+    <plurals name="shelldon_forward_login_password_short">
+        <item quantity="one">Use at least %1$d character</item>
+        <item quantity="other">Use at least %1$d characters</item>
+    </plurals>
+    <string name="shelldon_forward_login_generate">Generate a password</string>
+    <string name="shelldon_forward_login_unreadable">%1$s was not started: its proxy password cannot be read. Edit the tunnel and set it again.</string>
 
     <!-- Terminal mouse reporting -->
     <string name="shelldon_pref_mouse_reporting_title">Mouse in terminal programs</string>

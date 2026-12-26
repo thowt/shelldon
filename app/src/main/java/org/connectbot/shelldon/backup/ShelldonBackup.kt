@@ -25,6 +25,7 @@ import org.connectbot.shelldon.data.groups.HostGroup
 import org.connectbot.shelldon.data.groups.HostTag
 import org.connectbot.shelldon.data.groups.Identity
 import org.connectbot.shelldon.data.groups.Tag
+import org.connectbot.shelldon.tunnels.SocksLogin
 import org.connectbot.shelldon.vault.KdfParams
 import org.connectbot.util.SecurePasswordStorage
 import org.json.JSONArray
@@ -224,6 +225,17 @@ class ShelldonBackup @Inject constructor(
                     },
                 ),
             )
+            // Logins of SOCKS forwards. Without this a restored forward asks for its password again.
+            root.put(
+                "forwardPasswords",
+                JSONArray(
+                    hosts.flatMap { database.portForwardDao().getByHost(it.id) }
+                        .filter { SocksLogin.userOf(it) != null }
+                        .mapNotNull { forward ->
+                            passwords.getPassword(forward.id)?.let { JSONObject().put("forwardId", forward.id.toString()).put("password", it) }
+                        },
+                ),
+            )
         }
         return root.toString()
     }
@@ -367,6 +379,15 @@ class ShelldonBackup @Inject constructor(
         for (item in root.objects("passwords")) {
             val host = createdHost(item.getString("hostId")) ?: continue
             passwords.savePassword(UUID.fromString(host), item.getString("password"))
+            passwordsRestored++
+        }
+
+        // Proxy logins: only for forwards this restore added.
+        val forwardMap = details.idMappings["port_forwards"].orEmpty()
+        val newForwards = details.insertedIds["port_forwards"].orEmpty()
+        for (item in root.objects("forwardPasswords")) {
+            val forward = forwardMap[item.getString("forwardId")]?.takeIf { it in newForwards } ?: continue
+            passwords.savePassword(UUID.fromString(forward), item.getString("password"))
             passwordsRestored++
         }
 

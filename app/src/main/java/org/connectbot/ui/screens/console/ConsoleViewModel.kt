@@ -37,6 +37,7 @@ import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalManager
 import org.connectbot.sshlib.PortForwarder
 import org.connectbot.terminal.ProgressState
+import org.connectbot.util.HostConstants
 import java.util.UUID
 import javax.inject.Inject
 
@@ -99,7 +100,8 @@ class ConsoleViewModel @Inject constructor(
                     type = forward.type,
                     sourceAddress = forward.sourceAddr,
                     configuredPort = forward.sourcePort,
-                    destinationAddress = forward.destAddr,
+                    // A dynamic forward has no destination; the column holds its login mark.
+                    destinationAddress = forward.destAddr.takeUnless { forward.type == HostConstants.PORTFORWARD_DYNAMIC5 },
                     destinationPort = forward.destPort,
                     boundPort = forwarder?.boundPort,
                     isActive = !bridge.isDisconnected && forwarder?.isActive == true,
