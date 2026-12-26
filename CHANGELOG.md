@@ -15,6 +15,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - The old per-host port-forward list is gone. Tunnels are on the Tunnels tab, which already did everything
   it did. The host menu no longer has "Port forwards", and in a session the menu item is now "Tunnels" and
   opens the tab; back returns to the session
+- File transfers go on in the background. Downloads, uploads and folder downloads no longer stop when you
+  leave the Files screen, and they are still there when you come back. While the app is out of sight one
+  notification shows the progress and, at the end, how many finished or failed. The question "Stop the
+  transfers?" when leaving the screen is gone. A transfer still ends when its connection does, and starting it
+  again continues from the part already copied
 
 ## [0.2.0] - 2026-12-25
 

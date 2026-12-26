@@ -572,11 +572,23 @@
     <string name="shelldon_sftp_done">Done</string>
     <string name="shelldon_sftp_cancelled">Cancelled</string>
     <string name="shelldon_sftp_dismiss">Dismiss</string>
-    <string name="shelldon_sftp_transfer_hint">Transfers stop if you leave this screen or the connection ends.</string>
-    <string name="shelldon_sftp_leave_title">Stop the transfers?</string>
-    <string name="shelldon_sftp_leave_body">Leaving the file list stops the transfers that are running. If you start them again later, they continue where they stopped.</string>
-    <string name="shelldon_sftp_leave_stop">Stop and leave</string>
-    <string name="shelldon_sftp_leave_stay">Stay</string>
+    <string name="shelldon_sftp_transfer_hint">Transfers go on if you leave this screen. They stop if the connection ends.</string>
+    <string name="shelldon_transfers_channel">File transfers</string>
+    <string name="shelldon_transfers_title_upload">Uploading %1$s</string>
+    <string name="shelldon_transfers_title_download">Downloading %1$s</string>
+    <string name="shelldon_transfers_title_folder">Downloading folder %1$s</string>
+    <plurals name="shelldon_transfers_title_many">
+        <item quantity="one">Transferring %d file</item>
+        <item quantity="other">Transferring %d files</item>
+    </plurals>
+    <string name="shelldon_transfers_progress">%1$s of %2$s</string>
+    <string name="shelldon_transfers_public">File transfer</string>
+    <plurals name="shelldon_transfers_finished">
+        <item quantity="one">%d transfer finished</item>
+        <item quantity="other">%d transfers finished</item>
+    </plurals>
+    <string name="shelldon_transfers_finished_problems">Transfers finished with problems</string>
+    <string name="shelldon_transfers_finished_counts">Finished: %1$d, failed: %2$d</string>
     <string name="shelldon_sftp_unavailable_no_session">There is no open session for this host. Connect to it first, then open Files from the session menu.</string>
     <string name="shelldon_sftp_unavailable_not_supported">This connection has no file channel. Files works over SSH; Telnet and Mosh sessions do not have it.</string>
     <string name="shelldon_sftp_unavailable_lost">The connection was lost.</string>
