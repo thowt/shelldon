@@ -583,7 +583,7 @@
         <item quantity="other">%d transfers finished</item>
     </plurals>
     <string name="shelldon_transfers_finished_problems">Transfers finished with problems</string>
-    <string name="shelldon_transfers_finished_counts">%1$d finished, %2$d failed</string>
+    <string name="shelldon_transfers_finished_counts">Finished: %1$d, failed: %2$d</string>
     <string name="shelldon_sftp_unavailable_no_session">There is no open session for this host. Connect to it first, then open Files from the session menu.</string>
     <string name="shelldon_sftp_unavailable_not_supported">This connection has no file channel. Files works over SSH; Telnet and Mosh sessions do not have it.</string>
     <string name="shelldon_sftp_unavailable_lost">The connection was lost.</string>
