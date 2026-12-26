@@ -4,7 +4,6 @@
   <string name="service_desc">Zarządza połączeniami SSH i załadowanymi kluczami publicznymi</string>
   <string name="app_copyright">Prawa autorskie © Kenny Root</string>
   <string name="title_pubkey_list">Klucze publiczne</string>
-  <string name="title_port_forwards_list">Przekierowania portów</string>
   <string name="title_help">Pomoc</string>
   <string name="title_eula">Licencja</string>
   <string name="title_color_picker">Wybór koloru</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">Załaduj klucz przy uruchamianiu</string>
   <string name="pubkey_confirm_use">Potwierdź przed użyciem</string>
   <string name="portforward_edit">Edytuj przekierowanie portu</string>
-  <string name="portforward_delete">Usuń przekierowanie portu</string>
   <string name="prompt_nickname">Skrócona nazwa:</string>
   <string name="prompt_source_port">Port żródłowy</string>
   <string name="prompt_destination">Host docelowy:</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">Ponów połączenie</string>
   <string name="console_menu_close">Zamknij</string>
   <string name="console_menu_paste">Wklej</string>
-  <string name="console_menu_portforwards">Przekierowania portów</string>
   <string name="console_menu_resize">Wymuś rozmiar</string>
   <string name="console_menu_urlscan">Szukaj URLi</string>
   <string name="console_url_no_handler">Brak dostępnej aplikacji do otwarcia tego adresu URL</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s (kopia)</string>
   <string name="empty_hosts_message">Żadne hosty nie zostały skonfigurowane</string>
   <string name="empty_pubkeys_message">Nie znaleziono kluczy.</string>
-  <string name="empty_port_forwards_message">Żadne przekierowania portów nie zostały skonfigurowane.</string>
   <string name="empty_urls_message">Nie znaleziono adresów URL w buforze terminala</string>
   <string name="console_default_title">Konsola</string>
   <string name="host_editor_show_advanced">Pokaż zaawansowane opcje</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">Port musi być pomiędzy 1 a 65535</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">Format powinien być host:port (np localhost:80)</string>
-  <string name="portforward_type_label">Typ: %s</string>
-  <string name="portforward_enable">Włącz</string>
-  <string name="portforward_disable">Wyłącz</string>
-  <string name="portforward_enabled">Przekierowanie portu włączone</string>
-  <string name="portforward_disabled">Przekierowanie portu wyłączone</string>
   <string name="protocol_spinner_label">Protokół</string>
   <string name="expand">Rozwiń</string>
   <string name="hostpref_authagent_with_confirmation">wymaga potwierdzenia</string>

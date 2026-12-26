@@ -45,7 +45,6 @@ fun ShelldonHostListScreen(
     onNavigateToConsole: (Host) -> Unit,
     onNavigateToEditHost: (Host) -> Unit,
     onNavigateToNewHost: (folderId: UUID?) -> Unit,
-    onNavigateToPortForwards: (Host) -> Unit,
     onNavigateToProfiles: () -> Unit,
     onNavigateToHelp: () -> Unit,
     onNavigateToFiles: (Host) -> Unit,
@@ -76,6 +75,7 @@ fun ShelldonHostListScreen(
         terminalManager?.bridgesFlow ?: MutableStateFlow(emptyList<TerminalBridge>())
     }
     val bridges by bridgesFlow.collectAsState()
+    val keyExchanges = rememberSessionKeyExchanges(bridges)
     val savedIds = uiState.hosts.map { it.id }.toSet()
     // Running sessions that are not in the host list (quick connect), and everything that is running.
     val unsavedSessions = bridges.map { it.host }.filter { it.isTemporary && it.id !in savedIds }
@@ -249,7 +249,6 @@ fun ShelldonHostListScreen(
         onSelectShortcut = { host -> shortcutHost = host },
         onNavigateToEditHost = onNavigateToEditHost,
         onNavigateToNewHost = onNavigateToNewHost,
-        onNavigateToPortForwards = onNavigateToPortForwards,
         onNavigateToProfiles = onNavigateToProfiles,
         onNavigateToHelp = onNavigateToHelp,
         onNavigateToFiles = onNavigateToFiles,
@@ -265,6 +264,7 @@ fun ShelldonHostListScreen(
         onRestoreBackup = onNavigateToRestoreBackup,
         onQuickConnect = ::connectQuick,
         unsavedSessions = unsavedSessions,
+        keyExchanges = keyExchanges,
         lastSessions = lastSessions,
         onSaveActiveSession = { host, folder, onResult -> save(folder, onResult) { recentsViewModel.saveActive(host) } },
         onOpenLastSession = { session ->

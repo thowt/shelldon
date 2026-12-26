@@ -34,7 +34,6 @@ object NavDestinations {
     const val HOST_IMPORT = "shelldon_host_import"
     const val GENERATE_PUBKEY = "generate_pubkey"
     const val PUBKEY_EDITOR = "pubkey_editor"
-    const val PORT_FORWARD_LIST = "port_forward_list"
     const val PORT_FORWARD_EDITOR = "port_forward_editor"
     const val SETTINGS = "settings"
     const val SETTINGS_HIGHLIGHT_CONN_PERSIST = "settings?highlight=conn_persist"

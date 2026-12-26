@@ -4,7 +4,6 @@
   <string name="service_desc" tools:machine_translated="true">Падтрымлівае SSH-злучэнні і загружаныя публічныя ключы</string>
   <string name="app_copyright" tools:machine_translated="true">Аўтарскае права © Кені Рут</string>
   <string name="title_pubkey_list" tools:machine_translated="true">Публічныя ключы</string>
-  <string name="title_port_forwards_list" tools:machine_translated="true">Перанакіраванне портаў</string>
   <string name="title_help" tools:machine_translated="true">Даведка</string>
   <string name="title_eula" tools:machine_translated="true">Ліцэнзія</string>
   <string name="title_color_picker" tools:machine_translated="true">Абярыце колер</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start" tools:machine_translated="true">Загружаць ключ пры запуску праграмы</string>
   <string name="pubkey_confirm_use" tools:machine_translated="true">Пацвердзіце перад выкарыстаннем</string>
   <string name="portforward_edit" tools:machine_translated="true">Рэдагаваць налады пераадрасацыі порта</string>
-  <string name="portforward_delete" tools:machine_translated="true">Выдаліць накіраванне порта</string>
   <string name="prompt_nickname" tools:machine_translated="true">Псеўданім:</string>
   <string name="prompt_source_port" tools:machine_translated="true">Зыходны порт:</string>
   <string name="prompt_destination" tools:machine_translated="true">Пункт прызначэння:</string>
@@ -236,7 +234,6 @@
   <string name="console_menu_reconnect" tools:machine_translated="true">Падключыцца паўторна</string>
   <string name="console_menu_close" tools:machine_translated="true">Закрыць</string>
   <string name="console_menu_paste" tools:machine_translated="true">Уставіць</string>
-  <string name="console_menu_portforwards" tools:machine_translated="true">Перанакіраванне портаў</string>
   <string name="console_menu_resize" tools:machine_translated="true">Устанавіць памер уручную</string>
   <string name="console_menu_urlscan" tools:machine_translated="true">Праверка URL-адрасоў</string>
   <string name="console_url_no_handler" tools:machine_translated="true">Няма даступных праграм для адкрыцця гэтай вэб-старонкі.</string>
@@ -389,7 +386,6 @@
   <string name="host_duplicate_nickname" tools:machine_translated="true">%1$s (копія)</string>
   <string name="empty_hosts_message" tools:machine_translated="true">Не наладжана ніводнага хоста</string>
   <string name="empty_pubkeys_message" tools:machine_translated="true">Не знойдзены ключы.</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">Не наладжана ніводнага перакіравання портаў.</string>
   <string name="empty_urls_message" tools:machine_translated="true">У буферы тэрмінала не знойдзены URL-адрасы.</string>
   <string name="console_default_title" tools:machine_translated="true">Кансоль</string>
   <string name="host_editor_show_advanced" tools:machine_translated="true">Паказаць дадатковыя параметры</string>
@@ -424,11 +420,6 @@
   <string name="portforward_source_addr_all_ipv6" tools:machine_translated="true">Усе адрасы IPv6</string>
   <string name="portforward_source_addr_specific" tools:machine_translated="true">Канкрэтны адрас</string>
   <string name="portforward_source_addr_specific_placeholder" tools:machine_translated="true">192.168.1.1</string>
-  <string name="portforward_type_label" tools:machine_translated="true">Тып: %s</string>
-  <string name="portforward_enable" tools:machine_translated="true">Уключыць</string>
-  <string name="portforward_disable" tools:machine_translated="true">Адключыць</string>
-  <string name="portforward_enabled" tools:machine_translated="true">Функцыя пераадрасацыі порта ўключана</string>
-  <string name="portforward_disabled" tools:machine_translated="true">Функцыя пераадрасацыі порта адключана</string>
   <string name="protocol_spinner_label" tools:machine_translated="true">Пратакол</string>
   <string name="expand" tools:machine_translated="true">Разгарнуць</string>
   <string name="hostpref_authagent_with_confirmation" tools:machine_translated="true">патрабуе пацвярджэння</string>

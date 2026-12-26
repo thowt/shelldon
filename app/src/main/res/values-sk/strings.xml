@@ -3,7 +3,6 @@
   <string name="app_desc">Jednoduchý, výkonný, open-source SSH klient.</string>
   <string name="service_desc">Spravuje SSH spojenia a načítané verejné kľúče</string>
   <string name="title_pubkey_list">Verejné kľúče</string>
-  <string name="title_port_forwards_list">Presmerovanie portov</string>
   <string name="title_help">Nápoveda</string>
   <string name="pubkey_generate">Vygenerovať</string>
   <string name="pubkey_delete">Zmazať kľúč</string>
@@ -18,7 +17,6 @@
   <string name="pubkey_load_on_start">Načítať kľúč pri štarte</string>
   <string name="pubkey_confirm_use">Potvrdiť pred použitím</string>
   <string name="portforward_edit">Upraviť presmerovanie portov</string>
-  <string name="portforward_delete">Zmazať smerovanie portu</string>
   <string name="prompt_nickname">Prezývka:</string>
   <string name="prompt_source_port">Zdrojový port:</string>
   <string name="prompt_destination">Cieľ:</string>
@@ -85,7 +83,6 @@
   <string name="hostpref_port_title">Port</string>
   <string name="console_menu_close">Zatvoriť</string>
   <string name="console_menu_paste">Vložiť</string>
-  <string name="console_menu_portforwards">Presmerovanie portov</string>
   <string name="console_menu_resize">Vynútiť veľkosť</string>
   <string name="console_menu_urlscan">Nájsť URL</string>
   <string name="button_yes">Áno</string>
@@ -389,7 +386,6 @@
   <string name="host_duplicate_nickname" tools:machine_translated="true">%1$s (kópia)</string>
   <string name="empty_hosts_message" tools:machine_translated="true">Neboli nakonfigurované žiadne hostiteľské systémy</string>
   <string name="empty_pubkeys_message" tools:machine_translated="true">Nenašli sa žiadne kľúče.</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">Neboli nakonfigurované žiadne presmerovania portov.</string>
   <string name="empty_urls_message" tools:machine_translated="true">V pamäti terminálu neboli nájdené žiadne URL adresy.</string>
   <string name="console_default_title" tools:machine_translated="true">Konzola</string>
   <string name="host_editor_show_advanced" tools:machine_translated="true">Zobraziť rozšírené možnosti</string>
@@ -424,11 +420,6 @@
   <string name="portforward_source_addr_all_ipv6" tools:machine_translated="true">Všetky adresy IPv6</string>
   <string name="portforward_source_addr_specific" tools:machine_translated="true">Konkrétna adresa</string>
   <string name="portforward_source_addr_specific_placeholder" tools:machine_translated="true">192.168.1.1</string>
-  <string name="portforward_type_label" tools:machine_translated="true">Typ: %s</string>
-  <string name="portforward_enable" tools:machine_translated="true">Povoliť</string>
-  <string name="portforward_disable" tools:machine_translated="true">Zakázať</string>
-  <string name="portforward_enabled" tools:machine_translated="true">Prepustenie portu je povolené.</string>
-  <string name="portforward_disabled" tools:machine_translated="true">Funkcia preposielania portov je vypnutá.</string>
   <string name="protocol_spinner_label" tools:machine_translated="true">Protokol</string>
   <string name="expand" tools:machine_translated="true">Rozbaliť</string>
   <string name="hostpref_authagent_with_confirmation" tools:machine_translated="true">vyžaduje potvrdenie</string>

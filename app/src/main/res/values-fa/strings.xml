@@ -4,7 +4,6 @@
   <string name="service_desc">کانکشن‌های SSH و کلیدهای همگانی بارگذاری شده را نگه می‌دارد</string>
   <string name="app_copyright">حق نشر © کنی روت</string>
   <string name="title_pubkey_list">کلیدهای همگانی</string>
-  <string name="title_port_forwards_list">پورت فوروارد</string>
   <string name="title_help">راهنما</string>
   <string name="title_eula">لایسنس</string>
   <string name="title_color_picker">رنگی برگزینید</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">بارگذاری کلید در زمان آغاز</string>
   <string name="pubkey_confirm_use">قبل از استفاده تایید کنید</string>
   <string name="portforward_edit">ویرایش پورت فوروارد</string>
-  <string name="portforward_delete">حذف پورت فوروارد</string>
   <string name="prompt_nickname">نام مستعار:</string>
   <string name="prompt_source_port">پورت منبع:</string>
   <string name="prompt_destination">:مقصد</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">دوباره متصل شوید.</string>
   <string name="console_menu_close">بستن</string>
   <string name="console_menu_paste">چسباندن</string>
-  <string name="console_menu_portforwards">پورت فوروارد</string>
   <string name="console_menu_resize">اندازه را به زور تنظیم کن</string>
   <string name="console_menu_urlscan">بررسی URL</string>
   <string name="console_url_no_handler">هیچ برنامه‌ای برای باز کردن این آدرس اینترنتی موجود نیست</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s (کپی)</string>
   <string name="empty_hosts_message">هیچ هاستی پیکربندی نشده است.</string>
   <string name="empty_pubkeys_message">هیچ کلیدی یافت نشد.</string>
-  <string name="empty_port_forwards_message">هیچ پورت فورواردی پیکربندی نشده است.</string>
   <string name="empty_urls_message">هیچ آدرس اینترنتی در حافظه ترمینال یافت نشد.</string>
   <string name="console_default_title">کنسول</string>
   <string name="host_editor_show_advanced">نمایش گزینه‌های پیشرفته</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">پورت باید بین ۱ و ۶۵۵۳۵ باشد.</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">قالب باید به این صورت باشد: آدرس:پورت (مثلاً localhost:80)</string>
-  <string name="portforward_type_label">نوع: %s</string>
-  <string name="portforward_enable">فعال کنید</string>
-  <string name="portforward_disable">غیرفعال کردن</string>
-  <string name="portforward_enabled">پورت فوروارد فعال شد</string>
-  <string name="portforward_disabled">پورت فوروارد غیرفعال شد</string>
   <string name="protocol_spinner_label">پروتکل</string>
   <string name="expand">گسترش دهید</string>
   <string name="hostpref_authagent_with_confirmation">نیاز به تایید دارد</string>
