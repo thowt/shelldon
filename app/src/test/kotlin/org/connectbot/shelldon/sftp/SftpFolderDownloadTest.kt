@@ -289,4 +289,60 @@ class SftpFolderDownloadTest {
             assertThat(file.readBytes()).describedAs(file.path).isEqualTo(fake.files.getValue("/home/test/proj/" + file.relativeTo(root).path))
         }
     }
+
+    // --- Going on with a big file that was cut off ---
+
+    private val kept = FolderDownload.KeptParts(newTempDir("shelldon-folder-kept"), "host", minBytes = 100_000)
+
+    private suspend fun runKeeping(scan: RemoteTree, onProgress: (FolderProgress) -> Unit = {}) = FolderDownload(server, tree, temp, kept).run("/home/test/proj", scan, destination, onProgress)
+
+    /** Stops the download, as the person would, once [bytes] of the first file (data.bin) are in place. */
+    private suspend fun stopAt(scan: RemoteTree, bytes: Long) {
+        val stopped = try {
+            runKeeping(scan) { if (it.bytesDone >= bytes) throw CancellationException("stopped") }
+            false
+        } catch (e: CancellationException) {
+            true
+        }
+        assertThat(stopped).isTrue()
+    }
+
+    @Test
+    fun aBigFileThatWasCutOffGoesOnFromWhereItStopped() = runBlocking<Unit> {
+        val listed = scan()
+        stopAt(listed, 96_000)
+        assertThat(kept.folder.listFiles()!!.single().length()).isGreaterThanOrEqualTo(96_000L)
+        assertThat(File(destination, "proj/data.bin").exists()).isFalse()
+
+        val seen = mutableListOf<FolderProgress>()
+        val result = runKeeping(listed) { seen += it }
+
+        assertThat(result.failures).isEmpty()
+        assertThat(result.downloaded).isEqualTo(4)
+        // The first thing it reports for the file is past what was already there.
+        assertThat(seen.first { it.currentName == "data.bin" && it.bytesDone > 0 }.bytesDone).isGreaterThanOrEqualTo(96_000L)
+        assertThat(contentOf("data.bin")).isEqualTo(fake.files.getValue("/home/test/proj/data.bin"))
+        assertThat(kept.folder.listFiles()).isEmpty()
+    }
+
+    @Test
+    fun aKeptPartOfAFileThatChangedSinceIsDropped() = runBlocking<Unit> {
+        val listed = scan()
+        stopAt(listed, 96_000)
+        fake.files["/home/test/proj/data.bin"] = bytes(150_000)
+
+        val result = runKeeping(listed)
+
+        assertThat(result.failures.map { it.path to it.problem }).containsExactly("data.bin" to SftpProblem.CHANGED)
+        assertThat(File(destination, "proj/data.bin").exists()).isFalse()
+        assertThat(kept.folder.listFiles()).isEmpty()
+    }
+
+    @Test
+    fun smallFilesAreNotKept() = runBlocking<Unit> {
+        val result = FolderDownload(server, tree, temp, kept.copy(minBytes = 1_000_000)).run("/home/test/proj", scan(), destination)
+
+        assertThat(result.downloaded).isEqualTo(4)
+        assertThat(kept.folder.listFiles()).isEmpty()
+    }
 }
