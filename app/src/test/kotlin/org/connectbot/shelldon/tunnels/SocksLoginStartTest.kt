@@ -129,8 +129,8 @@ class SocksLoginStartTest {
         verify(client, never()).dynamicPortForward(any<InetSocketAddress>(), isNull<Socks5Authenticator>())
     }
 
-    private suspend fun storedProxy(): Pair<Host, PortForward> {
-        val host = repository.saveHost(Host(nickname = "jump", hostname = "jump.lan", username = "root"))
+    private suspend fun storedProxy(nickname: String = "jump"): Pair<Host, PortForward> {
+        val host = repository.saveHost(Host(nickname = nickname, hostname = "jump.lan", username = "root"))
         return host to repository.savePortForward(proxy.copy(hostId = host.id))
     }
 
@@ -140,7 +140,7 @@ class SocksLoginStartTest {
         repository.deletePortForward(first)
         verify(passwords).deletePassword(first.id)
 
-        val (host, second) = storedProxy()
+        val (host, second) = storedProxy("jump two")
         repository.deleteHost(host)
         verify(passwords).deletePassword(second.id)
         verify(passwords).deletePassword(host.id)
