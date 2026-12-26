@@ -135,17 +135,39 @@ class SftpTransferQueue(
                 // Also reached while still waiting for the lock.
                 setStatus(id, TransferStatus.CANCELLED)
                 throw e
-            } finally {
-                jobs.remove(id)
-                waiting.decrementAndGet()
-                gaveBack(release)
-                releaseWhenIdle()
             }
             after()
         }
         jobs[id] = job
+        // Not in the job itself: a job that is stopped before its first line runs never runs a finally.
+        job.invokeOnCompletion { cause -> over(id, release, cause) }
         job.start()
         return id
+    }
+
+    /** Whatever ended a transfer, even one stopped before it began: take it off the books and give back what it held. */
+    private fun over(id: Long, release: () -> Unit, cause: Throwable?) {
+        jobs.remove(id)
+        if (cause != null) {
+            _state.update { s ->
+                s.copy(
+                    transfers = s.transfers.map {
+                        if (it.id != id || (it.status != TransferStatus.QUEUED && it.status != TransferStatus.RUNNING)) {
+                            it
+                        } else if (cause is CancellationException) {
+                            it.copy(status = TransferStatus.CANCELLED)
+                        } else {
+                            Timber.e(cause, "Transfer ended unexpectedly")
+                            it.copy(status = TransferStatus.FAILED, problem = R.string.shelldon_sftp_err_local, problemDetail = cause.message.orEmpty())
+                        }
+                    },
+                )
+            }
+        }
+        waiting.decrementAndGet()
+        gaveBack(release)
+        scope.launch { releaseWhenIdle() }
+        changed()
     }
 
     /** Stops a transfer that is running or waiting. What it had copied stays, to continue from. */
@@ -207,16 +229,23 @@ class SftpTransferQueue(
                 // Access to the chosen folder taken back, a provider that misbehaves: a failed card, not a crash.
                 Timber.w(e, "Folder download failed")
                 folderFailed(name, R.string.shelldon_sftp_err_local, e.message.orEmpty(), null)
-            } finally {
-                jobs.remove(FOLDER_JOB)
-                waiting.decrementAndGet()
-                gaveBack(release)
-                releaseWhenIdle()
-                changed()
             }
         }
         jobs[FOLDER_JOB] = running
+        running.invokeOnCompletion { cause -> folderOver(release, cause) }
         running.start()
+    }
+
+    /** As [over], for the folder download: also covers a stop that came before it began. */
+    private fun folderOver(release: () -> Unit, cause: Throwable?) {
+        jobs.remove(FOLDER_JOB)
+        if (cause is CancellationException) {
+            _state.update { s -> s.copy(folder = s.folder?.takeIf { it.phase == FolderPhase.DOWNLOADING }?.copy(phase = FolderPhase.CANCELLED) ?: s.folder) }
+        }
+        waiting.decrementAndGet()
+        gaveBack(release)
+        scope.launch { releaseWhenIdle() }
+        changed()
     }
 
     /** Stops the folder download. */
