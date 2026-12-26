@@ -623,4 +623,8 @@
     <!-- Terminal mouse reporting -->
     <string name="shelldon_pref_mouse_reporting_title">Mouse in terminal programs</string>
     <string name="shelldon_pref_mouse_reporting_summary">When a program such as tmux or herdr asks for the mouse, a tap clicks and a vertical swipe scrolls it. Long press still selects text. Turn off to scroll the terminal\'s own history instead.</string>
+
+    <!-- Terminal alerts: notifications a program in the session asks for (OSC 9, 777, 99) -->
+    <string name="shelldon_notification_channel_needs_input">Terminal: waiting for you</string>
+    <string name="shelldon_notification_channel_terminal_message">Terminal: messages</string>
 </resources>

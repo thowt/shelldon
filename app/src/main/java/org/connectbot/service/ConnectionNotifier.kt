@@ -58,7 +58,17 @@ data class NotificationSession(
 /** Serializes notification state and Android IPC on the injected I/O dispatcher. */
 @Singleton
 class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) {
-    private data class Notice(val session: NotificationSession, val reason: DisconnectReason?, val time: Long)
+    /**
+     * What a session needs the user to see: a bell ([reason] and [alertText] both null), a lost
+     * connection ([reason]), or text the session itself asked to be shown ([alertText], Shelldon).
+     */
+    private data class Notice(
+        val session: NotificationSession,
+        val reason: DisconnectReason?,
+        val time: Long,
+        val alertText: String? = null,
+        val urgent: Boolean = false,
+    )
 
     private val work = Channel<() -> Unit>(Channel.UNLIMITED)
     private var sessions = emptyList<NotificationSession>()
@@ -106,7 +116,13 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
                 uri = uri.toUri(),
             )
             val reason = extras.getString(EXTRA_REASON)?.let { name -> DisconnectReason.entries.find { it.name == name } }
-            notices[session.id] = Notice(session, reason, posted.notification.`when`)
+            notices[session.id] = Notice(
+                session,
+                reason,
+                posted.notification.`when`,
+                alertText = extras.getString(EXTRA_ALERT_TEXT),
+                urgent = extras.getBoolean(EXTRA_ALERT_URGENT),
+            )
         }
         // Retire the previous implementation's single, untagged bell notification.
         manager(context).cancel(ACTIVITY_NOTIFICATION)
@@ -118,7 +134,7 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
     private fun builder(context: Context, channel: String): NotificationCompat.Builder {
         val priority = when (channel) {
             SESSION_CHANNEL -> NotificationCompat.PRIORITY_LOW
-            ATTENTION_CHANNEL -> NotificationCompat.PRIORITY_DEFAULT
+            ATTENTION_CHANNEL, ALERT_MESSAGE_CHANNEL -> NotificationCompat.PRIORITY_DEFAULT
             else -> NotificationCompat.PRIORITY_HIGH
         }
         createNotificationChannel(context, channel)
@@ -172,7 +188,7 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .build()
 
-    private fun eventText(context: Context, notice: Notice): String = notice.reason?.let {
+    private fun eventText(context: Context, notice: Notice): String = notice.alertText ?: notice.reason?.let {
         context.getString(it.descriptionResource())
     } ?: context.getString(R.string.notification_bell)
 
@@ -254,9 +270,16 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
         return result.build()
     }
 
-    private fun postNotice(context: Context, notice: Notice) {
+    private fun postNotice(context: Context, notice: Notice, alerting: Boolean = false) {
         val session = notice.session
-        val result = builder(context, if (notice.reason == null) BELL_CHANNEL else LOSS_CHANNEL)
+        val channel = when {
+            notice.alertText != null -> if (notice.urgent) ALERT_INPUT_CHANNEL else ALERT_MESSAGE_CHANNEL
+            notice.reason == null -> BELL_CHANNEL
+            else -> LOSS_CHANNEL
+        }
+        val result = builder(context, channel)
+            // A new alert may pop up; the re-posts that follow when other notices change must not.
+            .setOnlyAlertOnce(!alerting)
             .setContentTitle(session.host.nickname)
             .setContentText(eventText(context, notice))
             .setStyle(NotificationCompat.BigTextStyle().bigText(eventText(context, notice)))
@@ -272,13 +295,16 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
                     putString(EXTRA_HOST_NAME, session.host.nickname)
                     putString(EXTRA_HOST_URI, session.uri.toString())
                     putString(EXTRA_REASON, notice.reason?.name)
+                    putString(EXTRA_ALERT_TEXT, notice.alertText)
+                    putBoolean(EXTRA_ALERT_URGENT, notice.urgent)
                 },
             )
             .addAction(0, context.getString(R.string.notification_mark_seen), actionIntent(context, ACTION_SEEN, session.id))
-        if (notice.reason == null) {
-            result.addAction(0, context.getString(R.string.notification_mute_bells), actionIntent(context, ACTION_MUTE, session.id))
-        } else {
-            result.addAction(0, context.getString(R.string.console_menu_reconnect), openIntent(context, session, reconnect = true))
+        when {
+            // Muting bells does not apply to an alert, and there is nothing to reconnect: open or dismiss it.
+            notice.alertText != null -> Unit
+            notice.reason == null -> result.addAction(0, context.getString(R.string.notification_mute_bells), actionIntent(context, ACTION_MUTE, session.id))
+            else -> result.addAction(0, context.getString(R.string.console_menu_reconnect), openIntent(context, session, reconnect = true))
         }
         manager(context).notify(session.id, ACTIVITY_NOTIFICATION, result.build())
     }
@@ -313,9 +339,27 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
     }
 
     fun showActivityNotification(context: Context, session: NotificationSession) = enqueue(context) {
-        if (session.id !in muted && sessions.any { it.id == session.id && it.connected } && notices[session.id]?.reason == null) {
+        // A bell never replaces an alert that says more.
+        val shown = notices[session.id]
+        if (session.id !in muted && sessions.any { it.id == session.id && it.connected } &&
+            shown?.reason == null && shown?.alertText == null
+        ) {
             val notice = Notice(session, null, System.currentTimeMillis())
             notices[session.id] = notice
+            refresh(context)
+        }
+    }
+
+    /**
+     * Text a session asked to be shown (Shelldon, `docs/AGENT-ALERTS.md`). [text] is already cleaned
+     * and the host and rate decisions are made; the title is always the host's nickname. A bell mute
+     * does not apply: alerts are something the user switched on for the host.
+     */
+    fun showTerminalAlert(context: Context, session: NotificationSession, text: String, urgent: Boolean) = enqueue(context) {
+        if (sessions.any { it.id == session.id && it.connected } && notices[session.id]?.reason == null) {
+            val notice = Notice(session, null, System.currentTimeMillis(), alertText = text, urgent = urgent)
+            notices[session.id] = notice
+            postNotice(context, notice, alerting = true)
             refresh(context)
         }
     }
@@ -366,7 +410,7 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
         /** Register channels before opening their settings, even if no session has connected yet. */
         @WorkerThread
         fun createNotificationChannels(context: Context) {
-            listOf(SESSION_CHANNEL, ATTENTION_CHANNEL, BELL_CHANNEL, LOSS_CHANNEL).forEach {
+            listOf(SESSION_CHANNEL, ATTENTION_CHANNEL, BELL_CHANNEL, LOSS_CHANNEL, ALERT_INPUT_CHANNEL, ALERT_MESSAGE_CHANNEL).forEach {
                 createNotificationChannel(context, it)
             }
         }
@@ -375,13 +419,15 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val importance = when (channel) {
                 SESSION_CHANNEL -> NotificationManager.IMPORTANCE_LOW
-                ATTENTION_CHANNEL -> NotificationManager.IMPORTANCE_DEFAULT
+                ATTENTION_CHANNEL, ALERT_MESSAGE_CHANNEL -> NotificationManager.IMPORTANCE_DEFAULT
                 else -> NotificationManager.IMPORTANCE_HIGH
             }
             val name = when (channel) {
                 BELL_CHANNEL -> R.string.notification_channel_bells
                 LOSS_CHANNEL -> R.string.notification_channel_connections
                 ATTENTION_CHANNEL -> R.string.notification_channel_attention
+                ALERT_INPUT_CHANNEL -> R.string.shelldon_notification_channel_needs_input
+                ALERT_MESSAGE_CHANNEL -> R.string.shelldon_notification_channel_terminal_message
                 else -> R.string.notification_channel_sessions
             }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -406,10 +452,16 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
         // Channel importance cannot be raised after creation; use a new ID for visual pop-ups.
         internal const val BELL_CHANNEL = "connectbot_bell_alerts"
         internal const val LOSS_CHANNEL = "connectbot_connection_alerts"
+
+        // Shelldon: text a session asks to show. Urgent (kitty u=2, "waiting for you") pops up; the rest does not.
+        internal const val ALERT_INPUT_CHANNEL = "shelldon_terminal_needs_input"
+        internal const val ALERT_MESSAGE_CHANNEL = "shelldon_terminal_message"
         private const val EXTRA_HOST_ID = "notificationHostId"
         private const val EXTRA_HOST_NAME = "notificationHostName"
         private const val EXTRA_HOST_URI = "notificationHostUri"
         private const val EXTRA_REASON = "notificationReason"
+        private const val EXTRA_ALERT_TEXT = "notificationAlertText"
+        private const val EXTRA_ALERT_URGENT = "notificationAlertUrgent"
         private const val GROUP = "org.connectbot.sessions"
     }
 }
