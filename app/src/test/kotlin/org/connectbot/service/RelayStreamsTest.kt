@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.connectbot.di.CoroutineDispatchers
+import org.connectbot.shelldon.alerts.TerminalAlertScanner
 import org.connectbot.shelldon.terminal.MouseEncoding
 import org.connectbot.shelldon.terminal.MouseModeTracker
 import org.connectbot.shelldon.terminal.MouseTracking
@@ -60,6 +61,7 @@ class RelayStreamsTest {
         `when`(bridge.transport).thenReturn(transport)
         `when`(bridge.terminalEmulator).thenReturn(terminal)
         `when`(bridge.mouseModes).thenReturn(mouseModes)
+        `when`(bridge.terminalAlerts).thenReturn(TerminalAlertScanner { })
         `when`(transport.getOutputStreams()).thenReturn(listOf(stdout, stderr))
         doAnswer { call ->
             output.write(call.getArgument<ByteArray>(0), call.getArgument<Int>(1), call.getArgument<Int>(2))

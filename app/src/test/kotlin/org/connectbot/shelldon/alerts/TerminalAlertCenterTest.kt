@@ -35,7 +35,7 @@ class TerminalAlertCenterTest {
 
     @Before
     fun setUp() {
-        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().apply()
         settings = AlertSettings(context)
         center = TerminalAlertCenter(
             settings,

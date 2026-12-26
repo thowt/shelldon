@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.assertj.core.api.Assertions.assertThat
 import org.connectbot.data.entity.Host
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.service.ConnectionNotifier
@@ -22,13 +23,11 @@ import org.connectbot.util.PreferenceConstants
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.anyString
-import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockingDetails
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
-import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
@@ -51,7 +50,7 @@ class TerminalManagerAlertTest {
     @Before
     fun setUp() {
         val context = RuntimeEnvironment.getApplication()
-        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().apply()
         settings = AlertSettings(context)
 
         manager = spy(TerminalManager())
@@ -165,12 +164,9 @@ class TerminalManagerAlertTest {
         repeat(20) { manager.onTerminalAlert(bridgeA, TerminalAlert(null, "message $it")) }
         advanceUntilIdle()
 
-        verify(notifier, times(AlertRateLimiter.DEFAULT_BURST)).showTerminalAlert(
-            eq(manager),
-            eq(session(hostA)),
-            anyString(),
-            eq(false),
-        )
+        // Counted from the calls themselves: Mockito's matchers hand null to Kotlin parameters that cannot be null.
+        val shown = mockingDetails(notifier).invocations.count { it.method.name == "showTerminalAlert" }
+        assertThat(shown).isEqualTo(AlertRateLimiter.DEFAULT_BURST)
     }
 
     private fun bridge(host: Host): TerminalBridge {

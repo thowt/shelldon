@@ -23,7 +23,7 @@ class AlertSettingsTest {
 
     @Before
     fun clean() {
-        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().apply()
     }
 
     @Test
@@ -69,7 +69,7 @@ class AlertSettingsTest {
             .putString("host.${UUID(0, 5)}", "MAYBE")
             .putString("other.${UUID(0, 6)}", "ON")
             .putBoolean("host.${UUID(0, 7)}", true)
-            .commit()
+            .apply()
 
         assertThat(AlertSettings(context).choices.value).isEmpty()
     }

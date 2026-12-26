@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import org.connectbot.R
 import org.connectbot.data.entity.Host
 import org.connectbot.di.CoroutineDispatchers
+import org.connectbot.shelldon.alerts.TerminalAlertScanner
 import org.connectbot.telnetlib.TelnetFailure
 import org.connectbot.telnetlib.TelnetFailureCode
 import org.connectbot.telnetlib.TelnetInput
@@ -88,6 +89,7 @@ class RelayTelnetTest {
         `when`(bridge.transport).thenReturn(transport)
         `when`(bridge.terminalEmulator).thenReturn(terminal)
         `when`(bridge.mouseModes).thenReturn(org.connectbot.shelldon.terminal.MouseModeTracker())
+        `when`(bridge.terminalAlerts).thenReturn(TerminalAlertScanner { })
         doAnswer { call ->
             output.write(call.getArgument<ByteArray>(0), call.getArgument<Int>(1), call.getArgument<Int>(2))
             null
