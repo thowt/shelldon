@@ -4,6 +4,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- File transfers go on in the background. Downloads, uploads and folder downloads no longer stop when you
+  leave the Files screen, and they are still there when you come back. While the app is out of sight one
+  notification shows the progress and, at the end, how many finished or failed. The question "Stop the
+  transfers?" when leaving the screen is gone. A transfer still ends when its connection does, and starting it
+  again continues from the part already copied
+
 ## [0.2.0] - 2026-12-25
 
 A second session to the same host, tunnels that can move to another host, a long-press menu on the Tunnels

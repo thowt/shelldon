@@ -488,7 +488,8 @@ What was built (all in `org.connectbot.shelldon.*`, upstream files touched only 
 
 - `sftp/`: `SftpPaths`, `SftpBrowser`, `SftpTransfers`, `SftpFailure` (a closed list of problems the UI
   can word), `SftpModel`. `ui/sftp/`: view model, list rows, screen. Reached from the console menu
-  ("Files") when the transport can open SFTP; one transfer at a time, cancelled when the screen is left.
+  ("Files") when the transport can open SFTP; one transfer at a time (they go on when the screen is left since
+  the "SFTP in the background" change).
   Uploads use `EXCLUDE` so an existing file is never replaced without the user saying yes; a half-written
   new file is removed when an upload fails. Recursive delete asks first and never follows a symlink.
 - `snippets/` and `ui/snippets/`: Snippets tab (list, search, editor) and a snippet picker in the console
@@ -1065,9 +1066,9 @@ Each milestone is a branch and a pull request into `main`. The user merges after
     SFTP has no hash call), so a change inside a big part that falls between the sampled places is not
     seen. The identity in the file names (size and time) is what makes that unlikely; "Replace" is the
     way to force a fresh copy of an upload.
-  - Not done: background transfers (they still stop when the screen is left or the session ends), a
-    queue that survives the app being closed, and resuming a folder download (folder download is a
-    separate branch).
+  - Not done: a queue that survives the app process ending, and resuming a folder download (folder
+    download is a separate branch). Transfers that go on when the screen is left are done, see
+    "SFTP in the background" at the end of the fine-tuning notes.
 - **M13: Tools section** (noted 2026-11-20, not started). Ping and nslookup first, see "Tools section".
 - **SFTP permissions editor** (fine-tuning, branch `sftp-chmod`). Row menu "Permissions" on files and
   folders (not on links, sockets or devices): a grid of read, write and execute boxes for owner, group
@@ -1154,7 +1155,8 @@ Each milestone is a branch and a pull request into `main`. The user merges after
   differs from the scan once it has been fetched (a log that kept growing, a replaced file) is reported and
   not kept, rather than saved cut off; a folder that cannot be read is left out entirely, with no empty
   stand-in on the phone (both found by the OpenSSH container tests in CI). Folder jobs wait for a
-  running single transfer (one at a time, as before), and leaving the screen stops them. Known limits: the
+  running single transfer (one at a time, as before); leaving the screen stopped them then, and no longer does.
+  Known limits: the
   same-size check is not a content check (a changed file of equal size is not refreshed); the scan cap means a
   folder with more than 20 000 entries needs to be downloaded in parts, and the screen says so; no per-file
   resume inside a folder job (files already complete are skipped, a partly fetched one starts again); the
@@ -1166,6 +1168,38 @@ Each milestone is a branch and a pull request into `main`. The user merges after
   has no automated test and has not been tried on a phone.
 - Decide where new code lives: new Gradle modules (for example `:vault`, `:sync`, pure Kotlin where
   possible) keep upstream merges cheap and the code unit-testable.
+
+- **SFTP in the background** (fine-tuning, branch `sftp-background`). Single downloads and uploads and folder
+  downloads no longer belong to the file screen. They live in `ui/sftp/SftpTransferQueue` (one per host, kept by
+  the app-wide `SftpTransferCenter`), so leaving the screen, swiping the app away from the recent apps or
+  switching the screen off does not stop them, and the cards are back when the screen is opened again. The
+  "Stop the transfers?" question on leaving is gone.
+  - **Why no new service, permission or manifest entry**: while a session is connected the connection service
+    (`TerminalManager`, already a foreground service with the type `remoteMessaging`) keeps the process in the
+    foreground, and the transfers run over that same SSH connection. A transfer cannot outlive its connection
+    anyway, so a second foreground service would add a permission and a notification without keeping anything
+    alive that the first does not. If the last session ends, the transfers fail with "connection lost", as before,
+    and starting them again continues from the half-finished part (`SftpResume`).
+  - **Queue**: one transfer at a time per host, as before (one already fills the link). A queue shares one SFTP
+    channel, opened by the first transfer and closed when nothing is left, separate from the one the screen
+    browses with, so closing the screen never closes a channel a transfer is using. A folder download waits for a
+    running single transfer and the other way round. The folder scan and the question stay on the screen: only
+    the copying moved.
+  - **Notification**: only while the app is out of sight, one notification with a progress bar for everything that
+    is going on (title names the file when it is one, counts them otherwise), replaced by "N transfers finished"
+    or "finished with problems" when the last one ends, which clears itself after ten minutes. Own channel, low
+    importance, silent. Names of files and hosts are private: the lock screen and a paired watch show only "File
+    transfer". Tapping opens the app where it was. No actions yet (see below).
+  - **Access to the picked files**: a pick gives the app access only while the screen it was made on lives, so a
+    transfer that outlasts the app task would lose it. The access is made lasting (`takePersistableUriPermission`)
+    for the one file or folder the person picked, and given back when the transfer ends, whatever the outcome.
+    Whatever a killed process left behind is given back the next time a file screen opens (once per run); the app
+    keeps persisted access for nothing else. A provider that refuses to keep it is not an error: that transfer is
+    then tied to the screen's lifetime as before.
+  - **Not done**: a queue that survives the process ending (it would need the queue in a database, the picked URIs
+    kept for good, and a reconnect), stop / pause buttons on the notification (needs a receiver and a decision on
+    who may stop what), a "Files" row on the session card showing running transfers, a limit on how many files can
+    be queued at once. Verified: queue, summary and notification logic by unit tests; not tried on a phone.
 
 ## Sources
 
