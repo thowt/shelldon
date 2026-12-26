@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -23,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Dns
@@ -30,7 +33,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Terminal
@@ -58,6 +60,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -197,14 +200,22 @@ private fun HostBadges(
     }
 }
 
-/** Card for a session that is connected or has unread output. */
+/**
+ * Card for a session that is connected or has unread output. Tapping opens the session; a long-press
+ * opens a menu: for a saved host the same one as its host card, for a quick-connect session that is
+ * not saved Save and Disconnect. [keyExchange] adds the post-quantum badge (or the quiet classical
+ * marker) once the handshake has finished.
+ */
 @Composable
 internal fun SessionCard(
     host: Host,
     connectionState: ConnectionState,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    keyExchange: SessionKeyExchange? = null,
     onSave: (() -> Unit)? = null,
+    hostActions: HostMenuActions? = null,
+    onDisconnect: (() -> Unit)? = null,
 ) {
     val extras = LocalShelldonExtraColors.current
     val unread = connectionState == ConnectionState.UNREAD_OUTPUT
@@ -212,63 +223,181 @@ internal fun SessionCard(
     val statusText = stringResource(
         if (unread) R.string.host_status_unread_output else R.string.image_description_connected,
     )
+    var showMenu by remember { mutableStateOf(false) }
+    val hasMenu = hostActions != null || onSave != null || onDisconnect != null
+    val haptic = LocalHapticFeedback.current
+    val cardShape = RoundedCornerShape(20.dp)
+    val optionsLabel = stringResource(R.string.button_host_options)
 
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = extras.sessionCard,
-        modifier = modifier
-            .width(176.dp)
-            .testTag("shelldon_session_${host.id}"),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .background(dotColor, CircleShape),
-                )
+    Box(modifier = modifier.width(176.dp).fillMaxHeight()) {
+        Surface(
+            shape = cardShape,
+            color = extras.sessionCard,
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("shelldon_session_${host.id}")
+                .tapOrLongPress(
+                    shape = cardShape,
+                    onClick = onClick,
+                    onLongClick = if (hasMenu) {
+                        {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showMenu = true
+                        }
+                    } else {
+                        null
+                    },
+                    longClickLabel = optionsLabel,
+                ),
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(dotColor, CircleShape),
+                    )
+                    Text(
+                        text = host.nickname,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
-                    text = host.nickname,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    text = hostAddress(host, stringResource(R.string.shelldon_local_shell)),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
-            }
-            Text(
-                text = hostAddress(host, stringResource(R.string.shelldon_local_shell)),
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Row(
-                modifier = Modifier.padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                // Only quick-connect sessions that are not in the host list get a Save action.
-                if (onSave != null) {
-                    SaveSessionButton(
-                        description = stringResource(R.string.shelldon_save_session_cd, host.nickname),
-                        onClick = onSave,
-                        modifier = Modifier.testTag("shelldon_session_save_${host.id}"),
+                // On its own line: next to the status and the Save button there is no room in a card.
+                if (keyExchange != null) {
+                    KeyExchangeBadge(
+                        keyExchange = keyExchange,
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .testTag("shelldon_session_kex_${host.id}"),
                     )
+                }
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // Only quick-connect sessions that are not in the host list get a Save action.
+                    if (onSave != null) {
+                        SaveSessionButton(
+                            description = stringResource(R.string.shelldon_save_session_cd, host.nickname),
+                            onClick = onSave,
+                            modifier = Modifier.testTag("shelldon_session_save_${host.id}"),
+                        )
+                    }
                 }
             }
         }
+        if (hostActions != null) {
+            HostActionsMenu(
+                host = host,
+                connectionState = connectionState,
+                expanded = showMenu,
+                onDismiss = { showMenu = false },
+                actions = hostActions,
+            )
+        } else if (hasMenu) {
+            UnsavedSessionMenu(
+                host = host,
+                expanded = showMenu,
+                onDismiss = { showMenu = false },
+                onSave = onSave,
+                onDisconnect = onDisconnect,
+            )
+        }
     }
+}
+
+/** The menu of a running quick-connect session: Save it to the host list, or disconnect it. */
+@Composable
+private fun UnsavedSessionMenu(
+    host: Host,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (() -> Unit)?,
+    onDisconnect: (() -> Unit)?,
+) {
+    var showDisconnectDialog by remember { mutableStateOf(false) }
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        if (onSave != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.shelldon_save_session_cd, host.nickname)) },
+                onClick = {
+                    onDismiss()
+                    onSave()
+                },
+                leadingIcon = { Icon(Icons.Default.BookmarkAdd, contentDescription = null) },
+                modifier = Modifier.testTag("shelldon_session_menu_save_${host.id}"),
+            )
+        }
+        if (onDisconnect != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.list_host_disconnect)) },
+                onClick = {
+                    onDismiss()
+                    showDisconnectDialog = true
+                },
+                leadingIcon = { Icon(Icons.Default.LinkOff, contentDescription = null) },
+                modifier = Modifier.testTag("shelldon_session_menu_disconnect_${host.id}"),
+            )
+        }
+    }
+    if (showDisconnectDialog && onDisconnect != null) {
+        HostDisconnectDialog(
+            host = host,
+            onDismiss = { showDisconnectDialog = false },
+            onConfirm = {
+                showDisconnectDialog = false
+                onDisconnect()
+            },
+        )
+    }
+}
+
+/**
+ * "PQ" when the key exchange is post-quantum, a quiet "Classical" otherwise. TalkBack gets the full
+ * words, since the short label means nothing when it is only heard.
+ */
+@Composable
+private fun KeyExchangeBadge(keyExchange: SessionKeyExchange, modifier: Modifier = Modifier) {
+    val extras = LocalShelldonExtraColors.current
+    val (text, colors, description) = when (keyExchange) {
+        SessionKeyExchange.POST_QUANTUM -> Triple(
+            stringResource(R.string.shelldon_badge_pq),
+            extras.postQuantum,
+            stringResource(R.string.shelldon_badge_pq_cd),
+        )
+
+        SessionKeyExchange.CLASSICAL -> Triple(
+            stringResource(R.string.shelldon_badge_classical),
+            extras.neutral,
+            stringResource(R.string.shelldon_badge_classical_cd),
+        )
+    }
+    ShelldonBadge(
+        text = text,
+        colors = colors,
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+    )
 }
 
 /**
@@ -281,7 +410,6 @@ internal fun HostCard(
     connectionState: ConnectionState,
     onClick: () -> Unit,
     onEdit: () -> Unit,
-    onPortForwards: () -> Unit,
     onDuplicate: () -> Unit,
     onForgetHostKeys: () -> Unit,
     onDisconnect: () -> Unit,
@@ -417,7 +545,6 @@ internal fun HostCard(
                         onDismiss = { showMenu = false },
                         actions = HostMenuActions(
                             onEdit = onEdit,
-                            onPortForwards = onPortForwards,
                             onDuplicate = onDuplicate,
                             onForgetHostKeys = onForgetHostKeys,
                             onDisconnect = onDisconnect,
@@ -487,7 +614,6 @@ private fun HostTile(
 /** What the host menu can do. The host cards and the saved rows of "Last sessions" share it. */
 internal class HostMenuActions(
     val onEdit: () -> Unit,
-    val onPortForwards: () -> Unit,
     val onDuplicate: () -> Unit,
     val onForgetHostKeys: () -> Unit,
     val onDisconnect: () -> Unit,
@@ -523,7 +649,6 @@ internal fun HostActionsMenu(
             connectionState = connectionState,
             onDismiss = onDismiss,
             onEdit = actions.onEdit,
-            onPortForwards = actions.onPortForwards,
             onDuplicate = actions.onDuplicate,
             onForgetHostKeys = { showForgetHostKeysDialog = true },
             onDisconnect = { showDisconnectDialog = true },
@@ -574,7 +699,6 @@ private fun HostMenuItems(
     connectionState: ConnectionState,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
-    onPortForwards: () -> Unit,
     onDuplicate: () -> Unit,
     onForgetHostKeys: () -> Unit,
     onDisconnect: () -> Unit,
@@ -592,16 +716,6 @@ private fun HostMenuItems(
             },
             leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
         )
-        if (host.protocol == "ssh") {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.list_host_portforwards)) },
-                onClick = {
-                    onDismiss()
-                    onPortForwards()
-                },
-                leadingIcon = { Icon(Icons.Default.Link, contentDescription = null) },
-            )
-        }
         if (host.protocol == "ssh" && onFiles != null) {
             DropdownMenuItem(
                 text = {

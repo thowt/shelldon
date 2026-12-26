@@ -1722,7 +1722,7 @@ fun ConsoleScreen(
                             // Port Forwards (if available)
                             if (canForwardPorts) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.console_menu_portforwards)) },
+                                    text = { Text(stringResource(R.string.shelldon_console_menu_tunnels)) },
                                     onClick = {
                                         showMenu = false
                                         currentBridge.host.id.let {

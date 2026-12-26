@@ -3,7 +3,6 @@
   <string name="app_desc">ໂປຣແກຣມລູກຂ່າຍ SSH ແບບ open-source ທີ່ງ່າຍດາຍ ແລະ ມີປະສິດທິພາບ.</string>
   <string name="service_desc">ຮັກສາການເຊື່ອມຕໍ່ SSH ແລະ pubkeys ທີ່ໂຫຼດໄວ້</string>
   <string name="title_pubkey_list">ຄີສາທາລະນະ</string>
-  <string name="title_port_forwards_list">ການສົ່ງຕໍ່ພອດ</string>
   <string name="title_help">ຊ່ວຍເຫຼືອ</string>
   <string name="title_color_picker">ເລືອກສີ</string>
   <string name="title_settings">ການຕັ້ງຄ່າ</string>
@@ -29,7 +28,6 @@
   <string name="pubkey_load_on_start">ໂຫຼດຄີເມື່ອເລີ່ມຕົ້ນ</string>
   <string name="pubkey_confirm_use">ຢືນຢັນກ່ອນໃຊ້</string>
   <string name="portforward_edit">ແກ້ໄຂການສົ່ງຕໍ່ພອດ</string>
-  <string name="portforward_delete">ລຶບການສົ່ງຕໍ່ພອດ</string>
   <string name="prompt_nickname">ຊື່ຫຼິ້ນ:</string>
   <string name="prompt_source_port">ພອດຕົ້ນທາງ:</string>
   <string name="prompt_destination">ປາຍທາງ:</string>
@@ -115,7 +113,6 @@
   <string name="hostpref_port_title">ພອດ</string>
   <string name="console_menu_close">ປິດ</string>
   <string name="console_menu_paste">ວາງ</string>
-  <string name="console_menu_portforwards">ການສົ່ງຕໍ່ພອດ</string>
   <string name="console_menu_resize">ບັງຄັບຂະໜາດ</string>
   <string name="console_menu_urlscan">ສະແກນ URL</string>
   <string name="button_yes">ແມ່ນ</string>
@@ -395,7 +392,6 @@
   <string name="host_duplicate_nickname" tools:machine_translated="true">%1$s (ສຳເນົາ)</string>
   <string name="empty_hosts_message" tools:machine_translated="true">ຍັງບໍ່ມີເຄື່ອງແມ່ຂ່າຍໃດຖືກຕັ້ງຄ່າໄວ້</string>
   <string name="empty_pubkeys_message" tools:machine_translated="true">ບໍ່ພົບກະແຈ້.</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">ບໍ່ມີການຕັ້ງຄ່າການສົ່ງຕໍ່ພອດ.</string>
   <string name="empty_urls_message" tools:machine_translated="true">ບໍ່ພົບ URL ໃດໆໃນບ່ອນເກັບຂໍ້ມູນຂອງ terminal</string>
   <string name="console_default_title" tools:machine_translated="true">ໜ້າຈໍຄອນໂຊນ</string>
   <string name="host_editor_show_advanced" tools:machine_translated="true">ສະແດງຕົວເລືອກຂັ້ນສູງ</string>
@@ -430,11 +426,6 @@
   <string name="portforward_source_addr_all_ipv6" tools:machine_translated="true">ທີ່ຢູ່ IPv6 ທັງໝົດ</string>
   <string name="portforward_source_addr_specific" tools:machine_translated="true">ທີ່ຢູ່ທີ່ລະບຸໄວ້</string>
   <string name="portforward_source_addr_specific_placeholder" tools:machine_translated="true">192.168.1.1</string>
-  <string name="portforward_type_label" tools:machine_translated="true">ປະເພດ: %s</string>
-  <string name="portforward_enable" tools:machine_translated="true">ເປີດໃຊ້</string>
-  <string name="portforward_disable" tools:machine_translated="true">ປິດການໃຊ້ງານ</string>
-  <string name="portforward_enabled" tools:machine_translated="true">ເປີດການສົ່ງຕໍ່ພອດແລ້ວ</string>
-  <string name="portforward_disabled" tools:machine_translated="true">ຖືກປິດການໃຊ້ງານຂອງການສົ່ງຕໍ່ພອດ</string>
   <string name="hostpref_setting_title" tools:machine_translated="true">ການຕັ້ງຄ່າເຈົ້າພາບ</string>
   <string name="pubkey_import_from_clipboard" tools:machine_translated="true">ນຳເຂົ້າຈາກກະເດັນ</string>
   <string name="pubkey_import_clipboard_key_label" tools:machine_translated="true">ເນື້ອໃນຂອງກະແຈສ່ວນຕົວ</string>

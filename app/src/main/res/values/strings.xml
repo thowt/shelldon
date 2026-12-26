@@ -32,7 +32,6 @@
 	<!-- Window title for the Pubkeys List -->
 	<string name="title_pubkey_list">"Pubkeys"</string>
 	<!-- Window title for the Port Forwards List -->
-	<string name="title_port_forwards_list">"Port forwards"</string>
 	<!-- Window title for Help index -->
 	<string name="title_help">"Help"</string>
 	<!-- Window title for the license/EULA screen -->
@@ -133,7 +132,6 @@
 	<!-- Context menu action where a user can edite the selected port forward for the host. -->
 	<string name="portforward_edit">"Edit port forward"</string>
 	<!-- Context menu action where a user can delete the selected port forward from the host. -->
-	<string name="portforward_delete">"Delete port forward"</string>
 
 	<!-- Label for the input field where user enters a nickname for a host or key -->
 	<string name="prompt_nickname">"Nickname:"</string>
@@ -662,7 +660,6 @@
 	<!-- Button to paste from the clipboard to the terminal. -->
 	<string name="console_menu_paste">"Paste"</string>
 	<!-- Button that brings user to the Port Forwards List. -->
-	<string name="console_menu_portforwards">"Port forwards"</string>
 	<!-- Button that brings user to the terminal resizing dialog where they can force a size. -->
 	<string name="console_menu_resize">"Force size"</string>
 	<!-- Button that brings up the list of URLs on the current screen -->
@@ -1181,7 +1178,6 @@
 	<!-- Message shown when no public keys have been generated or imported yet -->
 	<string name="empty_pubkeys_message">No keys found.</string>
 	<!-- Message shown when no port forwards have been configured for a host -->
-	<string name="empty_port_forwards_message">No port forwards configured.</string>
 	<!-- Message shown when no URLs are found in the terminal buffer during URL scan -->
 	<string name="empty_urls_message">No URLs found in terminal buffer</string>
 
@@ -1269,15 +1265,10 @@
 
 	<!-- Port forward list labels -->
 	<!-- Label prefix for displaying port forward type in list -->
-	<string name="portforward_type_label">Type: %s</string>
 	<!-- Menu item to enable port forward on live connection -->
-	<string name="portforward_enable">Enable</string>
 	<!-- Menu item to disable port forward on live connection -->
-	<string name="portforward_disable">Disable</string>
 	<!-- Content description for enabled port forward visual indicator -->
-	<string name="portforward_enabled">Port forward enabled</string>
 	<!-- Content description for disabled port forward visual indicator -->
-	<string name="portforward_disabled">Port forward disabled</string>
 
 	<!-- Label for spinner which allows user to select SSH/Telnet/Local. -->
 	<string name="protocol_spinner_label">Protocol</string>

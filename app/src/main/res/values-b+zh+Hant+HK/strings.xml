@@ -1,10 +1,8 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-  <string name="title_port_forwards_list" tools:machine_translated="true">端口轉發</string>
   <string name="pubkey_touch_hint" tools:machine_translated="true">為了確保在產生密鑰時具有足夠的隨機性，請隨意地在下面的方框上移動您的手指。</string>
   <string name="pubkey_export_public" tools:machine_translated="true">匯出公鑰</string>
   <string name="portforward_edit" tools:machine_translated="true">編輯端口轉發設定</string>
-  <string name="portforward_delete" tools:machine_translated="true">刪除端口轉發</string>
   <string name="prompt_source_port" tools:machine_translated="true">來源端口：</string>
   <string name="prompt_username" tools:machine_translated="true">用戶名稱：</string>
   <string name="prompt_bits" tools:machine_translated="true">位數：</string>
@@ -37,7 +35,6 @@
   <string name="hostpref_profile_summary" tools:machine_translated="true">選擇一個設定檔，以使用其終端設定。</string>
   <string name="profile_editor_section_color_scheme" tools:machine_translated="true">色彩方案</string>
   <string name="console_menu_reconnect" tools:machine_translated="true">重新連接</string>
-  <string name="console_menu_portforwards" tools:machine_translated="true">轉發端口</string>
   <string name="portforward_pos" tools:machine_translated="true">建立端口轉發</string>
   <string name="format_username" tools:machine_translated="true">用戶名稱</string>
   <string name="format_port" tools:machine_translated="true">端口</string>
@@ -63,7 +60,6 @@
   <string name="error_connection_failed" tools:machine_translated="true">無法連接至 %1$s (%2$s)：%3$s</string>
   <string name="error_port_forward_load_failed" tools:machine_translated="true">無法載入 %1$s 的端口轉發設定：%2$s</string>
   <string name="error_color_scheme_load_failed" tools:machine_translated="true">載入色彩方案失敗：%s</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">尚未設定任何端口轉發規則。</string>
   <string name="pubkey_biometric_description" tools:machine_translated="true">使用您的指紋來保護此密鑰。</string>
   <string name="portforward_port_range_error" tools:machine_translated="true">端口號碼必須介於 1 和 65535 之間。</string>
   <string name="portforward_destination_format_error" tools:machine_translated="true">格式應為「主機：端口」（例如：localhost:80）。</string>

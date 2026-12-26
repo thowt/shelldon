@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <string name="app_desc">მარტივი, ძლიერი, ღია კოდის მქონე SSH კლიენტი.</string>
   <string name="title_pubkey_list">საჯგასაღებები</string>
-  <string name="title_port_forwards_list">პორტის გადამისამართებები</string>
   <string name="title_help">დახმარება</string>
   <string name="title_color_picker">აირჩიეთ ფერი</string>
   <string name="title_settings">მორგება</string>
@@ -145,7 +144,6 @@
   <string name="pubkey_load_on_start" tools:machine_translated="true">გააქტიურდეს გასაღების ჩატვირთვა აპლიკაციის გახსნისას.</string>
   <string name="pubkey_confirm_use" tools:machine_translated="true">გამოყენებამდე დაადასტურეთ.</string>
   <string name="portforward_edit" tools:machine_translated="true">შერჩეული პორტის გადაგზავნის რედაქტირება</string>
-  <string name="portforward_delete" tools:machine_translated="true">შერჩეული პორტის გადაგზავნის წაშლა</string>
   <string name="prompt_username" tools:machine_translated="true">მომხმარებლის სახელი:</string>
   <string name="prompt_password_can_be_blank" tools:machine_translated="true">შენიშვნა: პაროლი შეიძლება ცარიელი იყოს.</string>
   <string name="prompt_pubkey_password" tools:machine_translated="true">პაროლი გასაღებისათვის \'%1$s\'</string>
@@ -295,7 +293,6 @@
   <string name="profile_summary_font" tools:machine_translated="true">შრიფტი: %1$s %2$dpt</string>
   <string name="profile_summary_emulation" tools:machine_translated="true">ემულაცია: %s</string>
   <string name="console_menu_reconnect" tools:machine_translated="true">გაიმეორე კავშირი</string>
-  <string name="console_menu_portforwards" tools:machine_translated="true">პორტის გადაგზავნები</string>
   <string name="console_url_no_handler" tools:machine_translated="true">არცერთი აპლიკაცია არ არის, რომელსაც შეძლებდა ამ URL-ის გახსნას.</string>
   <string name="console_url_not_supported" tools:machine_translated="true">ეს URL-ის ტიპი არ არის მხარდაჭერილი</string>
   <string name="portforward_dynamic" tools:machine_translated="true">დინამიური (SOCKS)</string>
@@ -395,7 +392,6 @@
   <string name="host_duplicate_nickname" tools:machine_translated="true">%1$s (კოპია)</string>
   <string name="empty_hosts_message" tools:machine_translated="true">ჯერ არცერთი ჰოსტი არ არის კონფიგურირებული</string>
   <string name="empty_pubkeys_message" tools:machine_translated="true">ქვაბულები არ მოიძებნა.</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">პორტის გადაგზავნის პარამეტრები არ არის დაყენებული.</string>
   <string name="empty_urls_message" tools:machine_translated="true">ტერმინალის ბუფერში URL-ები არ აღმოჩნდა.</string>
   <string name="console_default_title" tools:machine_translated="true">კონსოლი</string>
   <string name="host_editor_show_advanced" tools:machine_translated="true">გამოაჩინეთ დამატებითი პარამეტრები</string>
@@ -430,11 +426,6 @@
   <string name="portforward_source_addr_all_ipv6" tools:machine_translated="true">ყველა IPv6 მისამართი</string>
   <string name="portforward_source_addr_specific" tools:machine_translated="true">კონკრეტული მისამართი</string>
   <string name="portforward_source_addr_specific_placeholder" tools:machine_translated="true">192.168.1.1</string>
-  <string name="portforward_type_label" tools:machine_translated="true">ტიპი: %s</string>
-  <string name="portforward_enable" tools:machine_translated="true">აქტივირება</string>
-  <string name="portforward_disable" tools:machine_translated="true">გამორთვა</string>
-  <string name="portforward_enabled" tools:machine_translated="true">პორტის გადაგზავნის ფუნქცია ჩართულია</string>
-  <string name="portforward_disabled" tools:machine_translated="true">პორტის გადაგზავნის ფუნქცია გათიშულია.</string>
   <string name="hostpref_setting_title" tools:machine_translated="true">მასპინძლის პარამეტრები</string>
   <string name="pubkey_import_from_clipboard" tools:machine_translated="true">კოპირებული ტექსტიდან იმპორტირება</string>
   <string name="pubkey_import_clipboard_key_label" tools:machine_translated="true">პირადი გასაღების შინაარსი</string>
