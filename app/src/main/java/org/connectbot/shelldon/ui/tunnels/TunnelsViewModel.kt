@@ -119,9 +119,7 @@ class TunnelsViewModel @Inject constructor(
             if (!done) {
                 val kind = when {
                     !run -> TunnelNotice.Kind.STOP_FAILED
-
                     SocksLogin.userOf(live) != null && !repository.hasForwardPassword(live) -> TunnelNotice.Kind.LOGIN_NEEDED
-
                     else -> TunnelNotice.Kind.START_FAILED
                 }
                 notify(kind, name)
