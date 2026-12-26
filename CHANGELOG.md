@@ -19,6 +19,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   session. Urgent messages (kitty `u=2`) use their own Android channel, "Terminal: waiting for you". tmux
   needs `allow-passthrough`. No new permission and no new library. See `docs/AGENT-ALERTS.md`, which also
   has Claude Code hook recipes that have not been run yet
+- **Unfinished file transfers are kept**, also when Android or you close the app. After you connect to the
+  host again the Files screen lists them with **Resume** (and **Resume all**); nothing starts by itself. A
+  big file that was cut off inside a folder download now continues too. What you do not come back for is
+  dropped after a week
+- The transfer notification has a **Stop** button. What it stops keeps its card and can be resumed
+- A session card shows a **Files** line while transfers run or wait to be resumed; tapping it opens the files
 
 ### Changed
 - The old per-host port-forward list is gone. Tunnels are on the Tunnels tab, which already did everything
@@ -27,8 +33,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - File transfers go on in the background. Downloads, uploads and folder downloads no longer stop when you
   leave the Files screen, and they are still there when you come back. While the app is out of sight one
   notification shows the progress and, at the end, how many finished or failed. The question "Stop the
-  transfers?" when leaving the screen is gone. A transfer still ends when its connection does, and starting it
-  again continues from the part already copied
+  transfers?" when leaving the screen is gone. A transfer still ends when its connection does; it then waits on
+  the Files screen and continues from the part already copied
 
 ## [0.2.0] - 2026-12-25
 
