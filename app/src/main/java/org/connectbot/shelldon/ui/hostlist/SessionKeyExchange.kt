@@ -15,7 +15,7 @@ import org.connectbot.sshlib.ConnectionInfo
 import java.util.UUID
 
 /** What the key exchange of an open SSH session was, for the badge on its card. */
-internal enum class SessionKeyExchange {
+enum class SessionKeyExchange {
     /** A hybrid post-quantum exchange such as `mlkem768x25519-sha256`. */
     POST_QUANTUM,
 
