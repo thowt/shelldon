@@ -97,7 +97,6 @@ fun SftpScreen(
     var renaming by remember { mutableStateOf<SftpItem?>(null) }
     var deleting by remember { mutableStateOf<SftpItem?>(null) }
     var permissions by remember { mutableStateOf<SftpItem?>(null) }
-    var leaving by remember { mutableStateOf(false) }
     // Kept across a rotation or a process restart while the file picker is open.
     var downloadPath by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -131,11 +130,8 @@ fun SftpScreen(
         if (uri != null) viewModel.downloadFolder(uri) else viewModel.cancelFolder()
     }
 
-    val busy = state.transfers.any { it.status == TransferStatus.RUNNING || it.status == TransferStatus.QUEUED } || state.folder?.active == true
-    val requestLeave = {
-        if (busy) leaving = true else onNavigateBack()
-    }
-    BackHandler { if (!viewModel.up()) requestLeave() }
+    // Transfers belong to the app, not to this screen: leaving does not stop them.
+    BackHandler { if (!viewModel.up()) onNavigateBack() }
 
     fun startDownload(item: SftpItem) {
         downloadPath = item.path
@@ -171,7 +167,7 @@ fun SftpScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { requestLeave() }, modifier = Modifier.testTag("sftp_back")) {
+                    IconButton(onClick = onNavigateBack, modifier = Modifier.testTag("sftp_back")) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.shelldon_sftp_back))
                     }
                 },
@@ -404,28 +400,6 @@ fun SftpScreen(
                     }
                     TextButton(onClick = viewModel::dismissConflict) { Text(stringResource(R.string.shelldon_cancel)) }
                 }
-            },
-        )
-    }
-
-    if (leaving) {
-        AlertDialog(
-            onDismissRequest = { leaving = false },
-            title = { Text(stringResource(R.string.shelldon_sftp_leave_title)) },
-            text = { Text(stringResource(R.string.shelldon_sftp_leave_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        leaving = false
-                        onNavigateBack()
-                    },
-                    modifier = Modifier.testTag("sftp_leave_confirm"),
-                ) {
-                    Text(stringResource(R.string.shelldon_sftp_leave_stop))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.shelldon_sftp_leave_stay)) }
             },
         )
     }
