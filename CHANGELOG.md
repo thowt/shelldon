@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- A SOCKS tunnel (`-D`) can ask for a **user name and password** (SOCKS5), with a button that makes a strong
+  one. The password is sealed by the vault and goes into an encrypted backup only when you include passwords.
+  A tunnel that asks for a login never starts without it: after a restore without passwords, or with a locked
+  vault, it says so instead of starting open. The login is for who may use the proxy; SOCKS5 sends it
+  unencrypted, so it does not protect against someone reading your network
 - A session card shows how its key exchange was negotiated: a **PQ** badge when it is post-quantum (for
   example `mlkem768x25519-sha256`), a quiet **Classical** marker otherwise. Telnet, Mosh and local shells
   get no badge, and neither does a session whose handshake is not finished yet

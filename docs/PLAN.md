@@ -1097,9 +1097,15 @@ Each milestone is a branch and a pull request into `main`. The user merges after
   literals only, no DNS, an invalid address means the forward does not start) and `SSH.enablePortForward`
   passes it to sshlib. Container tests (`ForwardBindContainerTest`) check on real sockets against
   OpenSSH that loopback refuses the network address and a wildcard bind answers there. Still open:
-  - A `-D` forward on the network is an open SOCKS proxy for anyone on that network. The editor says so
-    and asks for the tick. SOCKS5 user and password (sshlib has a `Socks5Authenticator`) would close it
-    and is the obvious follow-up.
+  - **SOCKS5 user and password** (`shelldon/tunnels/SocksLogin.kt`, 2026-12-26). Optional per `-D` forward;
+    a forward on the network without one is still an open proxy (the editor says so and asks for the tick).
+    No schema change: that a login is needed, and the user name, are written into the forward's otherwise unused
+    `dest_addr` (`socks-login:<name>`), so duplicates, exports and restored backups carry the requirement; the
+    password is vault-sealed in `SecurePasswordStorage` under the forward's id. **Fail closed**: needs a login
+    and no readable password means the forward does not start. Limits: SOCKS5 sends both unencrypted; sshlib
+    offers no per-client slow-down of guessing, so the password must be at least 8 characters; an app older than
+    this one, given such a forward, would ignore the mark and start it open. Verified by unit tests and, against
+    OpenSSH in a container, at the protocol level (no login, wrong login, right login); not tried on a phone.
   - Android 17 asks for the local-network permission of apps that target API 37 or higher. The app
     targets 36, where it is granted implicitly. Raising `targetSdk` needs the owner's decision (new
     permission) and a check that a LAN-bound forward still accepts connections.
