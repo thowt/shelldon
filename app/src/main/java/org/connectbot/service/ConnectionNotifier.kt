@@ -306,7 +306,7 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
 
             notice.reason == null -> result.addAction(0, context.getString(R.string.notification_mute_bells), actionIntent(context, ACTION_MUTE, session.id))
 
-            else ->result.addAction(0, context.getString(R.string.console_menu_reconnect), openIntent(context, session, reconnect = true))
+            else -> result.addAction(0, context.getString(R.string.console_menu_reconnect), openIntent(context, session, reconnect = true))
         }
         manager(context).notify(session.id, ACTIVITY_NOTIFICATION, result.build())
     }
