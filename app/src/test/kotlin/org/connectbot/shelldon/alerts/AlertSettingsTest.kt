@@ -7,6 +7,7 @@
 package org.connectbot.shelldon.alerts
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
@@ -23,7 +24,7 @@ class AlertSettingsTest {
 
     @Before
     fun clean() {
-        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit { clear() }
     }
 
     @Test
@@ -65,11 +66,11 @@ class AlertSettingsTest {
 
     @Test
     fun unknownKeysAndValuesAreIgnored() {
-        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit()
-            .putString("host.${UUID(0, 5)}", "MAYBE")
-            .putString("other.${UUID(0, 6)}", "ON")
-            .putBoolean("host.${UUID(0, 7)}", true)
-            .apply()
+        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit {
+            putString("host.${UUID(0, 5)}", "MAYBE")
+            putString("other.${UUID(0, 6)}", "ON")
+            putBoolean("host.${UUID(0, 7)}", true)
+        }
 
         assertThat(AlertSettings(context).choices.value).isEmpty()
     }

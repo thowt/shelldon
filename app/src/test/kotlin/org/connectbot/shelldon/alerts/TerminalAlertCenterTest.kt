@@ -7,6 +7,7 @@
 package org.connectbot.shelldon.alerts
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
@@ -35,7 +36,7 @@ class TerminalAlertCenterTest {
 
     @Before
     fun setUp() {
-        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit { clear() }
         settings = AlertSettings(context)
         center = TerminalAlertCenter(
             settings,

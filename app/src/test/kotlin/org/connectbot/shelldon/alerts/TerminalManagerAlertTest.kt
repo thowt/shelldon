@@ -7,6 +7,7 @@
 package org.connectbot.shelldon.alerts
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -50,7 +51,7 @@ class TerminalManagerAlertTest {
     @Before
     fun setUp() {
         val context = RuntimeEnvironment.getApplication()
-        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("shelldon_terminal_alerts", Context.MODE_PRIVATE).edit { clear() }
         settings = AlertSettings(context)
 
         manager = spy(TerminalManager())
@@ -136,7 +137,7 @@ class TerminalManagerAlertTest {
     @Test
     fun theMainNotificationSwitchTurnsAlertsOffToo() = runTest(dispatcher) {
         settings.setHost(hostA.id, AlertChoice.ON)
-        manager.prefs.edit().putBoolean(PreferenceConstants.CONNECTION_ALERTS, false).apply()
+        manager.prefs.edit { putBoolean(PreferenceConstants.CONNECTION_ALERTS, false) }
 
         manager.onTerminalAlert(bridgeA, TerminalAlert(null, "Build finished"))
         advanceUntilIdle()
