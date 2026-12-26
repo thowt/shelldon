@@ -303,8 +303,10 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
         when {
             // Muting bells does not apply to an alert, and there is nothing to reconnect: open or dismiss it.
             notice.alertText != null -> Unit
+
             notice.reason == null -> result.addAction(0, context.getString(R.string.notification_mute_bells), actionIntent(context, ACTION_MUTE, session.id))
-            else -> result.addAction(0, context.getString(R.string.console_menu_reconnect), openIntent(context, session, reconnect = true))
+
+            else ->result.addAction(0, context.getString(R.string.console_menu_reconnect), openIntent(context, session, reconnect = true))
         }
         manager(context).notify(session.id, ACTIVITY_NOTIFICATION, result.build())
     }
