@@ -4,7 +4,6 @@
   <string name="service_desc">維護 SSH 連線及公鑰</string>
   <string name="app_copyright">版權所有 © Kenny Root</string>
   <string name="title_pubkey_list">公鑰</string>
-  <string name="title_port_forwards_list">連接埠轉址</string>
   <string name="title_help">說明</string>
   <string name="title_eula">授權條款</string>
   <string name="title_color_picker">挑選顏色</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">啟動時載入金鑰</string>
   <string name="pubkey_confirm_use">使用前確認</string>
   <string name="portforward_edit">編輯連接埠轉址</string>
-  <string name="portforward_delete">刪除連接埠轉址</string>
   <string name="prompt_nickname">暱稱：</string>
   <string name="prompt_source_port">來源連接埠：</string>
   <string name="prompt_destination">目的連接埠：</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">重新連線</string>
   <string name="console_menu_close">關閉</string>
   <string name="console_menu_paste">貼上</string>
-  <string name="console_menu_portforwards">連接埠轉址</string>
   <string name="console_menu_resize" tools:machine_translated="true">強制設定大小</string>
   <string name="console_menu_urlscan">URL 掃描</string>
   <string name="console_url_no_handler">沒有可用的應用程式來開啟此網址</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s（複製）</string>
   <string name="empty_hosts_message">尚未設定任何主機</string>
   <string name="empty_pubkeys_message">找不到金鑰。</string>
-  <string name="empty_port_forwards_message">沒有設定任何連接埠轉發。</string>
   <string name="empty_urls_message">在終端緩衝區中未找到任何網址</string>
   <string name="console_default_title">控制台</string>
   <string name="host_editor_show_advanced">顯示進階選項</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">連接埠號碼必須介於 1 到 65535 之間</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">格式應為：主機：連接埠（例如：localhost:80）</string>
-  <string name="portforward_type_label">類型：%s</string>
-  <string name="portforward_enable">啟用</string>
-  <string name="portforward_disable">停用</string>
-  <string name="portforward_enabled">已啟用端口轉發</string>
-  <string name="portforward_disabled">已停用端口轉發</string>
   <string name="protocol_spinner_label">通訊協定</string>
   <string name="expand">展開</string>
   <string name="hostpref_authagent_with_confirmation">需要確認</string>

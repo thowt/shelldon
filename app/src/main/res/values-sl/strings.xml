@@ -3,7 +3,6 @@
   <string name="app_desc">Enostaven, močan, odprtokodni SSH odjemalec.</string>
   <string name="service_desc">Vzdržuje SSH povezave in naložene javne ključe</string>
   <string name="title_pubkey_list">Javni ključi</string>
-  <string name="title_port_forwards_list">Posredovana vrata</string>
   <string name="title_help">Pomoč</string>
   <string name="title_color_picker">Izberite barvo</string>
   <string name="title_settings">Nastavitve</string>
@@ -29,7 +28,6 @@
   <string name="pubkey_load_on_start">Naloži ključ ob začetku</string>
   <string name="pubkey_confirm_use">Potrdi pred uporabo</string>
   <string name="portforward_edit">Urejaj posredovana vrata</string>
-  <string name="portforward_delete">Izbriši posredovana vrata</string>
   <string name="prompt_nickname">Vzdevek:</string>
   <string name="prompt_source_port">Izvorna vrata:</string>
   <string name="prompt_destination">Cilj:</string>
@@ -96,7 +94,6 @@
   <string name="hostpref_port_title">Vrata</string>
   <string name="console_menu_close">Zapri</string>
   <string name="console_menu_paste">Prilepi</string>
-  <string name="console_menu_portforwards">Posredovanje vrat</string>
   <string name="button_yes">Da</string>
   <string name="button_no">Ne</string>
   <string name="portforward_local">Krajevno</string>
@@ -391,7 +388,6 @@
   <string name="host_duplicate_nickname" tools:machine_translated="true">%1$s (kopija)</string>
   <string name="empty_hosts_message" tools:machine_translated="true">Ni konfiguriranih gostiteljev</string>
   <string name="empty_pubkeys_message" tools:machine_translated="true">Ni bilo najdenih ključev.</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">Ni nastavljeno preusmerjanje vrat.</string>
   <string name="empty_urls_message" tools:machine_translated="true">V predpomnilniku terminala ni bilo najdenih URL-jev.</string>
   <string name="console_default_title" tools:machine_translated="true">Konzola</string>
   <string name="host_editor_show_advanced" tools:machine_translated="true">Prikaži napredne možnosti</string>
@@ -426,11 +422,6 @@
   <string name="portforward_source_addr_all_ipv6" tools:machine_translated="true">Vsi naslovi IPv6.</string>
   <string name="portforward_source_addr_specific" tools:machine_translated="true">Določen naslov</string>
   <string name="portforward_source_addr_specific_placeholder" tools:machine_translated="true">192.168.1.1</string>
-  <string name="portforward_type_label" tools:machine_translated="true">Vrsta: %s</string>
-  <string name="portforward_enable" tools:machine_translated="true">Omogoči</string>
-  <string name="portforward_disable" tools:machine_translated="true">Onemogoči</string>
-  <string name="portforward_enabled" tools:machine_translated="true">Preusmeritev vrat je omogočena.</string>
-  <string name="portforward_disabled" tools:machine_translated="true">Preusmerjanje vrat je onemogočeno.</string>
   <string name="hostpref_authagent_with_confirmation" tools:machine_translated="true">potrebna potrditev</string>
   <string name="hostpref_add_host" tools:machine_translated="true">Dodaj gostitelja</string>
   <string name="hostpref_save_host" tools:machine_translated="true">Shrani gostitelja</string>

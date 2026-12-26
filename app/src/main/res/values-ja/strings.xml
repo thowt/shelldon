@@ -4,7 +4,6 @@
   <string name="service_desc">SSH接続とロードされた公開鍵の管理</string>
   <string name="app_copyright">Copyright © Kenny Root</string>
   <string name="title_pubkey_list">公開鍵</string>
-  <string name="title_port_forwards_list">ポート転送</string>
   <string name="title_help">ヘルプ</string>
   <string name="title_eula">ライセンス</string>
   <string name="title_color_picker">色の取得</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">起動時に鍵をロード</string>
   <string name="pubkey_confirm_use">使用時に確認する</string>
   <string name="portforward_edit">ポート転送を編集</string>
-  <string name="portforward_delete">ポート転送を削除</string>
   <string name="prompt_nickname">鍵の名前</string>
   <string name="prompt_source_port">ソースポート:</string>
   <string name="prompt_destination">転送先:</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">再接続</string>
   <string name="console_menu_close">切断</string>
   <string name="console_menu_paste">貼り付け</string>
-  <string name="console_menu_portforwards">ポート転送</string>
   <string name="console_menu_resize">サイズ強制</string>
   <string name="console_menu_urlscan">URL スキャン</string>
   <string name="console_url_no_handler">このURLを開くことができるアプリがありません</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s (コピー)</string>
   <string name="empty_hosts_message">ホストが設定されていません</string>
   <string name="empty_pubkeys_message">キーが見つかりませんでした。</string>
-  <string name="empty_port_forwards_message">ポートフォワードが設定されていません。</string>
   <string name="empty_urls_message">ターミナルバッファ内にURLは見つかりませんでした</string>
   <string name="console_default_title">コンソール</string>
   <string name="host_editor_show_advanced">高度なオプションを表示する</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">ポートは1から65535の間でなければなりません</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">フォーマットはホスト:ポート（例：localhost:80）です</string>
-  <string name="portforward_type_label">タイプ：%s</string>
-  <string name="portforward_enable">有効化する</string>
-  <string name="portforward_disable">無効にする</string>
-  <string name="portforward_enabled">ポートフォワードが有効です</string>
-  <string name="portforward_disabled">ポートフォワード無効</string>
   <string name="protocol_spinner_label">プロトコル</string>
   <string name="expand">展開</string>
   <string name="hostpref_authagent_with_confirmation">確認が必要</string>

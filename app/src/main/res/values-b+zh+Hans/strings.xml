@@ -4,7 +4,6 @@
   <string name="service_desc">维护 SSH 连接和已加载的公钥</string>
   <string name="app_copyright">版权所有 © Kenny Root</string>
   <string name="title_pubkey_list">公钥</string>
-  <string name="title_port_forwards_list">端口转发</string>
   <string name="title_help">帮助</string>
   <string name="title_eula">许可协议</string>
   <string name="title_color_picker">选取颜色</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">启动时载入密钥</string>
   <string name="pubkey_confirm_use">使用前确认</string>
   <string name="portforward_edit">编辑端口转发</string>
-  <string name="portforward_delete">删除端口转发</string>
   <string name="prompt_nickname">昵称：</string>
   <string name="prompt_source_port">源端口：</string>
   <string name="prompt_destination">目标端口：</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">重新连接</string>
   <string name="console_menu_close">关闭</string>
   <string name="console_menu_paste">粘贴</string>
-  <string name="console_menu_portforwards">端口转发</string>
   <string name="console_menu_resize">指定终端大小</string>
   <string name="console_menu_urlscan">URL 扫描</string>
   <string name="console_url_no_handler">没有可用的应用程序来打开此 URL</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s（复制）</string>
   <string name="empty_hosts_message">未配置任何主机</string>
   <string name="empty_pubkeys_message">未找到密钥。</string>
-  <string name="empty_port_forwards_message">未配置端口转发。</string>
   <string name="empty_urls_message">未在终端缓冲区中找到 URL</string>
   <string name="console_default_title">控制台</string>
   <string name="host_editor_show_advanced">显示高级选项</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">端口号必须在 1 到 65535 之间</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">格式应为：主机名:端口（例如：localhost:80）</string>
-  <string name="portforward_type_label">类型：%s</string>
-  <string name="portforward_enable">启用</string>
-  <string name="portforward_disable">禁用</string>
-  <string name="portforward_enabled">端口转发已启用</string>
-  <string name="portforward_disabled">端口转发已禁用</string>
   <string name="protocol_spinner_label">协议</string>
   <string name="expand">展开</string>
   <string name="hostpref_authagent_with_confirmation">需要确认</string>

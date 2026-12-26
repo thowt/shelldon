@@ -4,7 +4,6 @@
   <string name="service_desc" tools:machine_translated="true">SSH जडानहरू र लोड गरिएका सार्वजनिक कुञ्जीहरू कायम राख्छ</string>
   <string name="app_copyright" tools:machine_translated="true">प्रतिलिपि अधिकार © केनी रूट</string>
   <string name="title_pubkey_list" tools:machine_translated="true">सार्वजनिक कुञ्जीहरू</string>
-  <string name="title_port_forwards_list" tools:machine_translated="true">पोर्ट फार्वर्डहरू</string>
   <string name="title_help" tools:machine_translated="true">सहायता</string>
   <string name="title_eula" tools:machine_translated="true">लाइसेन्स</string>
   <string name="title_color_picker" tools:machine_translated="true">रङ छान्नुहोस्।</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start" tools:machine_translated="true">एप सुरु हुँदा कुञ्जी लोड गर्नुहोस्।</string>
   <string name="pubkey_confirm_use" tools:machine_translated="true">प्रयोग गर्नुअघि पुष्टिकरण गर्नुहोस्।</string>
   <string name="portforward_edit" tools:machine_translated="true">पोर्ट फर्वार्ड सम्पादन गर्नुहोस्</string>
-  <string name="portforward_delete" tools:machine_translated="true">चयन गरिएको पोर्ट फार्वर्ड हटाउनुहोस्।</string>
   <string name="prompt_nickname" tools:machine_translated="true">उपनाम:</string>
   <string name="prompt_source_port" tools:machine_translated="true">स्रोत पोर्ट:</string>
   <string name="prompt_destination" tools:machine_translated="true">गन्तव्य:</string>
@@ -236,7 +234,6 @@
   <string name="console_menu_reconnect" tools:machine_translated="true">फेरि जोड्नुहोस्</string>
   <string name="console_menu_close" tools:machine_translated="true">बन्द गर्नुहोस्</string>
   <string name="console_menu_paste" tools:machine_translated="true">पेस्ट गर्नुहोस्</string>
-  <string name="console_menu_portforwards" tools:machine_translated="true">पोर्ट फरवार्डहरू</string>
   <string name="console_menu_resize" tools:machine_translated="true">आकार परिवर्तन गर्नुहोस्</string>
   <string name="console_menu_urlscan" tools:machine_translated="true">यूआरएल स्क्यान गर्नुहोस्</string>
   <string name="console_url_no_handler" tools:machine_translated="true">यो यूआरएल खोल्न सक्ने कुनै एप उपलब्ध छैन।</string>
@@ -389,7 +386,6 @@
   <string name="host_duplicate_nickname" tools:machine_translated="true">%1$s (प्रतिलिपि)</string>
   <string name="empty_hosts_message" tools:machine_translated="true">कुनै होस्टहरू पनि सेट गरिएको छैन।</string>
   <string name="empty_pubkeys_message" tools:machine_translated="true">कुनै पनि कुञ्जी फेला परेन।</string>
-  <string name="empty_port_forwards_message" tools:machine_translated="true">कुनै पनि पोर्ट फरवार्डहरू सेट गरिएको छैन।</string>
   <string name="empty_urls_message" tools:machine_translated="true">टर्मिनल बफरमा कुनै पनि यूआरएल फेला परेन।</string>
   <string name="console_default_title" tools:machine_translated="true">कन्सोल</string>
   <string name="host_editor_show_advanced" tools:machine_translated="true">अतिरिक्त विकल्पहरू देखाउनुहोस्</string>
@@ -424,11 +420,6 @@
   <string name="portforward_source_addr_all_ipv6" tools:machine_translated="true">सबै IPv6 ठेगानाहरू</string>
   <string name="portforward_source_addr_specific" tools:machine_translated="true">विशेष ठेगाना</string>
   <string name="portforward_source_addr_specific_placeholder" tools:machine_translated="true">192.168.1.1</string>
-  <string name="portforward_type_label" tools:machine_translated="true">प्रकार: %s</string>
-  <string name="portforward_enable" tools:machine_translated="true">सक्रिय गर्नुहोस्</string>
-  <string name="portforward_disable" tools:machine_translated="true">निष्क्रिय गर्नुहोस्</string>
-  <string name="portforward_enabled" tools:machine_translated="true">पोर्ट फार्वर्ड सक्रिय गरिएको छ।</string>
-  <string name="portforward_disabled" tools:machine_translated="true">पोर्ट फार्वर्ड असक्षम गरिएको छ।</string>
   <string name="protocol_spinner_label" tools:machine_translated="true">प्रोटोकल</string>
   <string name="expand" tools:machine_translated="true">विस्तार गर्नुहोस्</string>
   <string name="hostpref_authagent_with_confirmation" tools:machine_translated="true">पुष्टि आवश्यक पर्छ</string>

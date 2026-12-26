@@ -4,7 +4,6 @@
   <string name="service_desc">Správa SSH spojení a nahraných klíčů</string>
   <string name="app_copyright">Autorská práva © Kenny Root</string>
   <string name="title_pubkey_list">Veřejné klíče</string>
-  <string name="title_port_forwards_list">Přesměrování portu</string>
   <string name="title_help">Nápověda</string>
   <string name="title_eula">Licence</string>
   <string name="title_color_picker">Vybrat barvu</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">Načíst klíč při startu</string>
   <string name="pubkey_confirm_use">Potvrdit před použitím</string>
   <string name="portforward_edit">Upravit přesměrování portů</string>
-  <string name="portforward_delete">Smazat přesměrování portů</string>
   <string name="prompt_nickname">Stručný název:</string>
   <string name="prompt_source_port">Zdrojový port:</string>
   <string name="prompt_destination">Cíl:</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">Znovu se připojit</string>
   <string name="console_menu_close">Zavřít</string>
   <string name="console_menu_paste">Vložit</string>
-  <string name="console_menu_portforwards">Přesměrování portů</string>
   <string name="console_menu_resize">Vynutit velikost</string>
   <string name="console_menu_urlscan">Najít URL</string>
   <string name="console_url_no_handler">Žádná dostupná aplikace pro otevření této adresy URL</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s (kopie)</string>
   <string name="empty_hosts_message">Žádné hostitele nejsou nakonfigurovány</string>
   <string name="empty_pubkeys_message">Nenašly se žádné klíče.</string>
-  <string name="empty_port_forwards_message">Žádné porty nejsou nakonfigurovány pro přeposílání.</string>
   <string name="empty_urls_message">Žádné URL nebyly nalezeny v terminálovém bufferu</string>
   <string name="console_default_title">Konzole</string>
   <string name="host_editor_show_advanced">Zobrazit pokročilé možnosti</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">Port musí být mezi 1 a 65535</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">Formát by měl být host:port (například localhost:80)</string>
-  <string name="portforward_type_label">Typ: %s</string>
-  <string name="portforward_enable">Povolit</string>
-  <string name="portforward_disable">Zakázat</string>
-  <string name="portforward_enabled">Přesměrování portu povoleno</string>
-  <string name="portforward_disabled">Přeposílání portu je zakázáno</string>
   <string name="protocol_spinner_label">Protokol</string>
   <string name="expand">Rozbalit</string>
   <string name="hostpref_authagent_with_confirmation">vyžadovat potvrzení</string>

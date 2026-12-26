@@ -54,7 +54,6 @@ import org.connectbot.ui.screens.keyboard.KeyboardSettingsScreen
 import org.connectbot.ui.screens.keyboard.LocalKeyboardUsageNavigator
 import org.connectbot.ui.screens.knownhostlist.KnownHostListScreen
 import org.connectbot.ui.screens.portforwardlist.PortForwardEditorScreen
-import org.connectbot.ui.screens.portforwardlist.PortForwardListScreen
 import org.connectbot.ui.screens.profiles.ProfileEditorScreen
 import org.connectbot.ui.screens.profiles.ProfileListScreen
 import org.connectbot.ui.screens.pubkeyeditor.PubkeyEditorScreen
@@ -106,9 +105,6 @@ fun ConnectBotNavHost(
                             navController.navigateSafely(NavDestinations.HOST_EDITOR)
                         }
                     },
-                    onNavigateToPortForwards = { host ->
-                        navController.navigateSafely("${NavDestinations.PORT_FORWARD_LIST}/${host.id}")
-                    },
                     onNavigateToProfiles = {
                         navController.navigateSafely(NavDestinations.PROFILES)
                     },
@@ -135,9 +131,8 @@ fun ConnectBotNavHost(
             ) {
                 ConsoleScreen(
                     onNavigateBack = { navController.safePopBackStack() },
-                    onNavigateToPortForwards = { hostIdForPortForwards ->
-                        navController.navigateSafely("${NavDestinations.PORT_FORWARD_LIST}/$hostIdForPortForwards")
-                    },
+                    // Back from the Tunnels tab returns to the session.
+                    onNavigateToPortForwards = { navController.navigateSafely(NavDestinations.TUNNELS) },
                     onNavigateToFiles = { hostIdForFiles ->
                         navController.navigateSafely("${NavDestinations.SFTP}/$hostIdForFiles")
                     },
@@ -253,22 +248,6 @@ fun ConnectBotNavHost(
             ) {
                 PubkeyEditorScreen(
                     onNavigateBack = { navController.safePopBackStack() },
-                )
-            }
-
-            composable(
-                route = "${NavDestinations.PORT_FORWARD_LIST}/{${NavArgs.HOST_ID}}",
-                arguments = listOf(
-                    navArgument(NavArgs.HOST_ID) { type = NavType.StringType },
-                ),
-            ) { entry ->
-                PortForwardListScreen(
-                    onNavigateBack = { navController.safePopBackStack() },
-                    onNavigateToEditor = { forwardId ->
-                        entry.arguments?.getString(NavArgs.HOST_ID)?.let { hostId ->
-                            navController.navigateSafely("${NavDestinations.PORT_FORWARD_EDITOR}/$hostId/${forwardId ?: EntityIds.NONE}")
-                        }
-                    },
                 )
             }
 

@@ -6,6 +6,8 @@
 
 package org.connectbot.shelldon.ui.hostlist
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -710,6 +712,156 @@ class ShelldonHostListContentTest {
         assertTrue(!opened)
     }
 
+    @Test
+    fun sessionCard_showsThePostQuantumBadge() {
+        val host = testHost(id = UUID(0, 30), nickname = "pq-box")
+
+        setContent(
+            uiState = connectedUiState(host),
+            keyExchanges = mapOf(host.id to SessionKeyExchange.POST_QUANTUM),
+        )
+
+        // The words, not the short label, are what TalkBack reads.
+        composeTestRule.onNodeWithTag("shelldon_session_kex_${host.id}", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals(composeTestRule.activity.getString(R.string.shelldon_badge_pq_cd))
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.shelldon_badge_pq), useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun sessionCard_showsAQuietClassicalMarkerForAnOtherwiseNormalSession() {
+        val host = testHost(id = UUID(0, 31), nickname = "old-box")
+
+        setContent(
+            uiState = connectedUiState(host),
+            keyExchanges = mapOf(host.id to SessionKeyExchange.CLASSICAL),
+        )
+
+        composeTestRule.onNodeWithTag("shelldon_session_kex_${host.id}", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals(composeTestRule.activity.getString(R.string.shelldon_badge_classical_cd))
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.shelldon_badge_pq), useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun sessionCard_hasNoBadgeUntilTheHandshakeHasAnAnswer() {
+        val host = testHost(id = UUID(0, 32), nickname = "connecting")
+
+        setContent(uiState = connectedUiState(host))
+
+        composeTestRule.onNodeWithTag("shelldon_session_${host.id}").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("shelldon_session_kex_${host.id}", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun sessionCard_longPressOpensTheHostMenuAndDoesNotOpenTheSession() {
+        var opened: Host? = null
+        var edited: Host? = null
+        val host = testHost(id = UUID(0, 33), nickname = "web-01")
+
+        setContent(
+            uiState = connectedUiState(host),
+            onNavigateToConsole = { opened = it },
+            onNavigateToEditHost = { edited = it },
+        )
+        composeTestRule.onNodeWithTag("shelldon_session_${host.id}").performTouchInput { longClick(CARD_CORNER) }
+
+        assertNull(opened)
+        // The same menu as the host card, and the old port-forward list is not in it any more.
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.list_host_portforwards)).assertDoesNotExist()
+        composeTestRule.onNodeWithTag("host_files_${host.id}").assertIsEnabled()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.list_host_edit)).performClick()
+        assertEquals(host, edited)
+    }
+
+    @Test
+    fun sessionCard_tapStillOpensTheSession() {
+        var opened: Host? = null
+        val host = testHost(id = UUID(0, 34), nickname = "web-02")
+
+        setContent(uiState = connectedUiState(host), onNavigateToConsole = { opened = it })
+        composeTestRule.onNodeWithTag("shelldon_session_${host.id}").performClick()
+
+        assertEquals(host, opened)
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.list_host_edit)).assertDoesNotExist()
+    }
+
+    @Test
+    fun hostCard_menuHasNoPortForwardsItem() {
+        val host = testHost(id = UUID(0, 35), nickname = "db-01")
+
+        setContent(uiState = HostListUiState(hosts = listOf(host)))
+        composeTestRule.onNodeWithTag(HostListTestTags.itemRow(host.id)).performTouchInput { longClick() }
+
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.list_host_edit)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.list_host_portforwards)).assertDoesNotExist()
+    }
+
+    @Test
+    fun runningQuickConnect_longPressOffersSaveAndSavesThroughTheDialog() {
+        var saved: Host? = null
+        val temp = testHost(id = UUID(0, 36), nickname = "root@10.0.0.9").copy(isTemporary = true)
+
+        setContent(
+            uiState = HostListUiState(hosts = listOf(testHost(id = UUID(0, 37), nickname = "prod"))),
+            unsavedSessions = listOf(temp),
+            onSaveActiveSession = { host, _, done ->
+                saved = host
+                done(null)
+            },
+        )
+        composeTestRule.onNodeWithTag("shelldon_session_${temp.id}").performTouchInput { longClick(CARD_CORNER) }
+        composeTestRule.onNodeWithTag("shelldon_session_menu_save_${temp.id}").performClick()
+        assertNull(saved)
+        composeTestRule.onNodeWithTag("save_session_confirm").performClick()
+
+        assertEquals(temp, saved)
+    }
+
+    @Test
+    fun runningQuickConnect_disconnectFromTheMenuAsksFirst() {
+        var disconnected: Host? = null
+        val temp = testHost(id = UUID(0, 38), nickname = "root@10.0.0.10").copy(isTemporary = true)
+
+        setContent(
+            uiState = HostListUiState(hosts = listOf(testHost(id = UUID(0, 39), nickname = "prod"))),
+            unsavedSessions = listOf(temp),
+            onDisconnectHost = { disconnected = it },
+        )
+        composeTestRule.onNodeWithTag("shelldon_session_${temp.id}").performTouchInput { longClick(CARD_CORNER) }
+        composeTestRule.onNodeWithTag("shelldon_session_menu_disconnect_${temp.id}").performClick()
+
+        // Nothing happens until the question is answered.
+        assertNull(disconnected)
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.button_yes)).performClick()
+        assertEquals(temp, disconnected)
+    }
+
+    @Test
+    fun runningQuickConnect_declineKeepsTheSessionConnected() {
+        var disconnected: Host? = null
+        val temp = testHost(id = UUID(0, 40), nickname = "root@10.0.0.11").copy(isTemporary = true)
+
+        setContent(
+            uiState = HostListUiState(hosts = listOf(testHost(id = UUID(0, 41), nickname = "prod"))),
+            unsavedSessions = listOf(temp),
+            onDisconnectHost = { disconnected = it },
+        )
+        composeTestRule.onNodeWithTag("shelldon_session_${temp.id}").performTouchInput { longClick(CARD_CORNER) }
+        composeTestRule.onNodeWithTag("shelldon_session_menu_disconnect_${temp.id}").performClick()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.button_no)).performClick()
+
+        assertNull(disconnected)
+        composeTestRule.onNodeWithTag("shelldon_session_${temp.id}").assertIsDisplayed()
+    }
+
+    private fun connectedUiState(host: Host) = HostListUiState(
+        hosts = listOf(host),
+        connectionStates = mapOf(host.id to ConnectionState.CONNECTED),
+    )
+
     private fun setContent(
         uiState: HostListUiState = HostListUiState(),
         makingShortcut: Boolean = false,
@@ -729,6 +881,8 @@ class ShelldonHostListContentTest {
         onSaveLastSession: (LastSession.Unsaved, SaveFolder, (Rejection?) -> Unit) -> Unit = { _, _, done -> done(null) },
         onForgetLastSession: (LastSession.Unsaved) -> Unit = {},
         onDeleteHost: (Host) -> Unit = {},
+        onDisconnectHost: (Host) -> Unit = {},
+        keyExchanges: Map<UUID, SessionKeyExchange> = emptyMap(),
         groupSnapshot: GroupSnapshot = GroupSnapshot(emptyList(), emptyList(), emptyList(), emptyList()),
     ) {
         composeTestRule.setContent {
@@ -740,14 +894,13 @@ class ShelldonHostListContentTest {
                     onSelectShortcut = onSelectShortcut,
                     onNavigateToEditHost = onNavigateToEditHost,
                     onNavigateToNewHost = onNavigateToNewHost,
-                    onNavigateToPortForwards = {},
                     onNavigateToProfiles = {},
                     onNavigateToHelp = {},
                     onToggleSortOrder = {},
                     onDeleteHost = onDeleteHost,
                     onDuplicateHost = {},
                     onForgetHostKeys = {},
-                    onDisconnectHost = {},
+                    onDisconnectHost = onDisconnectHost,
                     onDisconnectAll = {},
                     onQuickConnect = onQuickConnect,
                     onImportSsh = onImportSsh,
@@ -755,6 +908,7 @@ class ShelldonHostListContentTest {
                     onNavigateToFiles = onNavigateToFiles,
                     onNewSession = onNewSession,
                     unsavedSessions = unsavedSessions,
+                    keyExchanges = keyExchanges,
                     lastSessions = lastSessions,
                     onSaveActiveSession = onSaveActiveSession,
                     onOpenLastSession = onOpenLastSession,
@@ -776,3 +930,9 @@ class ShelldonHostListContentTest {
         color = "#2196F3",
     )
 }
+
+/**
+ * Where a long-press lands on a session card: the top-left padding, away from the Save button that an
+ * unsaved session carries in its lower right, because the button takes a press that lands on it.
+ */
+private val CARD_CORNER = Offset(20f, 20f)

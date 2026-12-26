@@ -43,7 +43,7 @@ that can later be offered to the public.
   ConnectBot host list screen is left in place and unused.
   Phase 1 (PR #1): theme, bottom bar, Hosts screen, protocol selector. Later phases: Keychain
   (Identities / Keys / Known hosts), group screen with inherited defaults (needs M5), Snippets and
-  Tunnels tabs (M7), post-quantum badge (needs the negotiated KEX reported by the transport).
+  Tunnels tabs (M7), post-quantum badge (done: on the session card, read from the negotiated KEX).
 - **Icon (decided 2026-11-16):** a 3D-style green turtle with a cream `#` on its shell, drawn by the
   owner with an AI image tool (the first vector drawings were rejected as crude). Adaptive icon
   with a safe-zone-fitted foreground, dark background `#0C1916` and a monochrome layer for themed

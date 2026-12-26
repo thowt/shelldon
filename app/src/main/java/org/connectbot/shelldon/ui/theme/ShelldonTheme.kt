@@ -106,6 +106,8 @@ data class ShelldonExtraColors(
     val plaintext: BadgeColors,
     /** Neutral informational badge. */
     val neutral: BadgeColors,
+    /** The session negotiated a post-quantum key exchange. */
+    val postQuantum: BadgeColors,
     /** Background of an active-session card. */
     val sessionCard: Color,
     /** Connected status. */
@@ -119,6 +121,7 @@ val ShelldonDarkExtraColors = ShelldonExtraColors(
     mosh = BadgeColors(Color(0xFF2A2540), Color(0xFFC6B8FF)),
     plaintext = BadgeColors(Color(0xFF3D1E1E), Color(0xFFFFB4AB)),
     neutral = BadgeColors(Color(0xFF1E2822), Color(0xFFB7C6BC)),
+    postQuantum = BadgeColors(Color(0xFF123A44), Color(0xFF8AD8E8)),
     sessionCard = Color(0xFF1A2A21),
     connected = Color(0xFF5FD38D),
     attention = Color(0xFFF2B84B),
@@ -129,6 +132,7 @@ val ShelldonLightExtraColors = ShelldonExtraColors(
     mosh = BadgeColors(Color(0xFFE6DEFF), Color(0xFF3B2D80)),
     plaintext = BadgeColors(Color(0xFFFFDAD6), Color(0xFF8C1D18)),
     neutral = BadgeColors(Color(0xFFE1EAE4), Color(0xFF3F4B44)),
+    postQuantum = BadgeColors(Color(0xFFCDEBF2), Color(0xFF004E5E)),
     sessionCard = Color(0xFFD7EBDD),
     connected = Color(0xFF1B6B45),
     attention = Color(0xFF8A5A00),

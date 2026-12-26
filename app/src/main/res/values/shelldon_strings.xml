@@ -49,6 +49,10 @@
     <string name="shelldon_badge_legacy">Legacy crypto</string>
     <string name="shelldon_badge_custom">Custom crypto</string>
     <string name="shelldon_badge_jump">Jump host</string>
+    <string name="shelldon_badge_pq">PQ</string>
+    <string name="shelldon_badge_pq_cd">Post-quantum key exchange</string>
+    <string name="shelldon_badge_classical">Classical</string>
+    <string name="shelldon_badge_classical_cd">Classical key exchange, not post-quantum</string>
     <string name="shelldon_local_shell">Local shell</string>
 
     <!-- Empty state -->
@@ -473,6 +477,7 @@
 
     <!-- Console menu, round 3 -->
     <string name="shelldon_console_menu_files">Files (SFTP)</string>
+    <string name="shelldon_console_menu_tunnels">Tunnels</string>
     <string name="shelldon_console_menu_snippets">Snippets</string>
 
     <!-- Snippets -->

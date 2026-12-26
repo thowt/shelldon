@@ -4,7 +4,6 @@
   <string name="service_desc">Manté les connexions SSH i les claus públiques</string>
   <string name="app_copyright">Copyright © Kenny Root</string>
   <string name="title_pubkey_list">Claus Públiques</string>
-  <string name="title_port_forwards_list">Redirecció de Ports</string>
   <string name="title_help">Ajuda</string>
   <string name="title_eula">Llicència</string>
   <string name="title_color_picker">Trieu un color</string>
@@ -52,7 +51,6 @@
   <string name="pubkey_load_on_start">Carrega la clau a l\'inici</string>
   <string name="pubkey_confirm_use">Confirmar abans d\'usar</string>
   <string name="portforward_edit">Edita redireccions de ports</string>
-  <string name="portforward_delete">Elimina redireccions de ports</string>
   <string name="prompt_nickname">Sobrenom:</string>
   <string name="prompt_source_port">Port d\'origen:</string>
   <string name="prompt_destination">Destí:</string>
@@ -234,7 +232,6 @@
   <string name="console_menu_reconnect">Torna a connectar</string>
   <string name="console_menu_close">Tanca</string>
   <string name="console_menu_paste">Enganxa</string>
-  <string name="console_menu_portforwards">Redireccionament de ports</string>
   <string name="console_menu_resize">Força el tamany</string>
   <string name="console_menu_urlscan">Llistat de URL</string>
   <string name="console_url_no_handler">No hi ha cap aplicació disponible per obrir aquesta URL.</string>
@@ -387,7 +384,6 @@
   <string name="host_duplicate_nickname">%1$s (còpia)</string>
   <string name="empty_hosts_message">No s\'han configurat amfitrions.</string>
   <string name="empty_pubkeys_message">No s\'han trobat claus.</string>
-  <string name="empty_port_forwards_message">No s\'han configurat reenviaments de ports.</string>
   <string name="empty_urls_message">No s\'han trobat URL a la memòria intermèdia del terminal.</string>
   <string name="console_default_title">Consola</string>
   <string name="host_editor_show_advanced">Mostra les opcions avançades</string>
@@ -413,11 +409,6 @@
   <string name="portforward_port_range_error">El port ha d\'estar entre 1 i 65535.</string>
   <string name="portforward_destination_placeholder">localhost:80</string>
   <string name="portforward_destination_format_error">El format ha de ser host:port (per exemple, localhost:80).</string>
-  <string name="portforward_type_label">Tipus: %s</string>
-  <string name="portforward_enable">Activa</string>
-  <string name="portforward_disable">Desactiva</string>
-  <string name="portforward_enabled">Reenvio de ports activat</string>
-  <string name="portforward_disabled">Reenvio de ports desactivat</string>
   <string name="protocol_spinner_label">Protocol</string>
   <string name="expand">Amplia</string>
   <string name="hostpref_authagent_with_confirmation">Requereix confirmació</string>

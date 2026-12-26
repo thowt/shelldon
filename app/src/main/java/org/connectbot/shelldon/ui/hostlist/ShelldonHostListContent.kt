@@ -11,11 +11,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -121,7 +123,6 @@ fun ShelldonHostListContent(
     onNavigateToConsole: (Host) -> Unit,
     onNavigateToEditHost: (Host) -> Unit,
     onNavigateToNewHost: (folderId: UUID?) -> Unit,
-    onNavigateToPortForwards: (Host) -> Unit,
     onNavigateToProfiles: () -> Unit,
     onNavigateToHelp: () -> Unit,
     onToggleSortOrder: () -> Unit,
@@ -140,6 +141,7 @@ fun ShelldonHostListContent(
     onNewSession: (Host) -> Unit = {},
     onQuickConnect: (QuickConnectTarget) -> Unit = {},
     unsavedSessions: List<Host> = emptyList(),
+    keyExchanges: Map<UUID, SessionKeyExchange> = emptyMap(),
     lastSessions: List<LastSession> = emptyList(),
     onSaveActiveSession: (Host, SaveFolder, onResult: (Rejection?) -> Unit) -> Unit = { _, _, onResult -> onResult(null) },
     onOpenLastSession: (LastSession) -> Unit = {},
@@ -181,6 +183,22 @@ fun ShelldonHostListContent(
     val browse = HostBrowser.browse(filteredHosts, groupSnapshot, currentGroupId, selectedTagIds, searching = query.isNotBlank())
     val visibleHosts = browse.hosts
     val hasGroups = groupSnapshot.groups.isNotEmpty()
+
+    // The host menu, the same on a session card, a "Last sessions" row and a host card.
+    fun hostActionsFor(host: Host) = HostMenuActions(
+        onEdit = { onNavigateToEditHost(host) },
+        onDuplicate = { onDuplicateHost(host) },
+        onForgetHostKeys = { onForgetHostKeys(host) },
+        onDisconnect = { onDisconnectHost(host) },
+        onDelete = { onDeleteHost(host) },
+        onMoveToGroup = if (hasGroups) {
+            { movingHost = host }
+        } else {
+            null
+        },
+        onFiles = { onNavigateToFiles(host) },
+        onNewSession = { onNewSession(host) },
+    )
     val sessionHosts = if (makingShortcut) {
         emptyList()
     } else {
@@ -392,7 +410,10 @@ fun ShelldonHostListContent(
                     }
                     item(key = "sessions") {
                         Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            // Equal card heights: only a session with a negotiated key exchange has the badge line.
+                            modifier = Modifier
+                                .horizontalScroll(rememberScrollState())
+                                .height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             sessionHosts.forEach { host ->
@@ -400,6 +421,8 @@ fun ShelldonHostListContent(
                                     host = host,
                                     connectionState = uiState.connectionStates[host.id] ?: ConnectionState.CONNECTED,
                                     onClick = { onNavigateToConsole(host) },
+                                    keyExchange = keyExchanges[host.id],
+                                    hostActions = hostActionsFor(host),
                                 )
                             }
                             activeUnsaved.forEach { host ->
@@ -407,6 +430,8 @@ fun ShelldonHostListContent(
                                     host = host,
                                     connectionState = ConnectionState.CONNECTED,
                                     onClick = { onNavigateToConsole(host) },
+                                    keyExchange = keyExchanges[host.id],
+                                    onDisconnect = { onDisconnectHost(host) },
                                     onSave = {
                                         saveError = null
                                         savingActive = host
@@ -437,23 +462,7 @@ fun ShelldonHostListContent(
                                 }
                             },
                             onForget = { (session as? LastSession.Unsaved)?.let(onForgetLastSession) },
-                            hostActions = savedHost?.let { host ->
-                                HostMenuActions(
-                                    onEdit = { onNavigateToEditHost(host) },
-                                    onPortForwards = { onNavigateToPortForwards(host) },
-                                    onDuplicate = { onDuplicateHost(host) },
-                                    onForgetHostKeys = { onForgetHostKeys(host) },
-                                    onDisconnect = { onDisconnectHost(host) },
-                                    onDelete = { onDeleteHost(host) },
-                                    onMoveToGroup = if (hasGroups) {
-                                        { movingHost = host }
-                                    } else {
-                                        null
-                                    },
-                                    onFiles = { onNavigateToFiles(host) },
-                                    onNewSession = { onNewSession(host) },
-                                )
-                            },
+                            hostActions = savedHost?.let(::hostActionsFor),
                         )
                     }
                 }
@@ -534,7 +543,6 @@ fun ShelldonHostListContent(
                                 if (makingShortcut) onSelectShortcut(host) else onNavigateToConsole(host)
                             },
                             onEdit = { onNavigateToEditHost(host) },
-                            onPortForwards = { onNavigateToPortForwards(host) },
                             onDuplicate = { onDuplicateHost(host) },
                             onForgetHostKeys = { onForgetHostKeys(host) },
                             onDisconnect = { onDisconnectHost(host) },

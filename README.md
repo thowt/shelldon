@@ -28,7 +28,7 @@ servers. Expect rough edges, and do not rely on it for anything you cannot affor
 | A second session to a connected host; mouse in tmux, herdr and vim | Built |
 | Install a public key on a server (`ssh-copy-id`) from the keychain or the console | Built |
 | Legacy servers (old Cisco IOS, old Debian, BSD, Telnet) through explicit per-host or per-group choices | Built, tested against OpenSSH containers; real old devices are untested |
-| Post-quantum key exchange (ML-KEM and sntrup hybrids) where the server supports it | Built and preferred by default; tried on a phone against an OpenSSH 10 server (`mlkem768x25519-sha256`) on 2026-12-24 |
+| Post-quantum key exchange (ML-KEM and sntrup hybrids) where the server supports it | Built and preferred by default; a PQ badge on the session card shows when it was negotiated; tried on a phone against an OpenSSH 10 server (`mlkem768x25519-sha256`) on 2026-12-24 |
 | Sync through your own storage (WebDAV first), end-to-end encrypted | Planned |
 | Passwords stored in identities | Planned (keys only for now) |
 | Tools section: ping and nslookup first, more network checks later | Planned |
