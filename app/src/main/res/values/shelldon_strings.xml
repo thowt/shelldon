@@ -567,11 +567,7 @@
     <string name="shelldon_sftp_done">Done</string>
     <string name="shelldon_sftp_cancelled">Cancelled</string>
     <string name="shelldon_sftp_dismiss">Dismiss</string>
-    <string name="shelldon_sftp_transfer_hint">Transfers stop if you leave this screen or the connection ends.</string>
-    <string name="shelldon_sftp_leave_title">Stop the transfers?</string>
-    <string name="shelldon_sftp_leave_body">Leaving the file list stops the transfers that are running. If you start them again later, they continue where they stopped.</string>
-    <string name="shelldon_sftp_leave_stop">Stop and leave</string>
-    <string name="shelldon_sftp_leave_stay">Stay</string>
+    <string name="shelldon_sftp_transfer_hint">Transfers go on if you leave this screen. They stop if the connection ends.</string>
     <string name="shelldon_transfers_channel">File transfers</string>
     <string name="shelldon_transfers_title_upload">Uploading %1$s</string>
     <string name="shelldon_transfers_title_download">Downloading %1$s</string>
