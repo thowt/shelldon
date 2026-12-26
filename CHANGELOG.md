@@ -4,6 +4,18 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- A session card shows how its key exchange was negotiated: a **PQ** badge when it is post-quantum (for
+  example `mlkem768x25519-sha256`), a quiet **Classical** marker otherwise. Telnet, Mosh and local shells
+  get no badge, and neither does a session whose handshake is not finished yet
+- Long-press a session card for a menu: a saved host gets the same menu as its host card, a quick-connect
+  session gets Save and Disconnect (Disconnect asks first)
+
+### Changed
+- The old per-host port-forward list is gone. Tunnels are on the Tunnels tab, which already did everything
+  it did. The host menu no longer has "Port forwards", and in a session the menu item is now "Tunnels" and
+  opens the tab; back returns to the session
+
 ## [0.2.0] - 2026-12-25
 
 A second session to the same host, tunnels that can move to another host, a long-press menu on the Tunnels
