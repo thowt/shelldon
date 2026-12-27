@@ -34,7 +34,8 @@ Nothing is on until you switch it on, because what a notification says is text t
 - At most 3 in a burst per session, then one more every 10 seconds; the rest are dropped. Output that
   prints a thousand of them (a `cat` of the wrong file) costs you a few notifications.
 - Two Android channels, so you can set sound and pop-up separately in the system settings: **Terminal:
-  waiting for you** (pops up) and **Terminal: messages** (quiet). Neither makes a sound by default.
+  waiting for you** (pops up) and **Terminal: messages** (no pop-up). Both use the phone's default
+  notification sound and vibration; silent mode and Do Not Disturb apply as usual.
   Which one a message uses depends on what the program sent: the kitty protocol can mark it urgent
   (`u=2`), and that is "waiting for you". OSC 9 and 777 cannot say, so they are always "messages".
 - A bell (BEL on its own) is not new: it already has its own setting. A newer alert for a session replaces

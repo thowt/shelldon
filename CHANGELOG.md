@@ -23,7 +23,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   it chooses itself) and stored on this phone only. The title is always the host's name; the text is one
   cleaned line (no control characters, no links, 160 characters at most), hidden on the lock screen, at most
   3 in a burst per session and then one every 10 seconds, and not shown while you are looking at that
-  session. Urgent messages (kitty `u=2`) use their own Android channel, "Terminal: waiting for you". tmux
+  session. They use your phone's notification sound and vibration. Urgent messages (kitty `u=2`) also pop
+  up and use their own Android channel, "Terminal: waiting for you". tmux
   needs `allow-passthrough`. No new permission and no new library. See `docs/AGENT-ALERTS.md`, which also
   has Claude Code hook recipes that have not been run yet
 - **Unfinished file transfers are kept**, also when Android or you close the app. After you connect to the
