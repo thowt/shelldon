@@ -1114,6 +1114,7 @@ class TerminalBridge {
         authenticationFailure = null
         disconnectReason = DisconnectReason.UNKNOWN
         sessionAttention.onReconnected()
+        manager.noteKeyExchange(this)
 
         // We no longer need our local output.
         localOutput.clear()

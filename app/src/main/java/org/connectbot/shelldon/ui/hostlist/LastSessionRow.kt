@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,8 +68,10 @@ internal val LastSession.key: String
  * One row of the "Last sessions" section. Tapping connects again. The three dots, or a long-press on
  * the row, open a menu: for a saved host the same menu as its card in the host list; for a
  * quick-connect destination that is not saved yet, Save and Remove from the list (it also keeps its
- * Save button). [hostActions] is only used for a saved host.
+ * Save button). [hostActions] is only used for a saved host. [keyExchange] is what was seen the last
+ * time, shown as a badge after the time.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LastSessionRow(
     session: LastSession,
@@ -77,6 +81,7 @@ internal fun LastSessionRow(
     onForget: () -> Unit,
     hostActions: HostMenuActions?,
     modifier: Modifier = Modifier,
+    keyExchange: SessionKeyExchange? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -143,11 +148,25 @@ internal fun LastSessionRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = ago,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                // The badge goes right after the time; on a narrow row it moves below instead of being cut off.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    Text(
+                        text = ago,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (keyExchange != null) {
+                        KeyExchangeBadge(
+                            keyExchange = keyExchange,
+                            modifier = Modifier.testTag("shelldon_last_kex_${session.key}"),
+                        )
+                    }
+                }
             }
             if (session is LastSession.Unsaved) {
                 val saveDescription = stringResource(R.string.shelldon_save_session_cd, title)

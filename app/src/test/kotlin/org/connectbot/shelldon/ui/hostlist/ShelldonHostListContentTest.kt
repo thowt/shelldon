@@ -713,6 +713,19 @@ class ShelldonHostListContentTest {
     }
 
     @Test
+    fun lastSessions_showTheKeyExchangeSeenLastTime() {
+        val seen = LastSession.Unsaved(QuickConnectTarget("root", "10.0.0.9", 22), System.currentTimeMillis() - 60_000)
+        val never = LastSession.Unsaved(QuickConnectTarget("root", "10.0.0.10", 22), System.currentTimeMillis() - 120_000)
+
+        setContent(lastSessions = listOf(seen, never), lastKeyExchanges = mapOf(seen.key to SessionKeyExchange.CLASSICAL))
+
+        composeTestRule.onNodeWithTag("shelldon_last_kex_${seen.key}", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals(composeTestRule.activity.getString(R.string.shelldon_badge_classical_cd))
+        composeTestRule.onNodeWithTag("shelldon_last_kex_${never.key}", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun sessionCard_showsThePostQuantumBadge() {
         val host = testHost(id = UUID(0, 30), nickname = "pq-box")
 
@@ -883,6 +896,7 @@ class ShelldonHostListContentTest {
         onDeleteHost: (Host) -> Unit = {},
         onDisconnectHost: (Host) -> Unit = {},
         keyExchanges: Map<UUID, SessionKeyExchange> = emptyMap(),
+        lastKeyExchanges: Map<String, SessionKeyExchange> = emptyMap(),
         groupSnapshot: GroupSnapshot = GroupSnapshot(emptyList(), emptyList(), emptyList(), emptyList()),
     ) {
         composeTestRule.setContent {
@@ -909,6 +923,7 @@ class ShelldonHostListContentTest {
                     onNewSession = onNewSession,
                     unsavedSessions = unsavedSessions,
                     keyExchanges = keyExchanges,
+                    lastKeyExchanges = lastKeyExchanges,
                     lastSessions = lastSessions,
                     onSaveActiveSession = onSaveActiveSession,
                     onOpenLastSession = onOpenLastSession,

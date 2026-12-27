@@ -146,6 +146,7 @@ fun ShelldonHostListContent(
     onQuickConnect: (QuickConnectTarget) -> Unit = {},
     unsavedSessions: List<Host> = emptyList(),
     keyExchanges: Map<UUID, SessionKeyExchange> = emptyMap(),
+    lastKeyExchanges: Map<String, SessionKeyExchange> = emptyMap(),
     sessionFiles: Map<UUID, HostTransfers> = emptyMap(),
     lastSessions: List<LastSession> = emptyList(),
     onSaveActiveSession: (Host, SaveFolder, onResult: (Rejection?) -> Unit) -> Unit = { _, _, onResult -> onResult(null) },
@@ -474,6 +475,7 @@ fun ShelldonHostListContent(
                             },
                             onForget = { (session as? LastSession.Unsaved)?.let(onForgetLastSession) },
                             hostActions = savedHost?.let(::hostActionsFor),
+                            keyExchange = lastKeyExchanges[session.key],
                         )
                     }
                 }

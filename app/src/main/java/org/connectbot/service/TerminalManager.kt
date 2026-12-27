@@ -66,7 +66,9 @@ import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.fido2.Fido2Manager
 import org.connectbot.shelldon.alerts.TerminalAlert
 import org.connectbot.shelldon.alerts.TerminalAlertCenter
+import org.connectbot.shelldon.data.KeyExchangeMemory
 import org.connectbot.shelldon.data.groups.ShelldonGroupRepository
+import org.connectbot.shelldon.ui.hostlist.sessionKeyExchange
 import org.connectbot.sshlib.SshSigning
 import org.connectbot.transport.TransportFactory
 import org.connectbot.util.CryptoProviderState
@@ -172,6 +174,9 @@ class TerminalManager :
 
     @Inject
     internal lateinit var alertCenter: TerminalAlertCenter
+
+    @Inject
+    internal lateinit var keyExchangeMemory: KeyExchangeMemory
 
     private val binder: IBinder = TerminalBinder()
 
@@ -541,6 +546,13 @@ class TerminalManager :
         if (host.groupId == null && host.identityId == null) return null
         if (!::groupRepository.isInitialized) return null
         return runBlocking { groupRepository.resolveHost(host) }
+    }
+
+    /** Remembers how the key exchange of an opened session went, for the badge on "Last sessions". */
+    fun noteKeyExchange(bridge: TerminalBridge) {
+        if (!::keyExchangeMemory.isInitialized) return
+        val keyExchange = sessionKeyExchange(bridge.host.protocol, bridge.transport?.getSshConnectionInfo()) ?: return
+        keyExchangeMemory.note(bridge.host, keyExchange)
     }
 
     /**
