@@ -11,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import org.connectbot.data.HostRepository
 import org.connectbot.data.entity.Host
+import org.connectbot.shelldon.data.KeyExchangeMemory
 import org.connectbot.shelldon.data.RecentSessionStore
 import org.connectbot.shelldon.data.RecentTarget
 import javax.inject.Inject
@@ -23,8 +24,15 @@ import javax.inject.Inject
 class ShelldonRecentsViewModel @Inject constructor(
     private val store: RecentSessionStore,
     private val repository: HostRepository,
+    private val keyExchanges: KeyExchangeMemory,
 ) : ViewModel() {
     val recents: StateFlow<List<RecentTarget>> = store.entries
+
+    /** Changes when a session noted a new key exchange. */
+    val keyExchangeChanges: StateFlow<Int> = keyExchanges.changes
+
+    /** The key exchange seen the last time, for the badge on a Last sessions row. */
+    fun lastKeyExchange(session: LastSession): SessionKeyExchange? = keyExchanges.recall(session)
 
     /** Call when a quick-connect session was opened. */
     fun recordQuickConnect(target: QuickConnectTarget) = store.record(target)

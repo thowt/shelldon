@@ -425,7 +425,7 @@ private fun UnsavedSessionMenu(
  * words, since the short label means nothing when it is only heard.
  */
 @Composable
-private fun KeyExchangeBadge(keyExchange: SessionKeyExchange, modifier: Modifier = Modifier) {
+internal fun KeyExchangeBadge(keyExchange: SessionKeyExchange, modifier: Modifier = Modifier) {
     val extras = LocalShelldonExtraColors.current
     val (text, colors, description) = when (keyExchange) {
         SessionKeyExchange.POST_QUANTUM -> Triple(

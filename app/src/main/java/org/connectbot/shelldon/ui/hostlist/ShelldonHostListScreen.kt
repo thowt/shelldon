@@ -89,6 +89,10 @@ fun ShelldonHostListScreen(
     val lastSessions = remember(uiState.hosts, recents, activeHostIds, activeTargets) {
         buildLastSessions(uiState.hosts, recents, activeHostIds, activeTargets)
     }
+    val keyExchangeChanges by recentsViewModel.keyExchangeChanges.collectAsState()
+    val lastKeyExchanges = remember(lastSessions, keyExchangeChanges) {
+        lastSessions.mapNotNull { session -> recentsViewModel.lastKeyExchange(session)?.let { session.key to it } }.toMap()
+    }
 
     fun connectQuick(target: QuickConnectTarget) {
         scope.launch {
@@ -270,6 +274,7 @@ fun ShelldonHostListScreen(
         onQuickConnect = ::connectQuick,
         unsavedSessions = unsavedSessions,
         keyExchanges = keyExchanges,
+        lastKeyExchanges = lastKeyExchanges,
         sessionFiles = sessionFiles,
         lastSessions = lastSessions,
         onSaveActiveSession = { host, folder, onResult -> save(folder, onResult) { recentsViewModel.saveActive(host) } },
