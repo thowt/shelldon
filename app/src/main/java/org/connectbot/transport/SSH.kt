@@ -66,6 +66,7 @@ import org.connectbot.shelldon.exec.SshExec
 import org.connectbot.shelldon.keys.KeyLoadFailure
 import org.connectbot.shelldon.ssh.ShelldonSshIdentity
 import org.connectbot.shelldon.tunnels.ForwardBind
+import org.connectbot.shelldon.tunnels.SocksLogin
 import org.connectbot.sshlib.AgentProvider
 import org.connectbot.sshlib.AgentResult
 import org.connectbot.sshlib.AgentSignatureFlags
@@ -928,8 +929,11 @@ open class SSH : AbsTransport {
         for (portForward in portForwards) {
             if (!portForward.startEnabled) continue
             try {
-                enablePortForward(portForward)
-                bridge?.outputLine(manager?.res?.getString(R.string.terminal_enable_portfoward, portForward.getDescription()))
+                val started = enablePortForward(portForward)
+                // A proxy that could not get its login already said so; do not also report it as enabled.
+                if (started || SocksLogin.userOf(portForward) == null) {
+                    bridge?.outputLine(manager?.res?.getString(R.string.terminal_enable_portfoward, portForward.getDescription()))
+                }
             } catch (e: Exception) {
                 Timber.e(e, "Error setting up port forward during connect")
             }
@@ -1581,7 +1585,7 @@ open class SSH : AbsTransport {
                     )
 
                 HostConstants.PORTFORWARD_DYNAMIC5 ->
-                    bindAddressOf(portForward)?.let { bind -> client?.dynamicPortForward(bind) }
+                    bindAddressOf(portForward)?.let { bind -> startSocks(bind, portForward) }
 
                 else -> {
                     Timber.e("attempt to forward unknown type %s", portForward.type)
@@ -1610,6 +1614,21 @@ open class SSH : AbsTransport {
         val bind = ForwardBind.socketAddress(portForward.sourceAddr, portForward.sourcePort)
         if (bind == null) Timber.e("Not starting forward %s: its listen address is not valid", portForward.nickname)
         return bind
+    }
+
+    /**
+     * Starts a SOCKS proxy. One that asks for a login starts only when its password can be read
+     * from the vault: it never starts without one (see [SocksLogin]).
+     */
+    private suspend fun startSocks(bind: InetSocketAddress, portForward: PortForward): PortForwarder? {
+        val user = SocksLogin.userOf(portForward) ?: return client?.dynamicPortForward(bind)
+        val password = manager?.securePasswordStorage?.getPassword(portForward.id)
+        if (password.isNullOrEmpty()) {
+            Timber.e("Not starting forward %s: its login password cannot be read", portForward.nickname)
+            manager?.res?.getString(R.string.shelldon_forward_login_unreadable, portForward.nickname)?.let { bridge?.outputLine(it) }
+            return null
+        }
+        return client?.dynamicPortForward(bind, SocksLogin.authenticator(user, password))
     }
 
     override suspend fun disablePortForward(portForward: PortForward): Boolean {

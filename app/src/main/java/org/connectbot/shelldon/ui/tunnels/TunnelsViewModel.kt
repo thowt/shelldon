@@ -24,6 +24,7 @@ import org.connectbot.data.entity.Host
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.service.TerminalManager
 import org.connectbot.shelldon.tunnels.LiveForwards
+import org.connectbot.shelldon.tunnels.SocksLogin
 import org.connectbot.shelldon.tunnels.TunnelBoard
 import org.connectbot.shelldon.tunnels.TunnelHost
 import org.connectbot.shelldon.tunnels.TunnelItem
@@ -39,7 +40,7 @@ data class TunnelsUiState(
 
 /** Something the screen should tell the user once. [serial] makes two equal notices distinct. */
 data class TunnelNotice(val serial: Long, val kind: Kind, val name: String) {
-    enum class Kind { START_FAILED, STOP_FAILED, NOT_CONNECTED, DELETE_FAILED }
+    enum class Kind { START_FAILED, STOP_FAILED, NOT_CONNECTED, DELETE_FAILED, LOGIN_NEEDED }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -115,7 +116,14 @@ class TunnelsViewModel @Inject constructor(
                 Timber.e(e, "Tunnel %s could not be %s", name, if (run) "started" else "stopped")
                 false
             }
-            if (!done) notify(if (run) TunnelNotice.Kind.START_FAILED else TunnelNotice.Kind.STOP_FAILED, name)
+            if (!done) {
+                val kind = when {
+                    !run -> TunnelNotice.Kind.STOP_FAILED
+                    SocksLogin.userOf(live) != null && !repository.hasForwardPassword(live) -> TunnelNotice.Kind.LOGIN_NEEDED
+                    else -> TunnelNotice.Kind.START_FAILED
+                }
+                notify(kind, name)
+            }
             refresh.value += 1
         }
     }

@@ -34,6 +34,7 @@ import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalManager
 import org.connectbot.transport.AbsTransport
 import org.connectbot.util.HostConstants
+import org.connectbot.util.SecurePasswordStorage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,6 +88,7 @@ class PortForwardEditorViewModelTest {
             SavedStateHandle(mapOf("hostId" to UUID(0, 5).toString(), "forwardId" to EntityIds.NONE.toString())),
             repository,
             dispatchers,
+            mock(SecurePasswordStorage::class.java),
         )
 
         assertTrue(viewModel.uiState.value.hasUnsavedChanges)
@@ -117,6 +119,7 @@ class PortForwardEditorViewModelTest {
             SavedStateHandle(mapOf("hostId" to UUID(0, 5).toString(), "forwardId" to UUID(0, 9).toString())),
             repository,
             dispatchers,
+            mock(SecurePasswordStorage::class.java),
         )
 
         assertFalse(viewModel.uiState.value.hasUnsavedChanges)
@@ -158,6 +161,7 @@ class PortForwardEditorViewModelTest {
             SavedStateHandle(mapOf("hostId" to UUID(0, 5).toString(), "forwardId" to UUID(0, 9).toString())),
             repository,
             dispatchers,
+            mock(SecurePasswordStorage::class.java),
         )
         viewModel.setTerminalManager(manager)
         viewModel.updateNickname("web2")
@@ -184,6 +188,7 @@ class PortForwardEditorViewModelTest {
         SavedStateHandle(mapOf("hostId" to hostA.id.toString(), "forwardId" to storedOnA.id.toString())),
         repository,
         dispatchers,
+        mock(SecurePasswordStorage::class.java),
     )
 
     private fun liveBridge(host: Host, connected: Boolean, forwards: List<PortForward>): Pair<TerminalBridge, AbsTransport> {
@@ -327,6 +332,7 @@ class PortForwardEditorViewModelTest {
             SavedStateHandle(mapOf("hostId" to UUID(0, 5).toString(), "forwardId" to EntityIds.NONE.toString())),
             repository,
             dispatchers,
+            mock(SecurePasswordStorage::class.java),
         )
 
         var navigated = false
@@ -353,6 +359,7 @@ class PortForwardEditorViewModelTest {
             SavedStateHandle(mapOf("hostId" to UUID(0, 5).toString(), "forwardId" to EntityIds.NONE.toString())),
             repository,
             dispatchers,
+            mock(SecurePasswordStorage::class.java),
         )
         viewModel.updateNickname("admin")
         viewModel.updateType(HostConstants.PORTFORWARD_REMOTE)

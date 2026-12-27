@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -66,6 +67,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.connectbot.R
 import org.connectbot.data.entity.Host
 import org.connectbot.data.entity.PortForward
+import org.connectbot.shelldon.tunnels.SocksLogin
 import org.connectbot.shelldon.tunnels.TunnelBoard
 import org.connectbot.shelldon.tunnels.TunnelHost
 import org.connectbot.shelldon.tunnels.TunnelItem
@@ -115,6 +117,7 @@ fun ShelldonTunnelsScreen(
                 TunnelNotice.Kind.STOP_FAILED -> resources.getString(R.string.shelldon_tunnel_stop_failed, it.name)
                 TunnelNotice.Kind.NOT_CONNECTED -> resources.getString(R.string.shelldon_tunnel_not_connected, it.name)
                 TunnelNotice.Kind.DELETE_FAILED -> resources.getString(R.string.shelldon_tunnel_delete_failed, it.name)
+                TunnelNotice.Kind.LOGIN_NEEDED -> resources.getString(R.string.shelldon_tunnel_login_needed, it.name)
             }
             snackbar.showSnackbar(text)
             viewModel.clearNotice()
@@ -415,6 +418,13 @@ private fun TunnelRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             ShelldonBadge(text = typeLabel(item.forward), colors = extras.neutral)
+            if (SocksLogin.userOf(item.forward) != null) {
+                ShelldonBadge(
+                    text = stringResource(R.string.shelldon_tunnel_login_badge),
+                    colors = extras.neutral,
+                    icon = Icons.Default.Lock,
+                )
+            }
             if (item.exposed) {
                 ShelldonBadge(
                     text = stringResource(R.string.shelldon_tunnel_exposed, item.forward.sourceAddr),

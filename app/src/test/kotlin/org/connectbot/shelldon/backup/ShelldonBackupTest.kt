@@ -20,6 +20,7 @@ import org.connectbot.data.HostConfigJson
 import org.connectbot.data.PubkeyRepository
 import org.connectbot.data.entity.Host
 import org.connectbot.data.entity.KnownHost
+import org.connectbot.data.entity.PortForward
 import org.connectbot.data.entity.Profile
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.data.keyboard.KeyboardLayout
@@ -28,6 +29,7 @@ import org.connectbot.data.sync.SyncDatabase
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.shelldon.data.groups.Outcome
 import org.connectbot.shelldon.data.groups.ShelldonGroupRepository
+import org.connectbot.shelldon.tunnels.SocksLogin
 import org.connectbot.shelldon.vault.KdfParams
 import org.connectbot.shelldon.vault.Vault
 import org.connectbot.util.HostConstants
@@ -130,6 +132,44 @@ class ShelldonBackupTest {
         assertThat(snapshot.tagIdsByHost[router.id]).containsExactly(snapshot.tags.single().id)
         assertThat(target.passwords.getPassword(router.id)).isEqualTo("hunter2")
         assertThat(target.hostByName("plain").groupId).isNull()
+    }
+
+    private suspend fun Device.proxyWithLogin(host: Host): PortForward {
+        val forward = PortForward(hostId = host.id, nickname = "proxy", type = HostConstants.PORTFORWARD_DYNAMIC5, sourcePort = 1080, destAddr = SocksLogin.mark("alice"), destPort = 0)
+        database.portForwardDao().insert(forward)
+        passwords.savePassword(forward.id, "correct horse")
+        return forward
+    }
+
+    @Test
+    fun aProxyLoginComesAcrossWithItsPassword() = runTest {
+        val source = Device("source")
+        val original = source.proxyWithLogin(source.populate().router)
+        val file = source.backup.export(backupPassword, BackupOptions(includeKeys = true, includePasswords = true))
+
+        val target = Device("target")
+        val result = target.backup.import(file, backupPassword)
+
+        val forward = target.database.portForwardDao().getByHost(target.hostByName("router").id).single()
+        assertThat(forward.id).isNotEqualTo(original.id)
+        assertThat(SocksLogin.userOf(forward)).isEqualTo("alice")
+        assertThat(target.passwords.getPassword(forward.id)).isEqualTo("correct horse")
+        // The host password and the proxy password.
+        assertThat(result.passwordsRestored).isEqualTo(2)
+    }
+
+    @Test
+    fun withoutPasswordsARestoredProxyStillAsksForALogin() = runTest {
+        val source = Device("source")
+        source.proxyWithLogin(source.populate().router)
+        val file = source.backup.export(backupPassword, BackupOptions(includeKeys = false, includePasswords = false))
+
+        val target = Device("target")
+        target.backup.import(file, backupPassword)
+
+        val forward = target.database.portForwardDao().getByHost(target.hostByName("router").id).single()
+        assertThat(SocksLogin.userOf(forward)).isEqualTo("alice")
+        assertThat(target.passwords.hasPassword(forward.id)).isFalse()
     }
 
     @Test

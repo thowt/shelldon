@@ -32,9 +32,11 @@ import org.connectbot.data.entity.PortForward
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.service.TerminalManager
 import org.connectbot.shelldon.tunnels.ForwardBind
+import org.connectbot.shelldon.tunnels.SocksLogin
 import org.connectbot.shelldon.tunnels.TunnelBoard
 import org.connectbot.shelldon.tunnels.TunnelHostChoice
 import org.connectbot.util.HostConstants
+import org.connectbot.util.SecurePasswordStorage
 import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
@@ -60,6 +62,13 @@ data class PortForwardEditorUiState(
     val error: String? = null,
     /** The person confirmed that a listen address other than this phone's loopback is meant. */
     val lanAcknowledged: Boolean = false,
+    /** A dynamic forward that asks its clients for a user name and password. */
+    val loginEnabled: Boolean = false,
+    val loginUser: String = "",
+    /** A new password; empty keeps the saved one. */
+    val loginPassword: String = "",
+    /** The forward already has a password that can be read. */
+    val hasStoredPassword: Boolean = false,
 ) {
     val isRemote: Boolean get() = type == HostConstants.PORTFORWARD_REMOTE
 
@@ -88,8 +97,15 @@ data class PortForwardEditorUiState(
                 ForwardBind.socketAddress(listenAddress, 0) != null
             )
 
+    val isDynamic: Boolean get() = type == HostConstants.PORTFORWARD_DYNAMIC5
+    val asksForLogin: Boolean get() = isDynamic && loginEnabled
+    val isLoginUserValid: Boolean get() = SocksLogin.isValidUser(loginUser.trim())
+    val isLoginPasswordValid: Boolean
+        get() = if (loginPassword.isEmpty()) hasStoredPassword else SocksLogin.isValidPassword(loginPassword)
+
     val canSave: Boolean
         get() {
+            if (asksForLogin && !(isLoginUserValid && isLoginPasswordValid)) return false
             if (!isSourcePortValid || !isDestinationValid) return false
             if (isRemote && sourceAddressOption == SourceAddressOption.SPECIFIC && specificAddress.isBlank()) return false
             if (!isListenAddressValid) return false
@@ -103,6 +119,7 @@ class PortForwardEditorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: HostRepository,
     private val dispatchers: CoroutineDispatchers,
+    private val passwords: SecurePasswordStorage,
 ) : ViewModel() {
     private val hostId: UUID = EntityIds.parse(savedStateHandle.get<String>("hostId"))
     private val forwardId: UUID = EntityIds.parse(savedStateHandle.get<String>("forwardId"))
@@ -132,6 +149,8 @@ class PortForwardEditorViewModel @Inject constructor(
                         _uiState.update { it.copy(isLoading = false, error = "Port forward not found") }
                     } else {
                         original = forward
+                        val loginUser = SocksLogin.userOf(forward)
+                        val hasPassword = loginUser != null && withContext(dispatchers.io) { passwords.getPassword(forward.id) != null }
                         val sourceOption = SourceAddressOption.fromSshValue(forward.sourceAddr)
                         _uiState.update {
                             it.copy(
@@ -142,7 +161,12 @@ class PortForwardEditorViewModel @Inject constructor(
                                 specificAddress = if (sourceOption == SourceAddressOption.SPECIFIC) forward.sourceAddr else "",
                                 // An existing choice is kept; changing the address asks again.
                                 lanAcknowledged = true,
-                                destination = if (forward.destAddr != null && forward.destPort > 0) {
+                                loginEnabled = loginUser != null,
+                                loginUser = loginUser.orEmpty(),
+                                hasStoredPassword = hasPassword,
+                                destination = if (loginUser != null) {
+                                    ""
+                                } else if (forward.destAddr != null && forward.destPort > 0) {
                                     "${forward.destAddr}:${forward.destPort}"
                                 } else {
                                     forward.destAddr ?: ""
@@ -170,6 +194,10 @@ class PortForwardEditorViewModel @Inject constructor(
     fun updateSpecificAddress(value: String) = update { it.copy(specificAddress = value, lanAcknowledged = false) }
     fun updateLanAcknowledged(value: Boolean) = update { it.copy(lanAcknowledged = value) }
     fun updateDestination(value: String) = update { it.copy(destination = value) }
+    fun updateLoginEnabled(value: Boolean) = update { it.copy(loginEnabled = value) }
+    fun updateLoginUser(value: String) = update { it.copy(loginUser = value) }
+    fun updateLoginPassword(value: String) = update { it.copy(loginPassword = value) }
+    fun generateLoginPassword() = updateLoginPassword(SocksLogin.generatePassword())
 
     private fun update(change: (PortForwardEditorUiState) -> PortForwardEditorUiState) {
         _uiState.update { change(it).copy(hasUnsavedChanges = true, hasEdited = true, error = null) }
@@ -195,10 +223,17 @@ class PortForwardEditorViewModel @Inject constructor(
                         type = state.type,
                         sourceAddr = sourceAddress,
                         sourcePort = state.sourcePort.ifEmpty { "8080" }.toInt(),
-                        destAddr = if (state.needsDestination) destination[0] else null,
+                        destAddr = when {
+                            state.needsDestination -> destination[0]
+                            state.asksForLogin -> SocksLogin.mark(state.loginUser.trim())
+                            else -> null
+                        },
                         destPort = if (state.needsDestination) destination[1].toInt() else 0,
                     )
+                    // The password first: if the vault refuses it, nothing is saved.
+                    if (state.asksForLogin && state.loginPassword.isNotEmpty()) passwords.savePassword(portForward.id, state.loginPassword)
                     val saved = repository.savePortForward(portForward)
+                    if (!state.asksForLogin && original?.let(SocksLogin::userOf) != null) passwords.deletePassword(saved.id)
                     val bridge = terminalManager?.bridgesFlow?.value?.find { it.host.id == state.hostId }
                     if (state.movesToAnotherHost) {
                         // It leaves its old host: take it out of that connection, which stops it there.
