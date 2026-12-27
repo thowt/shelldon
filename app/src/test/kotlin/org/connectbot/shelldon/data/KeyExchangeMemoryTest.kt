@@ -7,6 +7,7 @@
 package org.connectbot.shelldon.data
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.assertj.core.api.Assertions.assertThat
@@ -28,7 +29,7 @@ class KeyExchangeMemoryTest {
 
     @Before
     fun setUp() {
-        context.getSharedPreferences("shelldon_key_exchange", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("shelldon_key_exchange", Context.MODE_PRIVATE).edit { clear() }
         memory = KeyExchangeMemory(context)
     }
 
