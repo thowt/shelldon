@@ -8,6 +8,7 @@
 
 package org.connectbot.shelldon.container
 
+import kotlinx.coroutines.CancellationException
 import org.assertj.core.api.Assertions.assertThat
 import org.connectbot.shelldon.container.LiveServer.HOME
 import org.connectbot.shelldon.sftp.FileTree
@@ -193,6 +194,32 @@ class SftpFolderContainerTest {
 
             assertThat(failure).isInstanceOf(org.connectbot.shelldon.sftp.SftpFailure::class.java)
             assertThat((failure as org.connectbot.shelldon.sftp.SftpFailure).problem).isEqualTo(SftpProblem.NOT_FOUND)
+        }
+    }
+
+    @Test
+    fun aBigFileCutOffInAFolderGoesOnAndArrivesWithTheSameHash() = LiveServer.withConnection { server ->
+        server.buildFolder()
+
+        server.withSftp { sftp ->
+            val tree = scan(sftp)
+            val kept = FolderDownload.KeptParts(newTempDir("shelldon-folder-container-kept"), "live")
+            // big.bin sorts first: stop once half of it is in place.
+            val stopped = try {
+                FolderDownload(sftp, FileTree(), temp, kept).run(ROOT, tree, destination) { if (it.bytesDone >= 1_500_000) throw CancellationException("stopped") }
+                false
+            } catch (e: CancellationException) {
+                true
+            }
+            assertThat(stopped).isTrue()
+            assertThat(kept.folder.listFiles()!!.single().length()).isGreaterThanOrEqualTo(1_500_000L)
+
+            val result = FolderDownload(sftp, FileTree(), temp, kept).run(ROOT, tree, destination)
+
+            // A time in a listing that did not match the one of the file would show up here as "changed".
+            assertThat(result.failures).isEmpty()
+            assertThat(sha256(File(destination, "proj/big.bin"))).isEqualTo(server.sh("sha256sum $ROOT/big.bin").substringBefore(' '))
+            assertThat(kept.folder.listFiles()).isEmpty()
         }
     }
 }

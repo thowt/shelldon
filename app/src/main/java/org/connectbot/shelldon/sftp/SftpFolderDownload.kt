@@ -19,8 +19,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 
-/** One file in a folder that is about to be downloaded. [parts] are the names from the top folder down, the file's own last. */
-data class RemoteFile(val parts: List<String>, val size: Long)
+/**
+ * One file in a folder that is about to be downloaded. [parts] are the names from the top folder down,
+ * the file's own last; [modified] is the time of its last change in seconds, if the server says.
+ */
+data class RemoteFile(val parts: List<String>, val size: Long, val modified: Long? = null)
 
 /**
  * Everything found in a folder on the server before anything is downloaded, so the person can see what
@@ -97,7 +100,7 @@ object SftpTreeScan {
                     if (truncated) return@synchronized
                     when (kind) {
                         SftpKind.FOLDER -> if (found() >= maxEntries) truncated = true else folders.add(childParts)
-                        SftpKind.FILE -> if (found() >= maxEntries) truncated = true else files.add(RemoteFile(childParts, entry.attrs.size ?: 0L))
+                        SftpKind.FILE -> if (found() >= maxEntries) truncated = true else files.add(RemoteFile(childParts, entry.attrs.size ?: 0L, SftpItems.seconds(entry.attrs.mtime)))
                         SftpKind.LINK -> links++
                         SftpKind.OTHER -> others++
                     }
@@ -173,14 +176,19 @@ data class FolderResult(
  * What is already there is never overwritten, so running it again after a stop carries on: a file that is
  * there with the same size counts as done (like `rsync --size-only`), one with another size is left alone
  * and reported. Each file is fetched into a temporary file first and is put into the folder only when whole,
- * so a stop never leaves a half-written file among the finished ones. One file that fails does not stop
- * the rest; a lost connection does.
+ * so a stop never leaves a half-written file among the finished ones. A big file that was cut off is kept
+ * in [kept], if given, and goes on from there the next time, checked as a single download is
+ * ([SftpResume]). One file that fails does not stop the rest; a lost connection does.
  */
 class FolderDownload<N>(
     private val sftp: SftpClient,
     private val tree: LocalTree<N>,
     private val tempFolder: File,
+    private val kept: KeptParts? = null,
 ) {
+    /** Where unfinished big files stay between runs. [hostKey] keeps one host's parts apart from another's. */
+    data class KeptParts(val folder: File, val hostKey: String, val minBytes: Long = KEEP_FROM_BYTES)
+
     private class Dir<N>(val node: N, val assigned: HashMap<String, String> = HashMap())
 
     /**
@@ -231,32 +239,54 @@ class FolderDownload<N>(
                 bytesDone += file.size
                 continue
             }
-            val temp = File.createTempFile("folder-", ".part", tempFolder)
+            val keptPart = keptPartFor(remotePath, file)
+            val temp = keptPart?.first ?: File.createTempFile("folder-", ".part", tempFolder)
+            // A kept part is only removed once there is nothing left to go on from.
+            var finished = keptPart == null
             try {
-                FileOutputStream(temp).use { out -> SftpTransfers.download(sftp, remotePath, out, file.size, onProgress = ::report) }
-                // The copy holds the first file.size bytes. If the file is a different size now (a log that kept
-                // growing, a file that was replaced), that is a cut-off or mixed copy: report it, do not keep it.
-                val sizeNow = sftp.lstat(remotePath).orFail().size
-                if (sizeNow != null && sizeNow != file.size) {
-                    failures.add(FolderFailure(display, SftpProblem.OTHER, "the file changed while it was being downloaded; download the folder again"))
+                val whole = if (keptPart != null) {
+                    // Checks that the file is still the listed one, before and after.
+                    SftpResume.download(sftp, remotePath, keptPart.second, FilePartial(temp), onProgress = ::report)
+                    true
                 } else {
+                    FileOutputStream(temp).use { out -> SftpTransfers.download(sftp, remotePath, out, file.size, onProgress = ::report) }
+                    // The copy holds the first file.size bytes. If the file is a different size now (a log that kept
+                    // growing, a file that was replaced), that is a cut-off or mixed copy: report it, do not keep it.
+                    val sizeNow = sftp.lstat(remotePath).orFail().size
+                    sizeNow == null || sizeNow == file.size
+                }
+                if (whole) {
                     tree.store(dir.node, name, temp)
+                    finished = true
                     downloaded++
+                } else {
+                    failures.add(FolderFailure(display, SftpProblem.OTHER, CHANGED_WHILE_COPIED))
                 }
                 bytesDone += file.size
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SftpFailure) {
                 if (e.problem == SftpProblem.CONNECTION_LOST) throw e
+                // A part of another version of the file is of no use.
+                if (e.problem == SftpProblem.CHANGED) finished = true
                 failures.add(FolderFailure(display, e.problem, e.detail))
             } catch (e: IOException) {
                 failures.add(FolderFailure(display, SftpProblem.OTHER, e.message.orEmpty()))
             } finally {
-                temp.delete()
+                if (finished) temp.delete()
             }
         }
         onProgress(FolderProgress(scan.files.size, scan.files.size, bytesTotal, bytesTotal, ""))
         return FolderResult(downloaded, alreadyThere, keptDifferent, failures, renamed)
+    }
+
+    /** The file that keeps [file] between runs, and the version it must still be; null for one that is not worth keeping. */
+    private fun keptPartFor(remotePath: String, file: RemoteFile): Pair<File, RemoteVersion>? {
+        val parts = kept ?: return null
+        if (file.size < parts.minBytes || file.size <= 0) return null
+        val version = RemoteVersion(file.size, file.modified)
+        parts.folder.mkdirs()
+        return File(parts.folder, SftpResume.partialName(parts.hostKey, remotePath, version)) to version
     }
 
     /** The local name for the folder [remote] in [parent]: an existing folder is used again, a file in the way is stepped around. */
@@ -294,5 +324,12 @@ class FolderDownload<N>(
             parent.assigned[candidate.lowercase()] = remote
             return candidate
         }
+    }
+
+    companion object {
+        /** A smaller file is fetched again from the start: checking a part of it costs about as much. */
+        const val KEEP_FROM_BYTES = 1024L * 1024
+
+        private const val CHANGED_WHILE_COPIED = "the file changed while it was being downloaded; download the folder again"
     }
 }

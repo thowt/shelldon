@@ -6,12 +6,9 @@
 
 package org.connectbot.shelldon.ui.sftp
 
-import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import android.os.ParcelFileDescriptor
-import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -36,16 +33,12 @@ import org.connectbot.R
 import org.connectbot.data.EntityIds
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.service.TerminalManager
-import org.connectbot.shelldon.sftp.ChannelSource
 import org.connectbot.shelldon.sftp.EditOpen
 import org.connectbot.shelldon.sftp.EditRefusal
 import org.connectbot.shelldon.sftp.EditSave
 import org.connectbot.shelldon.sftp.EditSnapshot
 import org.connectbot.shelldon.sftp.EditableText
-import org.connectbot.shelldon.sftp.FilePartial
-import org.connectbot.shelldon.sftp.FolderDownload
 import org.connectbot.shelldon.sftp.RemoteTree
-import org.connectbot.shelldon.sftp.RemoteVersion
 import org.connectbot.shelldon.sftp.SftpBrowser
 import org.connectbot.shelldon.sftp.SftpChmod
 import org.connectbot.shelldon.sftp.SftpEdit
@@ -54,26 +47,28 @@ import org.connectbot.shelldon.sftp.SftpFailure
 import org.connectbot.shelldon.sftp.SftpItem
 import org.connectbot.shelldon.sftp.SftpKind
 import org.connectbot.shelldon.sftp.SftpMode
-import org.connectbot.shelldon.sftp.SftpPartials
 import org.connectbot.shelldon.sftp.SftpPaths
 import org.connectbot.shelldon.sftp.SftpProblem
-import org.connectbot.shelldon.sftp.SftpResume
-import org.connectbot.shelldon.sftp.SftpTransfers
 import org.connectbot.shelldon.sftp.SftpTreeScan
 import org.connectbot.shelldon.sftp.orFail
 import org.connectbot.sshlib.SftpClient
 import org.connectbot.sshlib.SftpResult
 import timber.log.Timber
-import java.io.File
-import java.io.FileInputStream
-import java.io.IOException
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 enum class SftpUnavailable { NO_SESSION, NOT_SUPPORTED, LOST, OPEN_FAILED }
 
-enum class TransferStatus { QUEUED, RUNNING, DONE, FAILED, CANCELLED }
+enum class TransferStatus {
+    QUEUED,
+    RUNNING,
+    DONE,
+    FAILED,
+    CANCELLED,
+
+    /** Saved from before the app was closed, and not started again yet. */
+    INTERRUPTED,
+}
 
 data class TransferUi(
     val id: Long,
@@ -89,12 +84,19 @@ data class TransferUi(
     /** Why it failed, as a message the screen can show. */
     @param:StringRes val problem: Int? = null,
     val problemDetail: String = "",
-)
+    /** Under which key it is saved, so it can be started again; null if it cannot. */
+    val savedKey: String? = null,
+) {
+    val active: Boolean get() = status == TransferStatus.RUNNING || status == TransferStatus.QUEUED
+
+    /** Over without having worked, with all that is needed to try again. */
+    val canBeStartedAgain: Boolean get() = savedKey != null && !active && status != TransferStatus.DONE
+}
 
 /** Files the user picked for upload, some of which are already on the server. */
 data class UploadConflict(val names: List<String>, val targets: List<UploadTarget>)
 
-data class UploadTarget(val uri: Uri, val name: String, val size: Long?, val path: String, val modified: Long? = null)
+data class UploadTarget(val uri: Uri, val name: String, val size: Long?, val path: String)
 
 /** Something to tell the user once: what was being done, to what, and why it failed. [serial] makes two equal notices distinct. */
 data class SftpNotice(
@@ -128,22 +130,21 @@ class SftpViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     @ApplicationContext context: Context,
     private val dispatchers: CoroutineDispatchers,
-    transfers: SftpTransferCenter,
+    private val transfers: SftpTransferCenter,
 ) : ViewModel() {
     private val hostId: UUID = EntityIds.parse(savedStateHandle.get<String>("hostId"))
     private val resolver: ContentResolver = context.contentResolver
 
-    /** Unfinished downloads. In the cache, so "clear cache" removes them and the system may when space runs out. */
-    private val partialFolder = File(context.cacheDir, "sftp-partial")
-
     /** The transfers of this host. They live outside this screen, so they go on when it is left. */
     private val queue = transfers.queueFor(hostId)
     private val access = SafAccess(resolver)
+    private val runner = SftpJobRunner(resolver, context.cacheDir, access)
 
     /** What this screen knows by itself: the folder, the editor, the question. The transfers are added to it. */
     private val _state = MutableStateFlow(SftpUiState())
     val uiState: StateFlow<SftpUiState> = combine(_state, queue.state) { local, queued ->
-        local.copy(transfers = queued.transfers, folder = queued.folder ?: local.folder)
+        // A folder that is being looked through or asked about covers the card of an earlier download.
+        local.copy(transfers = queued.transfers, folder = local.folder ?: queued.folder)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SftpUiState())
 
     private val _notice = MutableStateFlow<SftpNotice?>(null)
@@ -156,16 +157,12 @@ class SftpViewModel @Inject constructor(
     private var opener: ChannelOpener? = null
     private var editJob: Job? = null
     private var editSession: EditSession? = null
-    private val folderTemp = File(context.cacheDir, FOLDER_TEMP)
     private var folderJob: Job? = null
     private var scanned: ScannedFolder? = null
     private var lastFolderUpdate = 0L
 
     init {
         viewModelScope.launch { queue.lost.collect { unavailable(SftpUnavailable.LOST) } }
-        if (accessCleaned.compareAndSet(false, true)) {
-            viewModelScope.launch(dispatchers.io) { access.releaseAll() }
-        }
     }
 
     /** Called by the screen once the connection service is bound. Opens the file channel once. */
@@ -203,7 +200,7 @@ class SftpViewModel @Inject constructor(
                     if (!transport.isConnected()) throw SftpFailure(SftpProblem.CONNECTION_LOST)
                     (transport.openSftp() ?: throw SftpFailure(SftpProblem.UNSUPPORTED)).orFail()
                 }
-                viewModelScope.launch(dispatchers.io) { SftpPartials.prune(partialFolder, System.currentTimeMillis()) }
+                viewModelScope.launch(dispatchers.io) { runner.prunePartials() }
                 val files = SftpBrowser(opened.value)
                 browser = files
                 try {
@@ -317,30 +314,9 @@ class SftpViewModel @Inject constructor(
 
     fun download(item: SftpItem, target: Uri) {
         val open = opener ?: return
-        val size = item.size
         val held = access.hold(target, write = true)
-        val giveBack = { if (held) access.release(target, write = true) }
-        if (size == null || size <= 0) {
-            // Without a size there is no telling a finished file from a cut-off one, so there is nothing to continue.
-            queue.enqueue(open, TransferUi(queue.nextId(), item.name, upload = false, total = size), cleanUp = { deletePartial(target) }, release = giveBack) { files, id ->
-                val out = resolver.openOutputStream(target, "wt") ?: throw IOException("Cannot write to the chosen file")
-                out.use { SftpTransfers.download(files, item.path, it, size, queue.progressTo(id)) }
-            }
-            return
-        }
-        val version = RemoteVersion(size, item.modified)
-        val partial = FilePartial(File(partialFolder, SftpResume.partialName(hostId.toString(), item.path, version)))
-        // The half-finished copy stays in this app's cache when the transfer stops, so the next try continues
-        // from it. The file the person chose is only written when the copy is whole.
-        queue.enqueue(open, TransferUi(queue.nextId(), item.name, upload = false, total = size, resumable = true), cleanUp = { deletePartial(target) }, release = giveBack) { files, id ->
-            partialFolder.mkdirs()
-            val missing = size - partial.length
-            if (freeSpace(partialFolder) < missing + FREE_SPACE_MARGIN) throw IOException("Not enough free space on this phone")
-            SftpResume.download(files, item.path, version, partial, onStart = { kept -> queue.setResumedFrom(id, kept) }, onProgress = queue.progressTo(id))
-            val out = resolver.openOutputStream(target, "wt") ?: throw IOException("Cannot write to the chosen file")
-            out.use { sink -> partial.file.inputStream().use { it.copyTo(sink) } }
-            partial.file.delete()
-        }
+        val entry = SavedTransfer(newKey(), hostId, SavedKind.DOWNLOAD, item.name, item.path, target.toString(), size = item.size, modified = item.modified)
+        runner.download(queue, open, entry, held)
     }
 
     /** Picked files go to the folder that is open now. Names that already exist are asked about first. */
@@ -352,7 +328,7 @@ class SftpViewModel @Inject constructor(
                 uris.map { uri ->
                     val (name, size) = describe(uri)
                     val remote = SftpPaths.remoteFileName(name)
-                    UploadTarget(uri, remote, size, SftpPaths.child(folder, remote), lastModifiedOf(uri))
+                    UploadTarget(uri, remote, size, SftpPaths.child(folder, remote))
                 }
             }
             val existing = try {
@@ -389,67 +365,51 @@ class SftpViewModel @Inject constructor(
 
     private fun startUpload(target: UploadTarget, overwrite: Boolean) {
         val open = opener ?: return
-        val folder = SftpPaths.parent(target.path)
         val held = access.hold(target.uri, write = false)
-        queue.enqueue(
-            open,
-            TransferUi(queue.nextId(), target.name, upload = true, total = target.size, resumable = !overwrite),
-            cleanUp = {},
-            // The screen may be gone by then: the list is only refreshed if it is still on this folder.
-            after = { viewModelScope.launch { if (_state.value.path == folder) refresh() } },
-            release = { if (held) access.release(target.uri, write = false) },
-        ) { files, id ->
-            // A new file goes up under a hidden name and gets its real one when it is whole, so a stop leaves
-            // something to continue from and never a half-written file under the real name. Replacing a file, or a
-            // source that cannot be read from any point, is sent straight to the name as before.
-            val source = if (overwrite) null else ChannelSource.openOrNull { openForUpload(target.uri) }
-            if (source != null) {
-                source.use {
-                    val part = SftpPaths.child(folder, SftpResume.uploadPartName(target.name, it.length, target.modified))
-                    SftpResume.upload(files, it, target.path, part, onStart = { keptBytes -> queue.setResumedFrom(id, keptBytes) }, onProgress = queue.progressTo(id))
-                }
-            } else {
-                val input = resolver.openInputStream(target.uri) ?: throw IOException("Cannot read the chosen file")
-                input.use { SftpTransfers.upload(files, it, target.path, overwrite, queue.progressTo(id)) }
-            }
-        }
+        val entry = SavedTransfer(newKey(), hostId, SavedKind.UPLOAD, target.name, target.path, target.uri.toString(), size = target.size, overwrite = overwrite)
+        runner.upload(queue, open, entry, held, refreshAfterUpload(target.path))
     }
 
-    private fun openForUpload(uri: Uri): FileInputStream {
-        val descriptor = resolver.openFileDescriptor(uri, "r") ?: throw IOException("Cannot read the chosen file")
-        return ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+    /** The screen may be gone by then: the list is only refreshed if it is still on the folder uploaded to. */
+    private fun refreshAfterUpload(path: String): () -> Unit {
+        val folder = SftpPaths.parent(path)
+        return { viewModelScope.launch { if (_state.value.path == folder) refresh() } }
     }
 
     fun cancelTransfer(id: Long) = queue.cancel(id)
 
     fun dismissTransfer(id: Long) = queue.dismiss(id)
 
-    /**
-     * Free space for the check before a download. `usableSpace` is the cautious figure: it leaves out
-     * cached files that the system could clear, so the check never promises more room than there is.
-     * Lint suggests StorageManager.getAllocatableBytes, which also needs allocateBytes() on the write
-     * to be of use, and that needs trying on a phone with a full disk.
-     */
-    @SuppressLint("UsableSpace")
-    private fun freeSpace(folder: File): Long = folder.usableSpace
+    /** Starts an unfinished transfer again, from what was saved of it. */
+    fun resumeTransfer(id: Long) {
+        if (opener == null) return
+        queue.take(id)?.let(::startAgain)
+    }
 
-    private fun deletePartial(target: Uri) {
-        try {
-            DocumentsContract.deleteDocument(resolver, target)
-        } catch (e: Exception) {
-            Timber.w(e, "Could not remove the unfinished download")
+    fun resumeFolder() {
+        // Not under a folder that is being looked through or asked about: there is room for one.
+        if (opener == null || _state.value.folder != null) return
+        queue.takeFolder()?.let(::startAgain)
+    }
+
+    /** Starts everything that is unfinished, in the order it was in. */
+    fun resumeAll() {
+        queue.state.value.transfers.filter { it.canBeStartedAgain }.forEach { resumeTransfer(it.id) }
+        if (queue.state.value.folder?.canBeStartedAgain == true) resumeFolder()
+    }
+
+    /** A transfer that was saved had its access kept, so it is still there. */
+    private fun startAgain(key: String) {
+        val open = opener ?: return
+        val entry = transfers.saved(key) ?: return
+        when (entry.kind) {
+            SavedKind.DOWNLOAD -> runner.download(queue, open, entry, held = true)
+            SavedKind.UPLOAD -> runner.upload(queue, open, entry, held = true, after = refreshAfterUpload(entry.remotePath))
+            SavedKind.FOLDER -> runner.folder(queue, open, entry, held = true)
         }
     }
 
-    /** Seconds since 1970 of the last change, if the provider says; only used to tell two versions of a file apart. */
-    private fun lastModifiedOf(uri: Uri): Long? = try {
-        resolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) / 1000 else null
-        }
-    } catch (e: Exception) {
-        Timber.d(e, "The provider does not say when the chosen file changed")
-        null
-    }
+    private fun newKey(): String = UUID.randomUUID().toString()
 
     private fun describe(uri: Uri): Pair<String, Long?> {
         var name: String? = null
@@ -502,8 +462,8 @@ class SftpViewModel @Inject constructor(
         val files = client ?: return
         if (item.kind != SftpKind.FOLDER || uiState.value.folder?.active == true) return
         scanned = null
-        // The card of an earlier download is over; this scan takes its place.
-        queue.dismissFolder()
+        // The card of an earlier download that is finished makes way. An unfinished one stays until this one starts.
+        if (queue.state.value.folder?.canBeStartedAgain != true) queue.dismissFolder()
         _state.update { it.copy(folder = FolderJobUi(item.name, FolderPhase.SCANNING)) }
         folderJob = viewModelScope.launch {
             try {
@@ -531,22 +491,17 @@ class SftpViewModel @Inject constructor(
         // From here the queue shows the card.
         _state.update { it.copy(folder = null) }
         val held = access.hold(destination, write = true)
-        val temp = File(folderTemp, UUID.randomUUID().toString())
-        queue.startFolder(
-            open,
+        val entry = SavedTransfer(
+            newKey(),
+            hostId,
+            SavedKind.FOLDER,
             job.name,
-            filesTotal = plan.tree.files.size,
-            bytesTotal = plan.tree.totalBytes,
-            release = { if (held) access.release(destination, write = true) },
-        ) { files, progress ->
-            try {
-                pruneFolderTemp()
-                val tree = SafTree(resolver, destination)
-                FolderDownload(files, tree, temp).run(plan.path, plan.tree, tree.root, progress)
-            } finally {
-                temp.deleteRecursively()
-            }
-        }
+            plan.path,
+            destination.toString(),
+            size = plan.tree.totalBytes,
+            files = plan.tree.files.size,
+        )
+        runner.folder(queue, open, entry, held, plan.tree)
     }
 
     fun editText(text: String) {
@@ -655,8 +610,9 @@ class SftpViewModel @Inject constructor(
     }
 
     fun dismissFolder() {
-        _state.update { s -> s.copy(folder = s.folder?.takeIf { it.active }) }
-        queue.dismissFolder()
+        val local = _state.value.folder
+        // Only the card that is on screen: an earlier, unfinished download under it stays.
+        if (local == null) queue.dismissFolder() else _state.update { s -> s.copy(folder = s.folder?.takeIf { it.active }) }
     }
 
     private fun folderFailed(name: String, @StringRes problem: Int, detail: String, kind: SftpProblem?) {
@@ -675,12 +631,6 @@ class SftpViewModel @Inject constructor(
         if (now - lastFolderUpdate < PROGRESS_INTERVAL_NANOS) return false
         lastFolderUpdate = now
         return true
-    }
-
-    /** Leftovers of a folder download that was killed with the app. Each job has a folder of its own. */
-    private fun pruneFolderTemp() {
-        val limit = System.currentTimeMillis() - STALE_TEMP_MILLIS
-        folderTemp.listFiles()?.filter { it.lastModified() < limit }?.forEach { it.deleteRecursively() }
     }
 
     // --- Messages ---
@@ -724,11 +674,6 @@ class SftpViewModel @Inject constructor(
     private class ScannedFolder(val tree: RemoteTree, val path: String)
 
     private companion object {
-        /** Access that a transfer kept and never gave back is cleaned up once per run of the app. */
-        val accessCleaned = AtomicBoolean(false)
         const val PROGRESS_INTERVAL_NANOS = 100_000_000L
-        const val FOLDER_TEMP = "sftp-folder"
-        const val STALE_TEMP_MILLIS = 24L * 60 * 60 * 1000
-        const val FREE_SPACE_MARGIN = 8L * 1024 * 1024
     }
 }

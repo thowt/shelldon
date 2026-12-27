@@ -11,6 +11,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.text.format.Formatter
 import androidx.core.app.NotificationCompat
@@ -25,7 +26,7 @@ data class CurrentTransfer(val kind: TransferKind, val name: String, val host: S
 /**
  * The transfers of every host in one picture, for the notification: how many are going, how many ended
  * well or badly, and how far along the running ones are. Stopped transfers do not count: the person
- * stopped them and knows.
+ * stopped them and knows. Nor do those saved from an earlier run that were not started again.
  */
 data class TransferSummary(
     val active: Int = 0,
@@ -71,7 +72,7 @@ data class TransferSummary(
 
                         TransferStatus.FAILED -> failed++
 
-                        TransferStatus.CANCELLED -> Unit
+                        TransferStatus.CANCELLED, TransferStatus.INTERRUPTED -> Unit
                     }
                 }
                 val folder = state.folder
@@ -155,6 +156,7 @@ class SftpTransferNotifier(private val context: Context) {
             .setSubText(current?.host?.takeIf { it.isNotBlank() })
             .setProgress(100, summary.percent, summary.indeterminate)
             .setOngoing(true)
+            .addAction(stopAction(summary.active))
             .build()
     }
 
@@ -190,6 +192,17 @@ class SftpTransferNotifier(private val context: Context) {
         )
         .setLocalOnly(true)
         .setContentIntent(openApp())
+
+    /** Stopping loses nothing: each transfer keeps its card and can be started again. */
+    private fun stopAction(active: Int): NotificationCompat.Action {
+        val intent = Intent(context, SftpStopReceiver::class.java).setAction(SftpStopReceiver.ACTION_STOP)
+        val stop = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val label = context.getString(if (active > 1) R.string.shelldon_transfers_stop_all else R.string.shelldon_transfers_stop)
+        return NotificationCompat.Action.Builder(0, label, stop)
+            // Not from a locked phone that someone else picked up.
+            .setAuthenticationRequired(true)
+            .build()
+    }
 
     private fun openApp(): PendingIntent? {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null

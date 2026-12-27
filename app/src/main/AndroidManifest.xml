@@ -102,6 +102,11 @@
 			android:name=".service.NotificationActionReceiver"
 			android:exported="false" />
 
+		<!-- The Stop button of the file transfer notification. -->
+		<receiver
+			android:name=".shelldon.ui.sftp.SftpStopReceiver"
+			android:exported="false" />
+
 		<service
 			android:name="org.connectbot.service.TerminalManager"
 			android:configChanges="keyboardHidden|orientation|screenSize|screenLayout"

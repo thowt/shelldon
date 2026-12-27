@@ -1202,10 +1202,28 @@ Each milestone is a branch and a pull request into `main`. The user merges after
     Whatever a killed process left behind is given back the next time a file screen opens (once per run); the app
     keeps persisted access for nothing else. A provider that refuses to keep it is not an error: that transfer is
     then tied to the screen's lifetime as before.
-  - **Not done**: a queue that survives the process ending (it would need the queue in a database, the picked URIs
-    kept for good, and a reconnect), stop / pause buttons on the notification (needs a receiver and a decision on
-    who may stop what), a "Files" row on the session card showing running transfers, a limit on how many files can
-    be queued at once. Verified: queue, summary and notification logic by unit tests; not tried on a phone.
+  - **Not done** then: see the next entry. A limit on how many files can be queued at once is still open.
+    Verified: queue, summary and notification logic by unit tests; not tried on a phone.
+- **SFTP saved queue** (fine-tuning, branch `sftp-queue`, 2026-12-26). What is unfinished survives the app.
+  Looked at first: FileZilla saves its queue (on a clean exit) and waits for the person to process it again, and
+  CuteFTP remembers broken transfers; here the queue is saved on every change and nothing starts by itself.
+  - **What is saved** (`SftpQueueStore`, a JSON file in `noBackupFilesDir`, no schema change): host id, kind,
+    name, remote path, the picked file or folder, size and time. No secrets. An entry is removed when the
+    transfer works or its card is dismissed, when its host is gone, or after 7 days (`SftpLedger.tidy`).
+  - **Access to picked files** now lasts exactly as long as a saved entry needs it (before: until the transfer
+    ended). That is the security price of resuming: the app keeps access to that file or folder, for a week at
+    most. A provider that refuses lasting access is not saved.
+  - **Resume is manual** and needs a session the person opened: card "Resume", or "Resume all". Cards also
+    appear after a dropped connection, the common case on a phone. Uploads reuse the hidden `.shelldon-part`,
+    downloads the part in the cache; a folder is looked through again and only what is missing is fetched, a
+    part-fetched file of 1 MiB or more continuing where it was.
+  - **A stopped single download keeps the empty file** the picker made, so it can be filled later; dismissing
+    the card deletes it, only if it is still empty. (Before, stopping deleted it.)
+  - **Stop on the notification** (`SftpStopReceiver`, not exported, needs the phone unlocked): stops everything,
+    loses nothing. **Session card**: a Files line with how many run and how far, or how many wait.
+  - **Limits**: a process killed in the moment a finished file is written into a chosen folder can leave it
+    short; the next run reports it as "kept different" and leaves it alone. A replace-upload starts over. Verified
+    by unit tests; not tried on a phone.
 
 ## Sources
 

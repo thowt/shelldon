@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -53,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,6 +78,9 @@ import org.connectbot.shelldon.sftp.SftpMode
 import org.connectbot.shelldon.sftp.SftpPaths
 import org.connectbot.shelldon.ui.shell.shelldonBarHeight
 import org.connectbot.ui.LocalTerminalManager
+
+/** About three cards; the rest scrolls. */
+private val TRANSFERS_MAX_HEIGHT = 264.dp
 
 /**
  * Files on the server of an open session, over the same SSH connection. Tap a folder to open it, a
@@ -219,13 +226,43 @@ fun SftpScreen(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    folderCard?.let { FolderCard(job = it, onCancel = viewModel::cancelFolder, onDismiss = viewModel::dismissFolder) }
-                    state.transfers.forEach { transfer ->
-                        TransferCard(
-                            transfer = transfer,
-                            onCancel = { viewModel.cancelTransfer(transfer.id) },
-                            onDismiss = { viewModel.dismissTransfer(transfer.id) },
+                    // A long queue scrolls in its own space and leaves the file list in view.
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = TRANSFERS_MAX_HEIGHT)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        folderCard?.let {
+                            FolderCard(
+                                job = it,
+                                onCancel = viewModel::cancelFolder,
+                                onDismiss = viewModel::dismissFolder,
+                                onResume = if (ready && it.canBeStartedAgain) viewModel::resumeFolder else null,
+                            )
+                        }
+                        state.transfers.forEach { transfer ->
+                            key(transfer.id) {
+                                TransferCard(
+                                    transfer = transfer,
+                                    onCancel = { viewModel.cancelTransfer(transfer.id) },
+                                    onDismiss = { viewModel.dismissTransfer(transfer.id) },
+                                    onResume = if (ready && transfer.canBeStartedAgain) ({ viewModel.resumeTransfer(transfer.id) }) else null,
+                                )
+                            }
+                        }
+                    }
+                    val unfinished = state.transfers.count { it.canBeStartedAgain } + if (folderCard?.canBeStartedAgain == true) 1 else 0
+                    if (unfinished > 0 && !ready && !state.connecting) {
+                        Text(
+                            text = stringResource(R.string.shelldon_sftp_connect_to_resume),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    } else if (unfinished > 1 && ready) {
+                        TextButton(onClick = viewModel::resumeAll, modifier = Modifier.testTag("sftp_resume_all")) {
+                            Text(stringResource(R.string.shelldon_sftp_resume_all))
+                        }
                     }
                     if (state.transfers.isNotEmpty()) {
                         Text(

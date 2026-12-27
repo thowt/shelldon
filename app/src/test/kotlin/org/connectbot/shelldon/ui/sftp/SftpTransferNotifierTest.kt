@@ -8,6 +8,8 @@ package org.connectbot.shelldon.ui.sftp
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.assertj.core.api.Assertions.assertThat
@@ -51,6 +53,29 @@ class SftpTransferNotifierTest {
         assertThat(n.extras.getInt(Notification.EXTRA_PROGRESS_MAX)).isEqualTo(100)
         assertThat(n.extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)).isFalse()
         assertThat(n.flags and Notification.FLAG_ONGOING_EVENT).isNotZero()
+    }
+
+    @Test
+    fun aRunningTransferCanBeStoppedFromTheNotification() {
+        notifier.update(TransferSummary(active = 1, current = upload), appVisible = false)
+        val action = posted().single().actions.single()
+
+        assertThat(action.title.toString()).isEqualTo(context.getString(R.string.shelldon_transfers_stop))
+        val pending = shadowOf(action.actionIntent)
+        assertThat(pending.isBroadcastIntent).isTrue()
+        assertThat(pending.savedIntent.action).isEqualTo(SftpStopReceiver.ACTION_STOP)
+        assertThat(pending.savedIntent.component?.className).isEqualTo(SftpStopReceiver::class.java.name)
+        assertThat(pending.flags and PendingIntent.FLAG_IMMUTABLE).isNotZero()
+
+        notifier.update(TransferSummary(active = 2, current = upload), appVisible = false)
+        assertThat(posted().single().actions.single().title.toString()).isEqualTo(context.getString(R.string.shelldon_transfers_stop_all))
+    }
+
+    @Test
+    fun noOtherAppCanPressStop() {
+        val receiver = context.packageManager.getReceiverInfo(ComponentName(context, SftpStopReceiver::class.java), 0)
+
+        assertThat(receiver.exported).isFalse()
     }
 
     @Test
