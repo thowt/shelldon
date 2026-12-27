@@ -7,8 +7,10 @@
 package org.connectbot.shelldon.alerts
 
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -93,7 +95,7 @@ class ConnectionNotifierAlertTest {
     }
 
     @Test
-    fun urgentAlertsUseTheLoudChannelAndTheRestUseTheQuietOne() = runTest(dispatcher) {
+    fun urgentAlertsPopUpTheRestDoNotAndBothFollowThePhone() = runTest(dispatcher) {
         notifier.updateSessions(service, listOf(first, second))
         notifier.showTerminalAlert(service, first, "Waiting for you", urgent = true)
         notifier.showTerminalAlert(service, second, "Finished", urgent = false)
@@ -107,9 +109,23 @@ class ConnectionNotifierAlertTest {
             assertEquals(NotificationManager.IMPORTANCE_HIGH, input.importance)
             assertEquals(NotificationManager.IMPORTANCE_DEFAULT, message.importance)
             listOf(input, message).forEach {
-                assertNull(it.sound)
-                assertFalse(it.shouldVibrate())
+                assertEquals(Settings.System.DEFAULT_NOTIFICATION_URI, it.sound)
+                assertTrue(it.shouldVibrate())
             }
+        }
+    }
+
+    @Test
+    fun theSilentChannelsOfEarlierBuildsAreRemoved() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val earlier = listOf(ConnectionNotifier.SILENT_ALERT_INPUT_CHANNEL, ConnectionNotifier.SILENT_ALERT_MESSAGE_CHANNEL)
+            earlier.forEach {
+                manager.createNotificationChannel(NotificationChannel(it, "old", NotificationManager.IMPORTANCE_DEFAULT))
+            }
+
+            ConnectionNotifier.createNotificationChannels(service)
+
+            earlier.forEach { assertNull(manager.getNotificationChannel(it)) }
         }
     }
 
@@ -123,6 +139,8 @@ class ConnectionNotifierAlertTest {
 
         assertEquals(NotificationCompat.PRIORITY_HIGH, posted(first.id).priority)
         assertEquals(NotificationCompat.PRIORITY_DEFAULT, posted(second.id).priority)
+        val phoneDefaults = Notification.DEFAULT_SOUND or Notification.DEFAULT_VIBRATE
+        listOf(first, second).forEach { assertEquals(phoneDefaults, posted(it.id).defaults and phoneDefaults) }
     }
 
     @Test

@@ -145,6 +145,10 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
             .setOnlyAlertOnce(true)
             .setGroup(GROUP)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .apply {
+                // Shelldon: Android 7 has no channels, so the phone's defaults are asked for here.
+                if (isTerminalAlert(channel)) setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            }
     }
 
     private fun actionIntent(context: Context, action: String, id: String = ""): PendingIntent = PendingIntent.getBroadcast(
@@ -432,14 +436,29 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
                 ALERT_MESSAGE_CHANNEL -> R.string.shelldon_notification_channel_terminal_message
                 else -> R.string.notification_channel_sessions
             }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(
                 NotificationChannel(channel, context.getString(name), importance).apply {
                     setShowBadge(channel != SESSION_CHANNEL)
-                    setSound(null, null)
-                    enableVibration(false)
+                    if (isTerminalAlert(channel)) {
+                        // Shelldon: switched on to get attention, so it follows the phone. A new channel
+                        // already has the default sound, but no vibration.
+                        enableVibration(true)
+                    } else {
+                        setSound(null, null)
+                        enableVibration(false)
+                    }
                 },
             )
+            // Shelldon: Android keeps a channel's sound for as long as its ID exists, hence the new IDs
+            // above. Only builds made between 0.2.0 and this change had the silent ones.
+            when (channel) {
+                ALERT_INPUT_CHANNEL -> manager.deleteNotificationChannel(SILENT_ALERT_INPUT_CHANNEL)
+                ALERT_MESSAGE_CHANNEL -> manager.deleteNotificationChannel(SILENT_ALERT_MESSAGE_CHANNEL)
+            }
         }
+
+        private fun isTerminalAlert(channel: String) = channel == ALERT_INPUT_CHANNEL || channel == ALERT_MESSAGE_CHANNEL
 
         const val EXTRA_SESSION_ID = "notificationSessionId"
         const val EXTRA_RECONNECT = "notificationReconnect"
@@ -456,8 +475,10 @@ class ConnectionNotifier @Inject constructor(dispatchers: CoroutineDispatchers) 
         internal const val LOSS_CHANNEL = "connectbot_connection_alerts"
 
         // Shelldon: text a session asks to show. Urgent (kitty u=2, "waiting for you") pops up; the rest does not.
-        internal const val ALERT_INPUT_CHANNEL = "shelldon_terminal_needs_input"
-        internal const val ALERT_MESSAGE_CHANNEL = "shelldon_terminal_message"
+        internal const val ALERT_INPUT_CHANNEL = "shelldon_terminal_needs_input_v2"
+        internal const val ALERT_MESSAGE_CHANNEL = "shelldon_terminal_message_v2"
+        internal const val SILENT_ALERT_INPUT_CHANNEL = "shelldon_terminal_needs_input"
+        internal const val SILENT_ALERT_MESSAGE_CHANNEL = "shelldon_terminal_message"
         private const val EXTRA_HOST_ID = "notificationHostId"
         private const val EXTRA_HOST_NAME = "notificationHostName"
         private const val EXTRA_HOST_URI = "notificationHostUri"
