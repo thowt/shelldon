@@ -10,9 +10,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   A tunnel that asks for a login never starts without it: after a restore without passwords, or with a locked
   vault, it says so instead of starting open. The login is for who may use the proxy; SOCKS5 sends it
   unencrypted, so it does not protect against someone reading your network
-- A session card shows how its key exchange was negotiated: a **PQ** badge when it is post-quantum (for
-  example `mlkem768x25519-sha256`), a quiet **Classical** marker otherwise. Telnet, Mosh and local shells
-  get no badge, and neither does a session whose handshake is not finished yet
+- A session card, and a row under "Last sessions" (as seen the last time), shows how its key exchange
+  was negotiated: a **PQ** badge when it is post-quantum (for example `mlkem768x25519-sha256`), a quiet
+  **Classical** marker otherwise. Telnet, Mosh and local shells get no badge, and neither does a session
+  whose handshake is not finished yet. Neutral badges (Classical, Jump, Custom and the like) now have a
+  background that stands out from the cards
 - Long-press a session card for a menu: a saved host gets the same menu as its host card, a quick-connect
   session gets Save and Disconnect (Disconnect asks first)
 - **Terminal alerts**: when a program in a session asks for a notification (OSC 9, OSC 777 `notify` or
