@@ -131,7 +131,7 @@ class SocksLoginStartTest {
 
     private suspend fun storedProxy(nickname: String = "jump"): Pair<Host, PortForward> {
         val host = repository.saveHost(Host(nickname = nickname, hostname = "jump.lan", username = "root"))
-        return host to repository.savePortForward(proxy.copy(hostId = host.id))
+        return host to repository.savePortForward(proxy.copy(id = UUID.randomUUID(), hostId = host.id))
     }
 
     @Test
