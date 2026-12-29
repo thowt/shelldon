@@ -74,8 +74,9 @@ class NerdFontTest {
     @Test
     fun `an imported font gets the icons and keeps its own letters and line height`() {
         // A font of our own making with nothing but a wide, tall M: advance 0.9 em, line from 1.1 to -0.4 em.
+        // Not under a resource folder named "fonts": Robolectric takes its system fonts from the first one.
         val imported = File(File(context.filesDir, "fonts").apply { mkdirs() }, "mine.ttf")
-        javaClass.getResourceAsStream("/fonts/wide-m.ttf")!!.use { input -> imported.outputStream().use { input.copyTo(it) } }
+        javaClass.getResourceAsStream("/nerdfont/wide-m.ttf")!!.use { input -> imported.outputStream().use { input.copyTo(it) } }
         val own = paint(Typeface.createFromFile(imported))
 
         val combined = paint(NerdFont.terminalTypeface(context, "local:mine.ttf", Typeface.createFromFile(imported)))
