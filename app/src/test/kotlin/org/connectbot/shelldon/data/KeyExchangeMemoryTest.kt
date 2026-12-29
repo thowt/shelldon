@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.assertj.core.api.Assertions.assertThat
 import org.connectbot.data.entity.Host
+import org.connectbot.shelldon.session.SessionOrigins
 import org.connectbot.shelldon.ui.hostlist.LastSession
 import org.connectbot.shelldon.ui.hostlist.QuickConnectTarget
 import org.connectbot.shelldon.ui.hostlist.SessionKeyExchange
@@ -19,6 +20,7 @@ import org.connectbot.shelldon.ui.hostlist.toTemporaryHost
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class KeyExchangeMemoryTest {
@@ -31,6 +33,16 @@ class KeyExchangeMemoryTest {
     fun setUp() {
         context.getSharedPreferences("shelldon_key_exchange", Context.MODE_PRIVATE).edit { clear() }
         memory = KeyExchangeMemory(context)
+    }
+
+    @Test
+    fun whatAnExtraSessionNegotiatedIsTheHostsLatest() {
+        val extra = host.copy(id = UUID.randomUUID(), isTemporary = true)
+        SessionOrigins.link(extra.id, host.id)
+
+        memory.note(extra, SessionKeyExchange.CLASSICAL)
+
+        assertThat(memory.recall(LastSession.Saved(host))).isEqualTo(SessionKeyExchange.CLASSICAL)
     }
 
     @Test

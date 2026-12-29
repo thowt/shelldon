@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.connectbot.data.entity.Host
 import org.connectbot.shelldon.data.groups.HostGroup
+import org.connectbot.shelldon.session.SessionOrigins
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -85,7 +86,7 @@ object AlertResolver {
     private const val MAX_DEPTH = 32
 
     fun resolve(host: Host, groupsById: Map<UUID, HostGroup>, choices: Map<String, AlertChoice>): ResolvedAlerts {
-        when (choices[AlertSettings.hostKey(host.id)]) {
+        when (choices[AlertSettings.hostKey(SessionOrigins.savedHostId(host.id))]) {
             AlertChoice.ON -> return ResolvedAlerts(true, AlertOrigin.HOST)
             AlertChoice.OFF -> return ResolvedAlerts(false, AlertOrigin.HOST)
             else -> Unit

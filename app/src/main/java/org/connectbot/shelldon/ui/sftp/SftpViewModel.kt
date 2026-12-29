@@ -33,6 +33,7 @@ import org.connectbot.R
 import org.connectbot.data.EntityIds
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.service.TerminalManager
+import org.connectbot.shelldon.session.SessionOrigins
 import org.connectbot.shelldon.sftp.EditOpen
 import org.connectbot.shelldon.sftp.EditRefusal
 import org.connectbot.shelldon.sftp.EditSave
@@ -135,8 +136,14 @@ class SftpViewModel @Inject constructor(
     private val hostId: UUID = EntityIds.parse(savedStateHandle.get<String>("hostId"))
     private val resolver: ContentResolver = context.contentResolver
 
+    /**
+     * The host the transfers belong to. [hostId] names the session, which for an extra session of a saved
+     * host is not the host: transfers are kept under the host, so that they are found again later.
+     */
+    private val transferHostId = SessionOrigins.savedHostId(hostId)
+
     /** The transfers of this host. They live outside this screen, so they go on when it is left. */
-    private val queue = transfers.queueFor(hostId)
+    private val queue = transfers.queueFor(transferHostId)
     private val access = SafAccess(resolver)
     private val runner = SftpJobRunner(resolver, context.cacheDir, access)
 
@@ -315,7 +322,7 @@ class SftpViewModel @Inject constructor(
     fun download(item: SftpItem, target: Uri) {
         val open = opener ?: return
         val held = access.hold(target, write = true)
-        val entry = SavedTransfer(newKey(), hostId, SavedKind.DOWNLOAD, item.name, item.path, target.toString(), size = item.size, modified = item.modified)
+        val entry = SavedTransfer(newKey(), transferHostId, SavedKind.DOWNLOAD, item.name, item.path, target.toString(), size = item.size, modified = item.modified)
         runner.download(queue, open, entry, held)
     }
 
@@ -366,7 +373,7 @@ class SftpViewModel @Inject constructor(
     private fun startUpload(target: UploadTarget, overwrite: Boolean) {
         val open = opener ?: return
         val held = access.hold(target.uri, write = false)
-        val entry = SavedTransfer(newKey(), hostId, SavedKind.UPLOAD, target.name, target.path, target.uri.toString(), size = target.size, overwrite = overwrite)
+        val entry = SavedTransfer(newKey(), transferHostId, SavedKind.UPLOAD, target.name, target.path, target.uri.toString(), size = target.size, overwrite = overwrite)
         runner.upload(queue, open, entry, held, refreshAfterUpload(target.path))
     }
 
@@ -493,7 +500,7 @@ class SftpViewModel @Inject constructor(
         val held = access.hold(destination, write = true)
         val entry = SavedTransfer(
             newKey(),
-            hostId,
+            transferHostId,
             SavedKind.FOLDER,
             job.name,
             plan.path,

@@ -64,6 +64,7 @@ import org.connectbot.shelldon.exec.ExecLimits
 import org.connectbot.shelldon.exec.ExecResult
 import org.connectbot.shelldon.exec.SshExec
 import org.connectbot.shelldon.keys.KeyLoadFailure
+import org.connectbot.shelldon.session.SessionOrigins
 import org.connectbot.shelldon.ssh.ShelldonSshIdentity
 import org.connectbot.shelldon.tunnels.ForwardBind
 import org.connectbot.shelldon.tunnels.SocksLogin
@@ -283,7 +284,7 @@ open class SSH : AbsTransport {
     }
 
     internal fun preferredHostKeyAlgorithms(currentHost: Host, supported: String): String {
-        val known = manager?.hostRepository?.getHostKeyAlgorithmsForHostBlocking(currentHost.id).orEmpty().toSet()
+        val known = manager?.hostRepository?.getHostKeyAlgorithmsForHostBlocking(SessionOrigins.savedHostId(currentHost.id)).orEmpty().toSet()
         // Keep the library's security policy and relative preference within each group.
         // Other algorithms must remain enabled so authenticated host key updates can learn them.
         return supported.split(',').sortedBy { it !in known }.joinToString(",")
@@ -291,13 +292,15 @@ open class SSH : AbsTransport {
 
     inner class ConnectBotHostKeyVerifier(private val verifyHost: Host? = host) : HostKeyVerifier {
         override suspend fun verify(key: org.connectbot.sshlib.PublicKey): Boolean {
-            val hostId = verifyHost?.id ?: return false
+            // An extra session of a saved host is checked against that host's known keys, and adds to them.
+            val keyOwner = verifyHost?.let(SessionOrigins::savedHost) ?: return false
+            val hostId = keyOwner.id
             val knownHostsList = manager?.hostRepository?.getKnownHostsForHostBlocking(hostId) ?: emptyList()
 
             val serverHostKeyAlgorithm = key.type
             val serverHostKey = key.encoded
-            val hostname = verifyHost.hostname
-            val port = verifyHost.port
+            val hostname = keyOwner.hostname
+            val port = keyOwner.port
 
             val algorithmName = getKeyType(serverHostKeyAlgorithm)
             val sha256 = KeyFingerprint.sha256(serverHostKey)
@@ -344,9 +347,7 @@ open class SSH : AbsTransport {
                     return false
                 }
                 if (result) {
-                    verifyHost.let {
-                        manager?.hostRepository?.saveKnownHostBlocking(it, hostname, port, serverHostKeyAlgorithm, serverHostKey)
-                    }
+                    manager?.hostRepository?.saveKnownHostBlocking(keyOwner, hostname, port, serverHostKeyAlgorithm, serverHostKey)
                 }
                 result
             } else {
@@ -375,9 +376,7 @@ open class SSH : AbsTransport {
                     manager?.res?.getString(R.string.prompt_continue_connecting) ?: "",
                 )
                 if (result != null && result) {
-                    verifyHost.let {
-                        manager?.hostRepository?.saveKnownHostBlocking(it, hostname, port, serverHostKeyAlgorithm, serverHostKey)
-                    }
+                    manager?.hostRepository?.saveKnownHostBlocking(keyOwner, hostname, port, serverHostKeyAlgorithm, serverHostKey)
                     true
                 } else {
                     false
@@ -386,7 +385,7 @@ open class SSH : AbsTransport {
         }
 
         override suspend fun addKeys(keys: List<org.connectbot.sshlib.PublicKey>) {
-            val currentHost = verifyHost ?: return
+            val currentHost = verifyHost?.let(SessionOrigins::savedHost) ?: return
             for (key in keys) {
                 manager?.hostRepository?.saveKnownHostBlocking(
                     currentHost,
@@ -399,7 +398,7 @@ open class SSH : AbsTransport {
         }
 
         override suspend fun removeKeys(keys: List<org.connectbot.sshlib.PublicKey>) {
-            val hostId = verifyHost?.id ?: return
+            val hostId = verifyHost?.id?.let(SessionOrigins::savedHostId) ?: return
             for (key in keys) {
                 manager?.hostRepository?.removeKnownHostBlocking(hostId, key.type, key.encoded)
             }
@@ -529,7 +528,7 @@ open class SSH : AbsTransport {
                             val isPassword = !prompt.echo
 
                             if (isPassword && currentHost.id !in savedPasswordsTried) {
-                                val savedPassword = manager?.securePasswordStorage?.getPassword(currentHost.id)
+                                val savedPassword = manager?.securePasswordStorage?.getPassword(SessionOrigins.savedHostId(currentHost.id))
                                 if (savedPassword != null) {
                                     savedPasswordsTried.add(currentHost.id)
                                     bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_saved_password))
@@ -543,7 +542,7 @@ open class SSH : AbsTransport {
 
                     override suspend fun onPasswordNeeded(): String? {
                         credentialMethods.add("password")
-                        val savedPassword = manager?.securePasswordStorage?.getPassword(currentHost.id)
+                        val savedPassword = manager?.securePasswordStorage?.getPassword(SessionOrigins.savedHostId(currentHost.id))
                         if (savedPassword != null && currentHost.id !in savedPasswordsTried) {
                             savedPasswordsTried.add(currentHost.id)
                             bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_saved_password))

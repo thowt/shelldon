@@ -44,6 +44,7 @@ import org.connectbot.service.ServiceError
 import org.connectbot.service.SessionAttentionState
 import org.connectbot.service.StartupKeyUnlockOutcome
 import org.connectbot.service.TerminalManager
+import org.connectbot.shelldon.session.SessionOrigins
 import org.connectbot.util.PreferenceConstants
 import java.util.UUID
 import javax.inject.Inject
@@ -233,6 +234,8 @@ class HostListViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 terminalManager?.disconnectHost(host.id)
+                // Shelldon: its extra sessions go with it.
+                SessionOrigins.extraSessionsOf(host.id).forEach { terminalManager?.disconnectHost(it) }
                 repository.deleteHost(host)
             } catch (e: Exception) {
                 _uiState.update {

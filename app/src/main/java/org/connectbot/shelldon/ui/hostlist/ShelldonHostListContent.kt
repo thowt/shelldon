@@ -148,6 +148,7 @@ fun ShelldonHostListContent(
     keyExchanges: Map<UUID, SessionKeyExchange> = emptyMap(),
     lastKeyExchanges: Map<String, SessionKeyExchange> = emptyMap(),
     sessionFiles: Map<UUID, HostTransfers> = emptyMap(),
+    extraSessions: Map<UUID, List<Host>> = emptyMap(),
     lastSessions: List<LastSession> = emptyList(),
     onSaveActiveSession: (Host, SaveFolder, onResult: (Rejection?) -> Unit) -> Unit = { _, _, onResult -> onResult(null) },
     onOpenLastSession: (LastSession) -> Unit = {},
@@ -216,6 +217,8 @@ fun ShelldonHostListContent(
         }
     }
     val activeUnsaved = if (makingShortcut) emptyList() else unsavedSessions
+    // By the id of the saved host they are sessions of.
+    val activeExtras = if (makingShortcut) emptyMap() else extraSessions
     val shownLastSessions = if (makingShortcut) emptyList() else lastSessions.filter { it.matchesQuery(query) }
     val quickTarget = parseQuickConnect(query)
     val suggestQuickConnect = !makingShortcut && quickTarget != null && looksLikeAddress(query)
@@ -404,7 +407,7 @@ fun ShelldonHostListContent(
                     }
                 }
 
-                if (sessionHosts.isNotEmpty() || activeUnsaved.isNotEmpty()) {
+                if (sessionHosts.isNotEmpty() || activeUnsaved.isNotEmpty() || activeExtras.isNotEmpty()) {
                     item(key = "sessions_header") {
                         SectionHeader(
                             title = stringResource(R.string.shelldon_sessions_title),
@@ -424,16 +427,32 @@ fun ShelldonHostListContent(
                                 .height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            sessionHosts.forEach { host ->
-                                SessionCard(
-                                    host = host,
-                                    connectionState = uiState.connectionStates[host.id] ?: ConnectionState.CONNECTED,
-                                    onClick = { onNavigateToConsole(host) },
-                                    keyExchange = keyExchanges[host.id],
-                                    hostActions = hostActionsFor(host),
-                                    files = sessionFiles[host.id],
-                                    onFiles = { onNavigateToFiles(host) },
-                                )
+                            val connected = sessionHosts.map { it.id }.toSet()
+                            hosts.forEach { host ->
+                                if (host.id in connected) {
+                                    SessionCard(
+                                        host = host,
+                                        connectionState = uiState.connectionStates[host.id] ?: ConnectionState.CONNECTED,
+                                        onClick = { onNavigateToConsole(host) },
+                                        keyExchange = keyExchanges[host.id],
+                                        hostActions = hostActionsFor(host),
+                                        files = sessionFiles[host.id],
+                                        onFiles = { onNavigateToFiles(host) },
+                                    )
+                                }
+                                // The host's other sessions stand next to it, and stay when the first one has ended.
+                                activeExtras[host.id]?.forEach { extra ->
+                                    SessionCard(
+                                        host = extra,
+                                        connectionState = ConnectionState.CONNECTED,
+                                        onClick = { onNavigateToConsole(extra) },
+                                        keyExchange = keyExchanges[extra.id],
+                                        // Transfers are the host's: shown once, on its first card.
+                                        files = sessionFiles[host.id].takeIf { host.id !in connected },
+                                        onFiles = { onNavigateToFiles(extra) },
+                                        onDisconnect = { onDisconnectHost(extra) },
+                                    )
+                                }
                             }
                             activeUnsaved.forEach { host ->
                                 SessionCard(
