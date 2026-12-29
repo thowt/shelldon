@@ -19,6 +19,11 @@ Third-party libraries keep their own licences. This includes the SSH library
 ConnectBot organisation, plus the other dependencies listed in
 gradle/libs.versions.toml.
 
+The terminal's default font is Droid Sans Mono (Apache-2.0) with icons added by the Nerd Fonts project,
+release 3.5.1, shipped unchanged. The icon sets have their own licences, among them CC BY 4.0 (Font
+Awesome, Codicons) and OFL 1.1 (Weather Icons, Pomicons). The attribution and licence texts ship in
+the app, in app/src/main/assets/fonts/LICENSES.txt.
+
 The Mosh transport bundles prebuilt Mosh binaries (GPL-3.0-or-later with an
 OpenSSL exception) from https://github.com/connectbot/mosh4android. They sit in
 their own Gradle module. THIRD_PARTY.md describes them and the licensing
