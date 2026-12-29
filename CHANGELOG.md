@@ -4,45 +4,47 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+Notifications from programs that are waiting for you, file transfers that carry on in the background, an
+optional login for SOCKS tunnels, and security fixes in the terminal.
+
+### Security
+- The terminal library is updated (termlib 0.4.0 to 0.5.2). It fixes memory-safety bugs that text sent by
+  a server could trigger. Earlier versions of Shelldon SSH have them, so update
+
 ### Added
-- A SOCKS tunnel (`-D`) can ask for a **user name and password** (SOCKS5), with a button that makes a strong
-  one. The password is sealed by the vault and goes into an encrypted backup only when you include passwords.
-  A tunnel that asks for a login never starts without it: after a restore without passwords, or with a locked
-  vault, it says so instead of starting open. The login is for who may use the proxy; SOCKS5 sends it
-  unencrypted, so it does not protect against someone reading your network
-- A session card, and a row under "Last sessions" (as seen the last time), shows how its key exchange
-  was negotiated: a **PQ** badge when it is post-quantum (for example `mlkem768x25519-sha256`), a quiet
-  **Classical** marker otherwise. Telnet, Mosh and local shells get no badge, and neither does a session
-  whose handshake is not finished yet. Neutral badges (Classical, Jump, Custom and the like) now have a
-  background that stands out from the cards
-- Long-press a session card for a menu: a saved host gets the same menu as its host card, a quick-connect
-  session gets Save and Disconnect (Disconnect asks first)
 - **Terminal alerts**: when a program in a session asks for a notification (OSC 9, OSC 777 `notify` or
-  kitty's OSC 99), for example an AI coding agent that is waiting for you, the phone shows one. It is off
-  until you switch it on for a host or a folder (host editor, Edit folder; a host follows its folder unless
-  it chooses itself) and stored on this phone only. The title is always the host's name; the text is one
-  cleaned line (no control characters, no links, 160 characters at most), hidden on the lock screen, at most
-  3 in a burst per session and then one every 10 seconds, and not shown while you are looking at that
-  session. They use your phone's notification sound and vibration. Urgent messages (kitty `u=2`) also pop
-  up and use their own Android channel, "Terminal: waiting for you". tmux
-  needs `allow-passthrough`. No new permission and no new library. See `docs/AGENT-ALERTS.md`, which also
-  has Claude Code hook recipes that have not been run yet
+  kitty's OSC 99), for example an AI coding agent that is waiting for you, the phone shows one, with your
+  usual notification sound and vibration. It is off until you switch it on for a host (edit the host) or a
+  folder (Edit folder; hosts follow their folder). The title is the host's name, the text is one cleaned
+  line without links and is hidden on the lock screen, and nothing is shown while you are looking at that
+  session. Urgent messages (kitty `u=2`) also pop up. tmux needs `allow-passthrough`. The Claude Code hook
+  examples in `docs/AGENT-ALERTS.md` are untested
 - **Unfinished file transfers are kept**, also when Android or you close the app. After you connect to the
-  host again the Files screen lists them with **Resume** (and **Resume all**); nothing starts by itself. A
-  big file that was cut off inside a folder download now continues too. What you do not come back for is
-  dropped after a week
-- The transfer notification has a **Stop** button. What it stops keeps its card and can be resumed
-- A session card shows a **Files** line while transfers run or wait to be resumed; tapping it opens the files
+  host again the Files screen lists them with **Resume** and **Resume all**; nothing starts by itself. What
+  you do not come back for is dropped after a week
+- A SOCKS tunnel (`-D`) can ask for a **user name and password** (SOCKS5), with a button that makes a
+  strong one. It controls who may use the proxy; SOCKS5 sends it unencrypted
+- A **PQ** badge on a session card and under "Last sessions" when the key exchange is post-quantum, and
+  **Classical** otherwise
+- Long-press a session card for a menu
+- The transfer notification has a **Stop** button, and a session card shows a **Files** line while
+  transfers run or wait to be resumed
 
 ### Changed
-- The old per-host port-forward list is gone. Tunnels are on the Tunnels tab, which already did everything
-  it did. The host menu no longer has "Port forwards", and in a session the menu item is now "Tunnels" and
-  opens the tab; back returns to the session
-- File transfers go on in the background. Downloads, uploads and folder downloads no longer stop when you
-  leave the Files screen, and they are still there when you come back. While the app is out of sight one
-  notification shows the progress and, at the end, how many finished or failed. The question "Stop the
-  transfers?" when leaving the screen is gone. A transfer still ends when its connection does; it then waits on
-  the Files screen and continues from the part already copied
+- File transfers go on when you leave the Files screen. While the app is out of sight, one notification
+  shows the progress and the result
+- The old per-host port-forward list is gone. Tunnels are on the Tunnels tab, which does everything it did
+- The SSH library (sshlib) is updated from 0.6.16 to 0.6.18, with stricter handling of channels, SFTP
+  requests and key re-exchange
+- In compose mode, Gboard no longer autocorrects by default
+
+### Fixed
+- RSA key login to OpenSSH servers older than 9.6 that accept only one of the two signature types they offer
+- Login with a forwarded agent key no longer fails at random with "agent refused operation"
+- Terminal: keyboard input stays with the session on screen after switching sessions, and links that span
+  lines keep their target
 
 ## [0.2.0] - 2026-12-25
 
