@@ -7,11 +7,14 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.3.0] - 2026-12-29
 
 Notifications from programs that are waiting for you, file transfers that carry on in the background, an
-optional login for SOCKS tunnels, and security fixes in the terminal.
+optional login for SOCKS tunnels, and security fixes in the terminal and in second sessions.
 
 ### Security
 - The terminal library is updated (termlib 0.4.0 to 0.5.2). It fixes memory-safety bugs that text sent by
   a server could trigger. Earlier versions of Shelldon SSH have them, so update
+- A second session to a host (**New session**) now checks the server against the host's saved key. In 0.2.0
+  it did not: it asked about the key as if the host were new, also when the key had changed, instead of
+  showing the warning. Nothing was accepted without your answer
 
 ### Added
 - **Terminal alerts**: when a program in a session asks for a notification (OSC 9, OSC 777 `notify` or
@@ -41,6 +44,8 @@ optional login for SOCKS tunnels, and security fixes in the terminal.
 - In compose mode, Gboard no longer autocorrects by default
 
 ### Fixed
+- A second session no longer offers **Save**. It belongs to its host: the saved password and the alert
+  choice apply to it, and its file transfers are kept with the host's
 - RSA key login to OpenSSH servers older than 9.6 that accept only one of the two signature types they offer
 - Login with a forwarded agent key no longer fails at random with "agent refused operation"
 - Terminal: keyboard input stays with the session on screen after switching sessions, and links that span
