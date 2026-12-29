@@ -4,6 +4,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Nerd Font icons in the terminal**, with nothing to set up: prompts and tools that use them, Starship for
+  one, show their symbols. The default font is still Android's monospace, now with the icons in it. A font
+  you imported keeps its own letters and gets the icons it lacks (Android 10 or newer). The app's download
+  grows by about 1.7 MB
+
 ## [0.3.0] - 2026-12-29
 
 Notifications from programs that are waiting for you, file transfers that carry on in the background, an
