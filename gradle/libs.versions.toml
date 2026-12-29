@@ -30,9 +30,9 @@ activityCompose = "1.13.1"
 
 zmodemlib = "0.1.1"
 telnetlib = "0.1.1"
-sshlib = "0.6.16"
+sshlib = "0.6.18"
 bouncycastle = "1.87"
-termlib = "0.4.0"
+termlib = "0.5.2"
 
 yubikit = "3.4.0"
 

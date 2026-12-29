@@ -374,7 +374,10 @@ private fun SessionFilesLine(files: HostTransfers, onClick: () -> Unit, modifier
     }
 }
 
-/** The menu of a running quick-connect session: Save it to the host list, or disconnect it. */
+/**
+ * The menu of a running session that is not a saved host's first one: a quick connect (Save it to the
+ * host list, or disconnect it) or an extra session of a saved host (disconnect only).
+ */
 @Composable
 private fun UnsavedSessionMenu(
     host: Host,

@@ -870,6 +870,43 @@ class ShelldonHostListContentTest {
         composeTestRule.onNodeWithTag("shelldon_session_${temp.id}").assertIsDisplayed()
     }
 
+    @Test
+    fun extraSessionOfASavedHost_hasNoSaveAndIsDisconnectedByItself() {
+        var disconnected: Host? = null
+        val host = testHost(id = UUID(0, 60), nickname = "web")
+        val extra = host.copy(id = UUID(0, 61), nickname = "web (2)", isTemporary = true)
+
+        setContent(
+            uiState = connectedUiState(host),
+            extraSessions = mapOf(host.id to listOf(extra)),
+            onDisconnectHost = { disconnected = it },
+        )
+
+        composeTestRule.onNodeWithTag("shelldon_session_${host.id}").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("shelldon_session_${extra.id}").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("shelldon_session_save_${extra.id}").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("shelldon_session_${extra.id}").performTouchInput { longClick(CARD_CORNER) }
+        composeTestRule.onNodeWithTag("shelldon_session_menu_save_${extra.id}").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("shelldon_session_menu_disconnect_${extra.id}").performClick()
+        composeTestRule.onNodeWithText(composeTestRule.activity.getString(R.string.button_yes)).performClick()
+
+        assertEquals(extra, disconnected)
+    }
+
+    @Test
+    fun extraSession_staysListedWhenTheFirstSessionHasEnded() {
+        val host = testHost(id = UUID(0, 62), nickname = "web")
+        val extra = host.copy(id = UUID(0, 63), nickname = "web (2)", isTemporary = true)
+
+        setContent(
+            uiState = HostListUiState(hosts = listOf(host)),
+            extraSessions = mapOf(host.id to listOf(extra)),
+        )
+
+        composeTestRule.onNodeWithTag("shelldon_session_${extra.id}").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("shelldon_session_${host.id}").assertDoesNotExist()
+    }
+
     private fun connectedUiState(host: Host) = HostListUiState(
         hosts = listOf(host),
         connectionStates = mapOf(host.id to ConnectionState.CONNECTED),
@@ -888,6 +925,7 @@ class ShelldonHostListContentTest {
         onNavigateToNewHost: (UUID?) -> Unit = {},
         onQuickConnect: (QuickConnectTarget) -> Unit = {},
         unsavedSessions: List<Host> = emptyList(),
+        extraSessions: Map<UUID, List<Host>> = emptyMap(),
         lastSessions: List<LastSession> = emptyList(),
         onSaveActiveSession: (Host, SaveFolder, (Rejection?) -> Unit) -> Unit = { _, _, done -> done(null) },
         onOpenLastSession: (LastSession) -> Unit = {},
@@ -922,6 +960,7 @@ class ShelldonHostListContentTest {
                     onNavigateToFiles = onNavigateToFiles,
                     onNewSession = onNewSession,
                     unsavedSessions = unsavedSessions,
+                    extraSessions = extraSessions,
                     keyExchanges = keyExchanges,
                     lastKeyExchanges = lastKeyExchanges,
                     lastSessions = lastSessions,

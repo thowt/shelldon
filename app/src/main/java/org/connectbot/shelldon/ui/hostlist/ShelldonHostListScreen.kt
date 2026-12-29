@@ -30,6 +30,7 @@ import org.connectbot.service.TerminalBridge
 import org.connectbot.shelldon.alerts.AlertSettingsViewModel
 import org.connectbot.shelldon.data.groups.Outcome
 import org.connectbot.shelldon.data.groups.Rejection
+import org.connectbot.shelldon.session.SessionOrigins
 import org.connectbot.ui.LocalTerminalManager
 import org.connectbot.ui.components.ShortcutCustomizationDialog
 import org.connectbot.ui.screens.hostlist.HostListViewModel
@@ -83,8 +84,8 @@ fun ShelldonHostListScreen(
     val sessionFiles by filesViewModel.files.collectAsState()
     val savedIds = uiState.hosts.map { it.id }.toSet()
     // Running sessions that are not in the host list (quick connect), and everything that is running.
-    val unsavedSessions = bridges.map { it.host }.filter { it.isTemporary && it.id !in savedIds }
-    val activeHostIds = bridges.map { it.host.id }.toSet()
+    val (extraSessions, unsavedSessions) = splitTemporarySessions(bridges.map { it.host }, savedIds)
+    val activeHostIds = bridges.map { SessionOrigins.savedHostId(it.host.id) }.toSet()
     val activeTargets = unsavedSessions.filter { it.protocol == "ssh" }.map { it.asTarget() }.toSet()
     val lastSessions = remember(uiState.hosts, recents, activeHostIds, activeTargets) {
         buildLastSessions(uiState.hosts, recents, activeHostIds, activeTargets)
@@ -273,6 +274,7 @@ fun ShelldonHostListScreen(
         onRestoreBackup = onNavigateToRestoreBackup,
         onQuickConnect = ::connectQuick,
         unsavedSessions = unsavedSessions,
+        extraSessions = extraSessions,
         keyExchanges = keyExchanges,
         lastKeyExchanges = lastKeyExchanges,
         sessionFiles = sessionFiles,

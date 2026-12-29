@@ -9,6 +9,7 @@ package org.connectbot.shelldon.alerts
 import org.assertj.core.api.Assertions.assertThat
 import org.connectbot.data.entity.Host
 import org.connectbot.shelldon.data.groups.HostGroup
+import org.connectbot.shelldon.session.SessionOrigins
 import org.junit.Test
 import java.util.UUID
 
@@ -24,6 +25,16 @@ class AlertResolverTest {
     private val tree = groups(group(1), group(2, parent = 1), group(3, parent = 2))
 
     private fun choices(vararg pairs: Pair<String, AlertChoice>) = mapOf(*pairs)
+
+    @Test
+    fun anExtraSessionKeepsItsHostsOwnChoice() {
+        val extra = host.copy(id = UUID.randomUUID(), isTemporary = true)
+        SessionOrigins.link(extra.id, host.id)
+
+        val resolved = AlertResolver.resolve(extra, tree, choices(AlertSettings.hostKey(host.id) to AlertChoice.ON))
+
+        assertThat(resolved).isEqualTo(ResolvedAlerts(true, AlertOrigin.HOST))
+    }
 
     @Test
     fun nothingSetMeansOff() {

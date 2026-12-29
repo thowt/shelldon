@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.connectbot.data.entity.Host
+import org.connectbot.shelldon.session.SessionOrigins
 import org.connectbot.shelldon.ui.hostlist.LastSession
 import org.connectbot.shelldon.ui.hostlist.QuickConnectTarget
 import org.connectbot.shelldon.ui.hostlist.SessionKeyExchange
@@ -43,7 +44,8 @@ class KeyExchangeMemory @Inject constructor(
     /** Notes what a session to [host] just negotiated. A temporary host is a quick connect. */
     @Synchronized
     fun note(host: Host, keyExchange: SessionKeyExchange) {
-        val key = if (host.isTemporary) quickKey(host.asTarget()) else savedKey(host)
+        val owner = SessionOrigins.savedHost(host)
+        val key = if (owner.isTemporary) quickKey(owner.asTarget()) else savedKey(owner)
         if (prefs.getString(key, null) == keyExchange.name) return
         prefs.edit { putString(key, keyExchange.name) }
         _changes.update { it + 1 }
