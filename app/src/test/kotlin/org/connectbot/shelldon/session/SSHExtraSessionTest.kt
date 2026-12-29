@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.connectbot.transport
+package org.connectbot.shelldon.session
 
 import android.content.res.Resources
 import kotlinx.coroutines.test.runTest
@@ -15,11 +15,11 @@ import org.connectbot.data.entity.KnownHost
 import org.connectbot.service.PromptManager
 import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalManager
-import org.connectbot.shelldon.session.SessionOrigins
 import org.connectbot.sshlib.AuthHandler
 import org.connectbot.sshlib.AuthResult
 import org.connectbot.sshlib.PublicKey
 import org.connectbot.sshlib.SshClient
+import org.connectbot.transport.SSH
 import org.connectbot.util.SecurePasswordStorage
 import org.junit.Before
 import org.junit.Test
