@@ -120,6 +120,9 @@ class LocalFontProvider(private val context: Context) {
         }
     }
 
+    /** Where an imported font is kept. */
+    fun fontFile(fileName: String): File = File(fontsDir, fileName)
+
     /**
      * Check if a font file exists.
      */

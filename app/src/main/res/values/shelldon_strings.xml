@@ -68,6 +68,8 @@
 	<string name="shelldon_copyright">Copyright &#xA9; 2026 the Shelldon SSH contributors</string>
 	<!-- Attribution shown on the Help screen: this app is a modified version of the open-source ConnectBot app. -->
 	<string name="shelldon_based_on">Based on ConnectBot, &#xA9; 2007–2026 Kenny Root, Jeffrey Sharkey and the ConnectBot contributors. Licensed under the Apache License 2.0.</string>
+	<!-- Attribution on the Help screen for the font the terminal draws with. Font, project and licence names stay as they are. -->
+	<string name="shelldon_terminal_font_credit">Terminal font: Droid Sans Mono (Apache 2.0) with icons from the Nerd Fonts project, among them Font Awesome and Codicons (CC BY 4.0). The other icon sets are under MIT, Apache 2.0, OFL 1.1 or in the public domain.</string>
 	<!-- Label of a link to the upstream ConnectBot project on the Contact &amp; Support screen. -->
 	<string name="shelldon_upstream_label">Upstream project (ConnectBot)</string>
 	<string name="shelldon_upstream_url" translatable="false">https://github.com/connectbot/connectbot</string>

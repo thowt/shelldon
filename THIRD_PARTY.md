@@ -45,6 +45,23 @@ These come from the ConnectBot organisation and are used under the licences in t
 AndroidX (Compose, Room, Lifecycle, Navigation, Biometric and others), Material Components, Kotlin
 and kotlinx.coroutines, Dagger and Hilt are Apache-2.0.
 
+## Terminal font
+
+`app/src/main/assets/fonts/DroidSansMNerdFontMono-Regular.otf` is Droid Sans Mono, which is Android's own
+monospace font, patched with icons by the [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) project.
+It is the file from their release, unchanged:
+
+- release `v3.5.1`, archive `DroidSansMono.tar.xz`, SHA-256
+  `8e383ba1fde4e413996dcf47fbfaecbf544a7de940147a03af61fccd9ec9b8c4` (as in the release's `SHA-256.txt`)
+- the font file, SHA-256 `8fd8bf911e16ceb8ba8482c598898eaba29c28cc21142bc2d58dd5cf424e78d3` (a unit test
+  checks it)
+
+The base font and the Material Design icons are Apache-2.0, most other icon sets MIT, Weather Icons and
+Pomicons OFL 1.1, Font Awesome and Codicons CC BY 4.0, Font Logos public domain. The list and the texts are
+in `app/src/main/assets/fonts/LICENSES.txt`. To update: take the archive of a newer release, check it
+against that release's `SHA-256.txt`, replace the file, and update the hashes here and in the test, and the
+licence list if upstream's `license-audit.md` changed.
+
 ## Artwork
 
 The launcher icon (a turtle with a `#` on its shell) was made for this project by its maintainer with

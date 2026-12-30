@@ -164,6 +164,7 @@ import org.connectbot.service.TerminalBridge
 import org.connectbot.service.descriptionResource
 import org.connectbot.shelldon.terminal.MouseRevealHint
 import org.connectbot.shelldon.terminal.mouseOwnsTaps
+import org.connectbot.shelldon.terminal.rememberShelldonTerminalFont
 import org.connectbot.shelldon.terminal.terminalMouseReporting
 import org.connectbot.shelldon.ui.shell.shelldonBarHeight
 import org.connectbot.shelldon.ui.shell.titleBarHideDefault
@@ -188,7 +189,6 @@ import org.connectbot.ui.screens.keyboard.KeyboardWorkflowDialog
 import org.connectbot.ui.theme.terminal
 import org.connectbot.util.PreferenceConstants
 import org.connectbot.util.UrlUtils
-import org.connectbot.util.rememberTerminalTypefaceResultFromStoredValue
 import org.connectbot.util.terminalTypefaceWithWeight
 import timber.log.Timber
 import java.util.UUID
@@ -494,7 +494,7 @@ private fun ConsoleTerminalPage(
     var keyboardHeight by remember { mutableStateOf(0.dp) }
     var consoleHeight by remember { mutableStateOf(480.dp) }
     Box(modifier = modifier.onSizeChanged { consoleHeight = with(keyboardDensity) { it.height.toDp() } }) {
-        val fontResult = rememberTerminalTypefaceResultFromStoredValue(bridge.fontFamily)
+        val fontResult = rememberShelldonTerminalFont(bridge.fontFamily)
         val coroutineScope = rememberCoroutineScope()
         val fontSize by bridge.fontSizeFlow.collectAsState()
         val fontWeight by bridge.fontWeightFlow.collectAsState()
