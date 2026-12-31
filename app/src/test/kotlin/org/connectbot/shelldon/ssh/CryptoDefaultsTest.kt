@@ -45,6 +45,22 @@ class CryptoDefaultsTest {
     }
 
     @Test
+    fun theClassicalFallbackOrderIsTheOneWeAccepted() {
+        // Upstream's order since sshlib 0.7.0, as in OpenSSH 10.7. A change to it should be seen and
+        // decided, not arrive unnoticed with an update.
+        val classical = HostCryptoConfig().names(AlgorithmCategory.KEX)
+            .filter { it.startsWith("ecdh-") || it.startsWith("curve25519") }
+        assertThat(classical).containsSubsequence(
+            "ecdh-sha2-nistp384",
+            "ecdh-sha2-nistp521",
+            "curve25519-sha256",
+            "ecdh-sha2-nistp256",
+        )
+        assertThat(HostCryptoConfig().names(AlgorithmCategory.HOST_KEY))
+            .containsSubsequence("ecdsa-sha2-nistp384", "ssh-ed25519", "ecdsa-sha2-nistp256")
+    }
+
+    @Test
     fun theLegacyPresetIsWeakerButOnlyForTheHostThatAsksForIt() {
         val legacy = HostCryptoConfig(preset = "LEGACY")
         assertThat(legacy.names(AlgorithmCategory.KEX)).anyMatch { it.endsWith("sha1") }

@@ -4,6 +4,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- The terminal library is updated (termlib 0.5.2 to 0.6.0): more memory-safety fixes in the code that reads
+  what a server sends, and it is now built with compiler protections
+- The SSH library is updated (sshlib 0.6.18 to 0.7.0). Post-quantum key exchange is still tried first. For
+  servers without it, the P-384 and P-521 curves are now tried before Curve25519, as OpenSSH 10.7 does. Saved
+  hosts keep the server key they already know
+
 ### Added
 - **Nerd Font icons in the terminal**, with nothing to set up: prompts and tools that use them, Starship for
   one, show their symbols. The default font is still Android's monospace, now with the icons in it. A font
