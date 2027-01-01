@@ -1,3 +1,4 @@
+import io.github.reactivecircus.appversioning.VersionNameSpec
 import org.connectbot.buildlogic.AndroidVersions
 import org.connectbot.buildlogic.MoshArtifactsExtension
 import org.connectbot.buildlogic.PrepareMoshArtifacts
@@ -24,37 +25,40 @@ plugins {
 val moshReleaseTag = extensions.getByType<MoshArtifactsExtension>().releaseTag.get()
 val prepareOssMoshArtifacts = tasks.named<PrepareMoshArtifacts>("prepareOssMoshArtifacts")
 
+// Read outside the block below: the version lambda gets plain values, because Gradle cannot serialize a
+// lambda that captures this script.
+val shelldonVersion = providers.gradleProperty("shelldon.version").orElse("0.1.0")
+val shelldonReleaseBuild = providers.gradleProperty("shelldon.releaseBuild").map { it == "true" }.orElse(false)
+
 appVersioning {
     tagFilter.set("v1.12.*")
-    overrideVersionCode { gitTag, _, _ ->
-        AndroidVersions.code(gitTag.rawTagName, gitTag.commitsSinceLatestTag)
-    }
+    versionCode.set { AndroidVersions.code(tag.name, tag.commitsSinceLatestTag) }
     // Shelldon SSH: the version people see (Settings, About) is our own, set in gradle.properties.
     // The version code above still follows the upstream anchor tag so it only ever grows.
-    // The lambda must not capture anything from this script (Gradle cannot serialize that), so the
-    // property is read through the `providers` argument.
     // The manual Release workflow passes -Pshelldon.releaseBuild=true, so the APK that goes to a
     // store reads exactly "0.1.0" and never "0.1.0+253" (see docs/RELEASING.md).
-    overrideVersionName { gitTag, providers, _ ->
-        val shelldonVersion = providers.gradleProperty("shelldon.version").getOrElse("0.1.0")
-        val releaseBuild = providers.gradleProperty("shelldon.releaseBuild").getOrElse("false") == "true"
-        if (gitTag.commitsSinceLatestTag != 0 && !releaseBuild) {
-            "$shelldonVersion+${gitTag.commitsSinceLatestTag}"
-        } else {
-            shelldonVersion
-        }
-    }
+    versionName.set(
+        shelldonVersion.zip(shelldonReleaseBuild) { version, releaseBuild ->
+            VersionNameSpec {
+                if (tag.commitsSinceLatestTag != 0 && !releaseBuild) {
+                    "$version+${tag.commitsSinceLatestTag}"
+                } else {
+                    version
+                }
+            }
+        },
+    )
 }
 
-// The lambda above reads shelldon.version and shelldon.releaseBuild while the version task runs, so
-// Gradle does not know that they change its output. Without this, a build with the release flag can be
-// handed a "0.1.0-rc.1+3469" version name from the build cache or the up-to-date check, left over from an
-// earlier build of the same commit (this is what stopped the first dry run of the Release workflow).
-// Declaring both as inputs makes them part of the cache key.
+// Gradle must know that shelldon.version and shelldon.releaseBuild change the version task's output.
+// Without this, a build with the release flag can be handed a "0.1.0-rc.1+3469" version name from the
+// build cache or the up-to-date check, left over from an earlier build of the same commit (this is what
+// stopped the first dry run of the Release workflow). Declaring both as inputs makes them part of the
+// cache key.
 tasks.configureEach {
     if (name.startsWith("generateAppVersionInfoFor")) {
-        inputs.property("shelldon.version", providers.gradleProperty("shelldon.version").orElse("0.1.0"))
-        inputs.property("shelldon.releaseBuild", providers.gradleProperty("shelldon.releaseBuild").orElse("false"))
+        inputs.property("shelldon.version", shelldonVersion)
+        inputs.property("shelldon.releaseBuild", shelldonReleaseBuild.map { it.toString() })
     }
 }
 

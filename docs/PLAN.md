@@ -195,8 +195,9 @@ Client side (cbssh, verified in source):
   Android 17.
 
 Plan:
-- Default order: `mlkem768x25519-sha256`, then `sntrup761x25519-sha512`, then `curve25519-sha256`.
-  Already close to the DEFAULT/FUTURE presets, but confirm against the cbssh preset lists.
+- Default order: the post-quantum hybrids first (`mlkem768x25519-sha256` leading), then the classical
+  exchanges. The order is cbssh's DEFAULT preset; since sshlib 0.7.0 it follows OpenSSH 10.7 and tries
+  `ecdh-sha2-nistp384` and `-nistp521` before `curve25519-sha256`. `CryptoDefaultsTest` pins it.
 - **Session indicator**: "PQ key exchange" badge when negotiated, a neutral "classical" marker
   otherwise. Do not scare users about legacy hosts, which cannot do PQ.
 - **Optional "require PQ"** per host or group: refuse to connect if PQ is not negotiated.

@@ -6,8 +6,8 @@ androidGradlePlugin = "9.5.3"
 
 kotlin = "2.4.21"
 spotless = "8.12.0"
-pythonUv = "0.4.40"
-appVersioning = "1.6.0"
+pythonUv = "0.4.41"
+appVersioning = "2.0.0"
 room = "2.8.5"
 asm = "9.11.1"
 ksp = "2.3.16"
@@ -30,9 +30,9 @@ activityCompose = "1.13.1"
 
 zmodemlib = "0.1.1"
 telnetlib = "0.1.1"
-sshlib = "0.6.18"
+sshlib = "0.7.0"
 bouncycastle = "1.87"
-termlib = "0.5.2"
+termlib = "0.6.0"
 
 yubikit = "3.4.0"
 

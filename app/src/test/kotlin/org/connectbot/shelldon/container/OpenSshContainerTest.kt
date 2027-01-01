@@ -219,6 +219,16 @@ class OpenSshContainerTest {
     }
 
     @Test
+    fun aClassicalServerWithBothCurvesNegotiatesP384() {
+        DockerSshd.start("KexAlgorithms=curve25519-sha256,ecdh-sha2-nistp384").use { server ->
+            val outcome = connect(server, HostCryptoConfig())
+            requireConnected("default policy", outcome, server)
+            assertThat(outcome.info?.kexAlgorithm).isEqualTo("ecdh-sha2-nistp384")
+            assertThat(outcome.execOutput).isEqualTo("shelldon-ok")
+        }
+    }
+
+    @Test
     fun aLegacyOnlyServerNeedsTheLegacyPresetOnThatHost() {
         DockerSshd.start("KexAlgorithms=diffie-hellman-group14-sha1").use { server ->
             val byDefault = connect(server, HostCryptoConfig())

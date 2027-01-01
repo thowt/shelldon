@@ -4,11 +4,26 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-01
+
+Symbols from Starship and other tools now show in the terminal with nothing to set up, and the terminal and
+SSH libraries are updated.
+
+### Security
+- The terminal library is updated (termlib 0.5.2 to 0.6.0): more memory-safety fixes in the code that reads
+  what a server sends, and it is now built with compiler protections
+
 ### Added
 - **Nerd Font icons in the terminal**, with nothing to set up: prompts and tools that use them, Starship for
   one, show their symbols. The default font is still Android's monospace, now with the icons in it. A font
   you imported keeps its own letters and gets the icons it lacks (Android 10 or newer). The app's download
   grows by about 1.7 MB
+
+### Changed
+- The SSH library (sshlib) is updated from 0.6.18 to 0.7.0. Post-quantum key exchange is still tried first.
+  For servers without it, the P-384 and P-521 curves are now tried before Curve25519, as OpenSSH 10.7 does
+- Saved hosts keep the server key they already know. A **new** host that has an ECDSA P-384 or P-521 key as
+  well as an Ed25519 one now shows you the ECDSA key, so compare the fingerprint of that one
 
 ## [0.3.0] - 2026-12-29
 

@@ -68,6 +68,15 @@ class SSHHostKeyPreferenceTest {
         assertThat(ssh.preferredHostKeyAlgorithms(host, supported)).isEqualTo(supported)
     }
 
+    @Test
+    fun aSavedEd25519KeyStaysFirstWhenTheDefaultPolicyPrefersP384() {
+        // Without this, a server that has both keys would suddenly present the other one and the user
+        // would be asked about a key for a host they already trust.
+        `when`(repository.getHostKeyAlgorithmsForHostBlocking(host.id)).thenReturn(listOf("ssh-ed25519"))
+
+        assertThat(policyOrder(host).split(',').first()).isEqualTo("ssh-ed25519")
+    }
+
     private fun policyOrder(host: Host): String = SSH::class.java.getDeclaredMethod("policyHostKeyOrder", Host::class.java, SshCryptoPolicy::class.java).apply { isAccessible = true }.invoke(ssh, host, host.crypto.resolve()) as String
 
     @Test
