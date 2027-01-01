@@ -26,6 +26,7 @@ servers. Expect rough edges, and do not rely on it for anything you cannot affor
 | Import from CSV, MobaXterm, PuTTY and mRemoteNG (passwords are never imported) | Built |
 | SFTP browser with resumable transfers in the background, snippets, port forwarding (`-L`, `-R`, `-D`, optional SOCKS login) with a Tunnels tab | Built |
 | A second session to a connected host; mouse in tmux, herdr and vim | Built |
+| Nerd Font icons in the terminal with nothing to set up (Starship and similar prompts) | Built; tried on a phone on 2027-01-01 |
 | Install a public key on a server (`ssh-copy-id`) from the keychain or the console | Built |
 | Notifications when a program in a session asks for one (OSC 9, 777, 99), for example an AI coding agent that is waiting; off until switched on per host or folder ([docs/AGENT-ALERTS.md](docs/AGENT-ALERTS.md)) | Built; a notification with vibration tried on a phone on 2026-12-29 |
 | Legacy servers (old Cisco IOS, old Debian, BSD, Telnet) through explicit per-host or per-group choices | Built, tested against OpenSSH containers; real old devices are untested |

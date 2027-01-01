@@ -18,6 +18,7 @@ description: |
   - Save hosts once and connect with one tap, or type user@host. Nested groups, tags and reusable
     identities; a keychain for keys and known hosts.
   - Mouse in the terminal: tmux, herdr and vim can be clicked and scrolled by touch (can be switched off).
+  - Nerd Font icons show in the terminal with nothing to set up, so prompts such as Starship look right.
   - A second session to a host that is already connected; tunnels that can be moved to another host.
   - A vault behind a master password, with a biometric shortcut and auto-lock.
   - SFTP browser with a built-in text editor, whole-folder download and resumable transfers that carry on
