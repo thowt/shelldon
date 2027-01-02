@@ -291,7 +291,21 @@ open class SSH : AbsTransport {
     }
 
     inner class ConnectBotHostKeyVerifier(private val verifyHost: Host? = host) : HostKeyVerifier {
+        // The key this connection was accepted with. The library asks again at every re-key (hourly, per GiB, or
+        // when the server wants one), on the same connection and so on the same instance of this class.
+        @Volatile
+        private var acceptedKey: org.connectbot.sshlib.PublicKey? = null
+
         override suspend fun verify(key: org.connectbot.sshlib.PublicKey): Boolean {
+            // The same key again proves the same server: nothing to print into the terminal, nothing to ask.
+            // Any other key is checked like the first one.
+            if (key == acceptedKey) return true
+            val accepted = checkAgainstKnownHosts(key)
+            if (accepted) acceptedKey = key.copy(encoded = key.encoded.copyOf())
+            return accepted
+        }
+
+        private suspend fun checkAgainstKnownHosts(key: org.connectbot.sshlib.PublicKey): Boolean {
             // An extra session of a saved host is checked against that host's known keys, and adds to them.
             val keyOwner = verifyHost?.let(SessionOrigins::savedHost) ?: return false
             val hostId = keyOwner.id

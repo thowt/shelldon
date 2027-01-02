@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- A session that stayed open no longer writes "Verified host key" into the terminal every hour, over what
+  is on the screen. The server key is still checked each time the connection renews its keys
+- A quick connect that is not saved is no longer asked about the server key again during the session
+
 ## [0.3.1] - 2027-01-01
 
 Symbols from Starship and other tools now show in the terminal with nothing to set up, and the terminal and
