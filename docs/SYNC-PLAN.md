@@ -1,5 +1,12 @@
 # Sync (WebDAV first, end-to-end encrypted) and agent alerts: plan
 
+> **Partly superseded on 2027-01-01.** The owner decided that sync is a public feature: anyone can sign up
+> in the app, it talks to an HTTPS service of its own, and there is no WebDAV. Running that service yourself
+> should also be possible. Read the sections on backends, enrolment, transport, milestones and decisions
+> below as history. The encrypted record format (in 5.3) and the merge rules (5.5) are meant to stay. The new
+> design is a draft, not agreed yet; this file is rewritten when it is. Section 10 (agent alerts) is not
+> affected.
+
 Status 2026-11-27, facts rechecked against `main` on 2026-12-10. **Plan only; no code was written for this.** Written by an AI assistant for the
 owner. Facts marked "from memory" were not checked in this session. "Reported" means a third-party
 page said it and I did not find it in the vendor's own documentation. Decisions that are the owner's
