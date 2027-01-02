@@ -21,6 +21,10 @@ that can later be offered to the public.
 - Sync: client-side encryption with a pluggable backend. v1 backends are bring-your-own storage
   (WebDAV/Nextcloud, S3, SFTP). An optional small self-hostable server can come later with the
   same encrypted format.
+  **Changed 2027-01-01 (owner):** sync is a feature of the public app, so anyone can sign up for it in the
+  app. It needs an HTTPS service of its own, not WebDAV. Until sign-up opens, the app says it is coming
+  soon. Running the service yourself (for example from a Docker image) should also be possible. The
+  design is a draft and not agreed yet.
 - Legacy servers must stay reachable (old Cisco 2960/3750, old Debian, BSD). Weak algorithms
   are never removed, only gated per host or group.
 - **Telnet is kept**: off by default, per-host opt-in, with a plaintext warning.
@@ -1039,7 +1043,8 @@ Each milestone is a branch and a pull request into `main`. The user merges after
 - **M7: snippets and SFTP browser.** Built in round 3 (PR `m8-sftp-snippets-tunnels`), with the Tunnels tab.
 - **M8: export/import** (encrypted file, plus `~/.ssh/config` import). Encrypted backup is in round 2; the
   `~/.ssh` import is rebuilt as onboarding in M12.
-- **M9: sync.** Backend interface, then WebDAV, then optional server.
+- **M9: sync.** Backend interface, then the sync service (changed 2027-01-01, see "Decisions so far";
+  it was "WebDAV, then optional server").
 - **M10: run commands, install key on server.** Exec layer, key install (merged, PR #12). Next on it: snippet
   "run on server or group and show the output", simple monitoring and data collection (see the open
   decision on unattended runs above, decided 2026-11-19: opt-in, saved key only).

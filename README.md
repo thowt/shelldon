@@ -8,7 +8,7 @@
 
 A free, open-source SSH client for Android that aims to match what Termius offers for managing
 many servers, without the subscription: stored hosts, nested groups, tags that cut across groups,
-reusable identities, a key vault, and later end-to-end-encrypted sync that you host yourself.
+reusable identities, a key vault, and later end-to-end-encrypted sync, through a public service or one you host yourself.
 
 ## Status
 
@@ -31,7 +31,7 @@ servers. Expect rough edges, and do not rely on it for anything you cannot affor
 | Notifications when a program in a session asks for one (OSC 9, 777, 99), for example an AI coding agent that is waiting; off until switched on per host or folder ([docs/AGENT-ALERTS.md](docs/AGENT-ALERTS.md)) | Built; a notification with vibration tried on a phone on 2026-12-29 |
 | Legacy servers (old Cisco IOS, old Debian, BSD, Telnet) through explicit per-host or per-group choices | Built, tested against OpenSSH containers; real old devices are untested |
 | Post-quantum key exchange (ML-KEM and sntrup hybrids) where the server supports it | Built and preferred by default; a PQ badge on the session card shows when it was negotiated; tried on a phone against an OpenSSH 10 server (`mlkem768x25519-sha256`) on 2026-12-24 |
-| Sync through your own storage (WebDAV first), end-to-end encrypted | Planned |
+| Sync between devices, end-to-end encrypted, through a public or a self-hosted service | Planned, being designed |
 | Passwords stored in identities | Planned (keys only for now) |
 | Tools section: ping and nslookup first, more network checks later | Planned |
 
